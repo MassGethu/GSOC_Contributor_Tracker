@@ -37,6 +37,15 @@ if not SECRET_KEY:
             "Copy backend/.env.example to backend/.env to get started.")
     SECRET_KEY = "dev-only-insecure-key"
 
+# Encrypts Student.hackatime_access_token (django-fernet-encrypted-fields). The key is
+# derived from SECRET_KEY + this salt, so Vercel and the hourly sync workflow must share
+# BOTH values, and changing either makes stored tokens unreadable (students reconnect).
+SALT_KEY = os.environ.get("DJANGO_FIELD_ENCRYPTION_SALT", "")
+if not SALT_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("Set DJANGO_FIELD_ENCRYPTION_SALT (see backend/DEPLOY.md).")
+    SALT_KEY = "dev-only-insecure-salt"
+
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 

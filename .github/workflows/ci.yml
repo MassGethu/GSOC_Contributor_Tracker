@@ -22,3 +22,21 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install -r requirements.txt
       - run: pytest
+
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DJANGO_DEBUG: "1"   # tests use the dev secret key; production refuses to start without one
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements.txt
+      - run: python manage.py check
+      # Fails if someone changed models without committing the migration.
+      - run: python manage.py makemigrations --check --dry-run
+      - run: pytest

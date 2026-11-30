@@ -29,6 +29,8 @@ jobs:
       # B4 adds the secrets it needs here (e.g. the Hackatime OAuth client secret
       # and the key that decrypts stored Hackatime tokens).
     steps:
+      # Checkout first: every step runs in backend/, which only exists after it.
+      - uses: actions/checkout@v4
       - name: Skip until the secrets are set
         id: gate
         run: |
@@ -38,8 +40,6 @@ jobs:
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
-      - if: steps.gate.outputs.run == 'true'
-        uses: actions/checkout@v4
       - if: steps.gate.outputs.run == 'true'
         uses: actions/setup-python@v5
         with:

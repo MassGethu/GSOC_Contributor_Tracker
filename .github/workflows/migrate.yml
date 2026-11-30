@@ -26,6 +26,8 @@ jobs:
       DATABASE_URL: ${{ secrets.SUPABASE_SESSION_DATABASE_URL }}
       DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
     steps:
+      # Checkout first: every step runs in backend/, which only exists after it.
+      - uses: actions/checkout@v4
       - name: Skip until the secrets are set
         id: gate
         run: |
@@ -35,8 +37,6 @@ jobs:
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
-      - if: steps.gate.outputs.run == 'true'
-        uses: actions/checkout@v4
       - if: steps.gate.outputs.run == 'true'
         uses: actions/setup-python@v5
         with:

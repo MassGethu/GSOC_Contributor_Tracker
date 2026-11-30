@@ -81,7 +81,7 @@ Returns the repos the student registered. Clients use this to decide what counts
 
 **Idempotent, and sessions may grow.** Unique key `(student, source, ref, start)`.
 Clients may re-send the same intervals (the companion re-scans files every hour, the
-extension uploads every 5 min). A session that was still running at the last upload
+extension uploads every 15 min). A session that was still running at the last upload
 comes back with the **same `start` and a later `end`**, so on a key match the server
 keeps the later end (`end = max(stored.end, new.end)`) instead of dropping it:
 

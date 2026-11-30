@@ -43,7 +43,8 @@ git push -u origin b2-ingest-endpoint     # then open a PR into main
 
 - **The API contract is fixed.** `docs/API.md` can only change through a PR the
   maintainer approves, because it breaks the other teams.
-- **Time logic lives in `core/intervals.py` only.** The extension ports it to JS;
+- **Time logic lives in `core/intervals.py` only.** The extension ports it to JS
+  and runs the shared cases in `core/test_vectors.json`;
   the backend and companion import it. Don't write your own gap/merge rules.
 - **Tests or it didn't happen.** Parsers need fixture-based tests; the ingest
   endpoint needs tests for every rule in API.md §3.

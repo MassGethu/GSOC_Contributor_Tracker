@@ -144,8 +144,11 @@ day: Wed–Thu
 
 - `chrome.alarms` every 30 s: if active tab is a tagged chat AND window focused AND
   `chrome.idle.queryState(60)` is `"active"` → record a tick.
-- Port `sessionize` to JS (keep the same GAP/TAIL; copy the Python tests' cases).
-- Every 5 min, upload pending intervals; keep them on failure and retry.
+- Port `sessionize`, `union` and `split_long` to JS. The port must pass every case in
+  `core/test_vectors.json` (the same file the Python tests run), e.g. with `node --test`.
+- Every 15 min, upload pending intervals; keep them on failure and retry. (15, not 5:
+  frequent uploads keep the free Neon database awake and use up its compute hours.
+  Totals are unaffected — growing intervals are extended on the server.)
 - `ref = sha256("<source>:<chat id>")` via `crypto.subtle`.
 
 **Done when:** 10 minutes on a tagged chat ≈ 10–12 min on the server; 10 minutes on an untagged chat = 0.

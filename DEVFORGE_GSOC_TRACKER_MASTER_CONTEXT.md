@@ -39,7 +39,7 @@ coding agents, all scoped to their registered GSoC repo and de-duplicated.
 3. **Agent time ≠ student time.** For coding agents, only **user-message timestamps**
    count. An agent working for 40 minutes on one prompt is not 40 minutes of effort.
 4. **One time rule for every source** — `core/intervals.py`. Nobody writes their own
-   gap/merge logic. The extension ports it to JS with the same test cases.
+   gap/merge logic. The extension ports it to JS and must pass `core/test_vectors.json`.
 5. **Sessions may grow.** Re-sending an interval with the same `(source, ref, start)`
    and a later `end` extends it on the server (`docs/API.md` §3); it is not dropped.
 6. **Totals are de-duplicated.** Total effort = union of all `human` intervals across
@@ -114,7 +114,8 @@ scripts/create_issues.py
 - `daily_totals(intervals)` → de-duplicated time per IST day.
 - Extension ticks every 30 s (Chrome's minimum alarm period) while active; idle threshold 60 s.
 
-Status: **done, 18 tests passing.** Extend the tests if you find an edge case; don't
+Status: **done, 50 tests passing** (18 in `tests/test_intervals.py`, 32 shared cases in
+`core/test_vectors.json` that the JS port must also pass). Add a vector if you find an edge case; don't
 change GAP/TAIL without the maintainer.
 
 ---
@@ -253,9 +254,9 @@ asks Claude Code to review it against this checklist. Report findings to the mai
 
 | # | Question | Blocks |
 |---|---|---|
-| 1 | What is the club website built with, and who deploys it? Can we get a `tracker.` subdomain? | B6, M1 |
+| 1 | What is the club website built with, and who deploys it? Can we get a `tracker.` subdomain? **Partly answered:** TypeScript, so B6's widget can be a TS component there (API unchanged). Still need: framework, where it's hosted, who controls DNS. | B6, M1 |
 | 2 | Who may see the named dashboard: all club members, or only mentors + faculty? | B5 |
-| 3 | Where do we host Django (Render / Railway / PythonAnywhere / college server)? | M1 by Wed |
+| 3 | Where do we host Django? **Leaning:** Vercel Hobby (Django) + Neon free Postgres + GitHub Actions hourly `sync_hackatime`; Railway (~$5/mo, all-in-one) as the paid fallback. Cloudflare only for DNS/caching — it can't host Django. Confirm, then write the deploy config. | M1 by Wed |
 | 4 | Is "DevForge" the name to use publicly on the site and the extension? | E4, M2 |
 | 5 | Who are the 4 builders, and which lane does each take? | Mon night |
 
@@ -272,5 +273,7 @@ asks Claude Code to review it against this checklist. Report findings to the mai
 | 30 Nov | Antigravity deferred to v1.1 | Undocumented format; deadline risk |
 | 30 Nov | Extension shipped as load-unpacked this week | Web Store review won't finish in time |
 | 30 Nov | Claude Code reviews, maintainer merges | Companion/extension run on students' machines |
-| 1 Dec | No Claude GitHub app; maintainer pulls PR branches and reviews locally with Claude Code | Simpler setup, maintainer stays in the loop on every review |
 | 30 Nov | Public widget = aggregates; named table behind login on a subdomain | Privacy + avoids cross-domain auth work |
+| 1 Dec | No Claude GitHub app; maintainer pulls PR branches and reviews locally with Claude Code | Simpler setup, maintainer stays in the loop on every review |
+| 1 Dec | Stay on Django for v1; revisit TypeScript / Cloudflare after the demo | Skeleton is merged; rewriting admin, auth and validation costs days we don't have. API.md is unchanged either way |
+| 1 Dec | Extension uploads every 15 min, not 5 | Keeps the free Neon database from staying awake; totals unaffected |

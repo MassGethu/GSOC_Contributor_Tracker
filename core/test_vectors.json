@@ -1,0 +1,221 @@
+{
+  "about": "Shared test cases for the time logic in core/intervals.py. The Python tests (tests/test_vectors.py) and the extension's JS port (E3) must both pass every case, so the two implementations can't drift apart. Timestamps are ISO-8601 strings; a timestamp with no Z/offset must be rejected. Durations are in seconds. To add a case, add it here and make both implementations pass.",
+  "version": 1,
+  "constants": {
+    "gap_seconds": 300,
+    "tail_seconds": 120,
+    "max_interval_seconds": 3600,
+    "day_timezone": "Asia/Kolkata"
+  },
+  "sessionize": [
+    {
+      "name": "empty input",
+      "events": [],
+      "expected": []
+    },
+    {
+      "name": "single event counts as tail",
+      "events": ["2026-12-02T10:00:00Z"],
+      "expected": [["2026-12-02T10:00:00Z", "2026-12-02T10:02:00Z"]]
+    },
+    {
+      "name": "events within gap form one block",
+      "events": ["2026-12-02T10:00:00Z", "2026-12-02T10:04:00Z", "2026-12-02T10:09:00Z"],
+      "expected": [["2026-12-02T10:00:00Z", "2026-12-02T10:11:00Z"]]
+    },
+    {
+      "name": "gap of exactly 5 minutes still joins",
+      "events": ["2026-12-02T10:00:00Z", "2026-12-02T10:05:00Z"],
+      "expected": [["2026-12-02T10:00:00Z", "2026-12-02T10:07:00Z"]]
+    },
+    {
+      "name": "gap one second over 5 minutes splits",
+      "events": ["2026-12-02T10:00:00Z", "2026-12-02T10:05:01Z"],
+      "expected": [
+        ["2026-12-02T10:00:00Z", "2026-12-02T10:02:00Z"],
+        ["2026-12-02T10:05:01Z", "2026-12-02T10:07:01Z"]
+      ]
+    },
+    {
+      "name": "gap over five minutes splits",
+      "events": ["2026-12-02T10:00:00Z", "2026-12-02T10:10:00Z"],
+      "expected": [
+        ["2026-12-02T10:00:00Z", "2026-12-02T10:02:00Z"],
+        ["2026-12-02T10:10:00Z", "2026-12-02T10:12:00Z"]
+      ]
+    },
+    {
+      "name": "unsorted input",
+      "events": ["2026-12-02T10:04:00Z", "2026-12-02T10:00:00Z"],
+      "expected": [["2026-12-02T10:00:00Z", "2026-12-02T10:06:00Z"]]
+    },
+    {
+      "name": "duplicate timestamps",
+      "events": ["2026-12-02T10:00:00Z", "2026-12-02T10:00:00Z", "2026-12-02T10:01:00Z"],
+      "expected": [["2026-12-02T10:00:00Z", "2026-12-02T10:03:00Z"]]
+    },
+    {
+      "name": "non-UTC offset is normalised (15:30 IST = 10:00 UTC)",
+      "events": ["2026-12-02T15:30:00+05:30", "2026-12-02T10:01:00Z"],
+      "expected": [["2026-12-02T10:00:00Z", "2026-12-02T10:03:00Z"]]
+    },
+    {
+      "name": "extension: 30 s ticks for 10 minutes gives 12 minutes",
+      "events": [
+        "2026-12-02T10:00:00Z", "2026-12-02T10:00:30Z", "2026-12-02T10:01:00Z", "2026-12-02T10:01:30Z",
+        "2026-12-02T10:02:00Z", "2026-12-02T10:02:30Z", "2026-12-02T10:03:00Z", "2026-12-02T10:03:30Z",
+        "2026-12-02T10:04:00Z", "2026-12-02T10:04:30Z", "2026-12-02T10:05:00Z", "2026-12-02T10:05:30Z",
+        "2026-12-02T10:06:00Z", "2026-12-02T10:06:30Z", "2026-12-02T10:07:00Z", "2026-12-02T10:07:30Z",
+        "2026-12-02T10:08:00Z", "2026-12-02T10:08:30Z", "2026-12-02T10:09:00Z", "2026-12-02T10:09:30Z",
+        "2026-12-02T10:10:00Z"
+      ],
+      "expected": [["2026-12-02T10:00:00Z", "2026-12-02T10:12:00Z"]]
+    },
+    {
+      "name": "agent runtime not counted: two user messages 40 minutes apart",
+      "events": ["2026-12-02T10:00:00Z", "2026-12-02T10:40:00Z"],
+      "expected": [
+        ["2026-12-02T10:00:00Z", "2026-12-02T10:02:00Z"],
+        ["2026-12-02T10:40:00Z", "2026-12-02T10:42:00Z"]
+      ]
+    },
+    {
+      "name": "timestamp without timezone is rejected",
+      "events": ["2026-12-02T10:00:00"],
+      "error": true
+    },
+    {
+      "name": "mix of zoned and unzoned timestamps is rejected",
+      "events": ["2026-12-02T10:00:00Z", "2026-12-02T10:01:00"],
+      "error": true
+    }
+  ],
+  "union": [
+    {
+      "name": "empty input",
+      "intervals": [],
+      "expected": []
+    },
+    {
+      "name": "overlap across sources merges",
+      "intervals": [
+        ["2026-12-02T10:00:00Z", "2026-12-02T10:30:00Z"],
+        ["2026-12-02T10:10:00Z", "2026-12-02T10:40:00Z"],
+        ["2026-12-02T11:00:00Z", "2026-12-02T11:10:00Z"]
+      ],
+      "expected": [
+        ["2026-12-02T10:00:00Z", "2026-12-02T10:40:00Z"],
+        ["2026-12-02T11:00:00Z", "2026-12-02T11:10:00Z"]
+      ]
+    },
+    {
+      "name": "touching intervals merge",
+      "intervals": [
+        ["2026-12-02T10:00:00Z", "2026-12-02T10:05:00Z"],
+        ["2026-12-02T10:05:00Z", "2026-12-02T10:09:00Z"]
+      ],
+      "expected": [["2026-12-02T10:00:00Z", "2026-12-02T10:09:00Z"]]
+    },
+    {
+      "name": "contained interval disappears",
+      "intervals": [
+        ["2026-12-02T10:00:00Z", "2026-12-02T11:00:00Z"],
+        ["2026-12-02T10:10:00Z", "2026-12-02T10:20:00Z"]
+      ],
+      "expected": [["2026-12-02T10:00:00Z", "2026-12-02T11:00:00Z"]]
+    },
+    {
+      "name": "input order doesn't matter",
+      "intervals": [
+        ["2026-12-02T11:00:00Z", "2026-12-02T11:10:00Z"],
+        ["2026-12-02T10:00:00Z", "2026-12-02T10:05:00Z"]
+      ],
+      "expected": [
+        ["2026-12-02T10:00:00Z", "2026-12-02T10:05:00Z"],
+        ["2026-12-02T11:00:00Z", "2026-12-02T11:10:00Z"]
+      ]
+    },
+    {
+      "name": "end before start is rejected",
+      "intervals": [["2026-12-02T10:05:00Z", "2026-12-02T10:00:00Z"]],
+      "error": true
+    },
+    {
+      "name": "zero-length interval is rejected",
+      "intervals": [["2026-12-02T10:00:00Z", "2026-12-02T10:00:00Z"]],
+      "error": true
+    },
+    {
+      "name": "end without timezone is rejected",
+      "intervals": [["2026-12-02T10:00:00Z", "2026-12-02T10:05:00"]],
+      "error": true
+    }
+  ],
+  "total": [
+    {
+      "name": "empty input is zero",
+      "intervals": [],
+      "expected_seconds": 0
+    },
+    {
+      "name": "overlap across sources counted once",
+      "intervals": [
+        ["2026-12-02T10:00:00Z", "2026-12-02T10:30:00Z"],
+        ["2026-12-02T10:10:00Z", "2026-12-02T10:40:00Z"],
+        ["2026-12-02T11:00:00Z", "2026-12-02T11:10:00Z"]
+      ],
+      "expected_seconds": 3000
+    }
+  ],
+  "split_long": [
+    {
+      "name": "short interval unchanged",
+      "intervals": [["2026-12-02T10:00:00Z", "2026-12-02T10:30:00Z"]],
+      "expected": [["2026-12-02T10:00:00Z", "2026-12-02T10:30:00Z"]]
+    },
+    {
+      "name": "exactly 60 minutes stays one piece",
+      "intervals": [["2026-12-02T10:00:00Z", "2026-12-02T11:00:00Z"]],
+      "expected": [["2026-12-02T10:00:00Z", "2026-12-02T11:00:00Z"]]
+    },
+    {
+      "name": "2.5 hours splits into 60 + 60 + 30",
+      "intervals": [["2026-12-02T09:00:00Z", "2026-12-02T11:30:00Z"]],
+      "expected": [
+        ["2026-12-02T09:00:00Z", "2026-12-02T10:00:00Z"],
+        ["2026-12-02T10:00:00Z", "2026-12-02T11:00:00Z"],
+        ["2026-12-02T11:00:00Z", "2026-12-02T11:30:00Z"]
+      ]
+    },
+    {
+      "name": "end before start is rejected",
+      "intervals": [["2026-12-02T10:05:00Z", "2026-12-02T10:00:00Z"]],
+      "error": true
+    }
+  ],
+  "daily_totals": [
+    {
+      "name": "split at IST midnight (18:00-19:00 UTC = 23:30-00:30 IST)",
+      "intervals": [["2026-12-02T18:00:00Z", "2026-12-02T19:00:00Z"]],
+      "expected": {"2026-12-02": 1800, "2026-12-03": 1800}
+    },
+    {
+      "name": "overlaps removed before splitting into days",
+      "intervals": [
+        ["2026-12-02T04:00:00Z", "2026-12-02T05:00:00Z"],
+        ["2026-12-02T04:30:00Z", "2026-12-02T05:30:00Z"]
+      ],
+      "expected": {"2026-12-02": 5400}
+    },
+    {
+      "name": "UTC date differs from IST date (20:00 UTC Dec 2 = 01:30 IST Dec 3)",
+      "intervals": [["2026-12-02T20:00:00Z", "2026-12-02T20:10:00Z"]],
+      "expected": {"2026-12-03": 600}
+    },
+    {
+      "name": "spans two IST midnights",
+      "intervals": [["2026-12-01T18:00:00Z", "2026-12-03T18:30:00Z"]],
+      "expected": {"2026-12-01": 1800, "2026-12-02": 86400, "2026-12-03": 86400}
+    }
+  ]
+}

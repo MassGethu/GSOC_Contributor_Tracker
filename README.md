@@ -16,7 +16,7 @@ core/intervals.py    The one shared time logic (sessionize, union, daily totals)
 tests/               pytest
 ISSUES.md            v1 work plan; `scripts/create_issues.py` files it on GitHub
 CONTRIBUTING.md      How we work (PRs, review, privacy rule)
-backend/             Django app            (to be built — B1–B5)
+backend/             Django app            (skeleton ready — B1–B6; see backend/README.md)
 extension/           Chrome MV3 extension  (to be built — E1–E4)
 companion/           Python CLI            (to be built — C1–C4)
 ```
@@ -29,3 +29,5 @@ pytest                                    # core logic tests (run from the repo 
 python scripts/create_issues.py           # preview the issue list
 python scripts/create_issues.py --create  # file them on GitHub (needs `gh auth login`)
 ```
+
+Backend setup: [backend/README.md](backend/README.md).

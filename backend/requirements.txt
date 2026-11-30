@@ -1,0 +1,12 @@
+# Backend (Django + DRF). Install from the repo root:
+#   pip install -r backend/requirements.txt
+-r ../requirements.txt            # core/ test deps + tzdata
+Django>=6.1,<6.2
+djangorestframework>=3.18,<3.19
+django-cors-headers>=4.9,<5       # CORS for /api/v1/public/ only (B6)
+dj-database-url>=3.1,<4           # DATABASE_URL on staging; SQLite locally
+psycopg[binary]>=3.2,<4           # Postgres driver for staging
+python-dotenv>=1.2,<2             # loads backend/.env
+whitenoise>=6.12,<7               # serves admin CSS/JS on staging
+gunicorn>=23                      # production server on staging
+pytest-django>=4.14,<5

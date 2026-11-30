@@ -1,0 +1,12 @@
+"""Top-level URLs. Each app owns its own urls.py — add routes there, not here."""
+from django.contrib import admin
+from django.urls import include, path
+
+from .views import healthz
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("healthz/", healthz, name="healthz"),          # host health checks / staging smoke test
+    path("api/v1/", include("api.urls")),              # B2, B6 — API.md §3
+    path("dashboard/", include("web.urls")),           # B3, B5, M2 — API.md §7
+]

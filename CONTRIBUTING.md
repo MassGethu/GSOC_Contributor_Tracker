@@ -1,7 +1,7 @@
 # Contributing to the GSoC Tracker
 
-[None of it is strict rules, just added it cause if we did it according to this, it might also be a practice for GSoC]
-
+None of the **Workflow** steps are strict rules — follow them if you want because it's good
+practice for GSoC. The privacy rule and the Ground rules are not optional.
 
 ## The one rule that overrides everything
 

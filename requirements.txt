@@ -1,0 +1,4 @@
+# Dev + CI requirements for the shared core. The backend adds its own
+# backend/requirements.txt (Django, DRF, ...) in B1.
+tzdata
+pytest>=8

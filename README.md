@@ -1,0 +1,31 @@
+# GSoC Tracker
+
+Engagement tracker for our college GSoC community: editor time (Hackatime),
+time in AI chats the student tagged as GSoC, and human-active time in coding
+agents (Codex, Claude Code) — all scoped to the student's registered GSoC repo,
+deduplicated, and shown on one dashboard.
+
+**Only time intervals are ever collected. Never chat content, prompts or code.**
+
+## Layout
+
+```
+DEVFORGE_GSOC_TRACKER_MASTER_CONTEXT.md   Start here (humans and agents)
+docs/API.md          The contract between backend, extension and companion. Read first.
+core/intervals.py    The one shared time logic (sessionize, union, daily totals)
+tests/               pytest
+ISSUES.md            v1 work plan; `scripts/create_issues.py` files it on GitHub
+CONTRIBUTING.md      How we work (PRs, review, privacy rule)
+backend/             Django app            (to be built — B1–B5)
+extension/           Chrome MV3 extension  (to be built — E1–E4)
+companion/           Python CLI            (to be built — C1–C4)
+```
+
+## Quick start
+
+```bash
+pip install -r requirements.txt
+pytest                                    # core logic tests (run from the repo root)
+python scripts/create_issues.py           # preview the issue list
+python scripts/create_issues.py --create  # file them on GitHub (needs `gh auth login`)
+```

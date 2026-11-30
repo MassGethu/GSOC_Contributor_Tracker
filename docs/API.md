@@ -1,0 +1,222 @@
+# GSoC Tracker — API Contract v1
+
+**This file is the contract between the three teams.** Backend implements it; the
+browser extension and the local companion call it. Changing it needs a PR approved
+by the maintainer, because it breaks the other two teams.
+
+---
+
+## 1. What we track (and what we never send)
+
+| Source key     | Collected by | What it measures |
+|----------------|--------------|------------------|
+| `hackatime`    | Backend (pulls via OAuth) | Editor activity in the student's registered repo |
+| `chatgpt`      | Extension | Active time on chats the student tagged as GSoC |
+| `claude_web`   | Extension | Same, claude.ai |
+| `gemini`       | Extension | Same, gemini.google.com |
+| `codex`        | Companion | Human-active time in Codex sessions inside the repo |
+| `claude_code`  | Companion | Human-active time in Claude Code sessions inside the repo |
+| `antigravity`  | Companion | **v1.1 — not in this week's release** |
+
+**Never sent, by any client, ever:** message text, prompts, responses, file contents,
+file paths, chat titles, raw chat/session IDs. The server rejects unknown fields
+(see §3), so a client that tries to send extra data fails loudly instead of leaking it.
+
+---
+
+## 2. Authentication
+
+Every student gets a personal **ingest token** on the website's *Settings → Connect*
+page (DRF `TokenAuthentication`). They paste it into the extension and the companion.
+
+```
+Authorization: Token <student_token>
+```
+
+---
+
+## 3. Endpoints
+
+### `GET /api/v1/me/repos/`
+
+Returns the repos the student registered. Clients use this to decide what counts.
+
+```json
+{
+  "github_username": "MassGethu",
+  "repos": [
+    { "full_name": "learningequality/kolibri", "hackatime_project": "kolibri" }
+  ]
+}
+```
+
+### `POST /api/v1/ingest/`
+
+```json
+{
+  "client": { "name": "companion", "version": "0.1.0" },
+  "source": "codex",
+  "repo": "learningequality/kolibri",
+  "intervals": [
+    {
+      "start": "2026-12-02T09:14:05Z",
+      "end":   "2026-12-02T09:31:40Z",
+      "kind":  "human",
+      "ref":   "3f9a…(sha256 hex)"
+    }
+  ]
+}
+```
+
+| Field | Rule |
+|-------|------|
+| `client.name` | `"companion"` or `"extension"` |
+| `source` | One of the source keys above, excluding `hackatime` (server-only) |
+| `repo` | Must be one of the student's registered repos (upstream `owner/name`), else **422** |
+| `intervals` | 1–500 items |
+| `start`, `end` | ISO-8601 UTC with `Z`. `end > start`. Max length 60 min per interval. Not more than 5 min in the future, not older than 14 days |
+| `kind` | `"human"` (counts toward effort) or `"agent"` (shown separately, never counted as effort). v1 clients only need to send `human` |
+| `ref` | `sha256(<source>:<session or chat id>)` as hex. Lets us group intervals per session without ever seeing the real ID |
+| anything else | **400** — strict schema, unknown keys rejected |
+
+**Idempotent, and sessions may grow.** Unique key `(student, source, ref, start)`.
+Clients may re-send the same intervals (the companion re-scans files every hour, the
+extension uploads every 5 min). A session that was still running at the last upload
+comes back with the **same `start` and a later `end`**, so on a key match the server
+keeps the later end (`end = max(stored.end, new.end)`) instead of dropping it:
+
+- key is new → stored, counted in `accepted`
+- key exists, new `end` is later → `end` extended, counted in `updated`
+- key exists, `end` not later → ignored, counted in `duplicates`
+
+**Client rules.** One invalid interval rejects the whole request (400), so clients must
+drop intervals older than 14 days *before* sending, and send at most 500 intervals per
+request (split larger uploads into several requests).
+
+Responses:
+
+```
+201 { "accepted": 12, "updated": 1, "duplicates": 3 }
+400 { "errors": { "intervals[2].end": ["must be after start"] } }
+401 not authenticated
+422 { "errors": { "repo": ["not registered for this student"] } }
+```
+
+### `GET /api/v1/public/summary/`
+
+**No auth.** For the club website's home-page widget. Aggregates only — never names,
+usernames or per-student numbers. Cached 10 minutes. CORS allowed **only** for the club
+website's origin (set in `.env` as `CLUB_SITE_ORIGIN`).
+
+```json
+{
+  "window_days": 7,
+  "members": 15,
+  "active_members": 12,
+  "total_effort_hours": 186.5,
+  "prs_opened": 17,
+  "prs_merged": 6,
+  "orgs": [ { "name": "learningequality", "members": 3 } ],
+  "updated_at": "2026-12-05T18:00:00Z"
+}
+```
+
+`active_members` = students with ≥ 30 min de-duplicated effort in the window.
+Hide any org with fewer than 2 members from `orgs` so nobody is identifiable.
+
+---
+
+## 4. How time is computed (everyone must use the same rule)
+
+Implemented once in `core/intervals.py`. Clients and backend import/port it; do not
+invent your own.
+
+**Constants:** `GAP = 5 min`, `TAIL = 2 min`.
+
+**Turning events into intervals (`sessionize`).** Given event timestamps
+(Hackatime heartbeats, *user* messages in an agent session, extension ticks):
+sort them; consecutive events ≤ `GAP` apart belong to one block; each block becomes
+`[first_event, last_event + TAIL]`.
+
+- **Coding agents:** use **user message timestamps only.** An agent running for 40
+  minutes on one prompt is *not* 40 minutes of student effort.
+- **Extension:** emit a tick every 30 s while a tagged chat is the active tab, the
+  window is focused, and `chrome.idle` state is `active` (idle threshold 60 s).
+- **Hackatime:** backend pulls raw heartbeats for the registered `hackatime_project`
+  and sessionizes them with the same rule. Each sync re-pulls every IST day it touches
+  **in full** and replaces that day's `hackatime` rows, so a session cut in half by an
+  hourly sync is stored as one block, not two overlapping ones. Our numbers will differ slightly from
+  Hackatime's own dashboard — that's expected, we use one rule for all sources.
+
+**Deduplication (`union`).** *Total effort* = the union of all `human` intervals across
+all sources for that student. Claude Code running inside VS Code while ChatGPT is open
+counts once. Per-source numbers are shown too, and **they do not add up to the total**
+— that's correct, not a bug.
+
+**Days** are split at midnight **Asia/Kolkata**.
+
+---
+
+## 5. Repo matching (companion)
+
+Students contribute from forks, so `origin` is usually *their* fork.
+
+1. From the session's `cwd`, walk up to the git root.
+2. Read **all** remotes (`git remote -v`), normalise each to `owner/name`
+   (handle `git@github.com:…`, `https://github.com/…`, trailing `.git`).
+3. The session counts for registered repo `U/N` if any remote is `U/N`, **or** a remote
+   is `<student github_username>/N`.
+4. No match → the session is ignored locally and never sent.
+
+---
+
+## 6. Django data model (backend)
+
+```python
+class Student(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    github_username = models.CharField(max_length=39, unique=True)
+    hackatime_access_token = EncryptedTextField(blank=True)   # e.g. django-fernet-fields
+    hackatime_last_synced = models.DateTimeField(null=True)
+    consented_at = models.DateTimeField(null=True)            # set by the M2 consent page; no token until set
+
+class TrackedRepo(models.Model):
+    student = models.ForeignKey(Student, related_name="repos", on_delete=models.CASCADE)
+    full_name = models.CharField(max_length=140)              # "learningequality/kolibri"
+    hackatime_project = models.CharField(max_length=140)      # usually the folder name
+    class Meta:
+        unique_together = [("student", "full_name")]
+
+class ActivityInterval(models.Model):
+    SOURCES = [(s, s) for s in ("hackatime", "chatgpt", "claude_web", "gemini",
+                                "codex", "claude_code", "antigravity")]
+    student = models.ForeignKey(Student, on_delete=models.CASCADE)
+    repo = models.ForeignKey(TrackedRepo, on_delete=models.CASCADE)
+    source = models.CharField(max_length=20, choices=SOURCES)
+    kind = models.CharField(max_length=10, choices=[("human", "human"), ("agent", "agent")])
+    start = models.DateTimeField(db_index=True)
+    end = models.DateTimeField()
+    ref = models.CharField(max_length=64)
+    received_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=["student", "source", "ref", "start"], name="uniq_interval")]
+```
+
+---
+
+## 7. Dashboard (v1)
+
+Lives at `tracker.<club-domain>/dashboard/`, **login required**, linked from the club
+website's nav. The club home page only shows the public summary widget (§3).
+
+One table, last 7 days, **sorted alphabetically — never by hours.**
+
+| Student | Repo | Total effort (deduped) | Editor | AI chat | Coding agents | Active days | Last active | Latest PR |
+|---|---|---|---|---|---|---|---|---|
+
+- *Latest PR* is a link pulled from GitHub's public API (author + repo). Cheap, and the
+  one column that can't be faked.
+- Clicking a name opens a per-student page with a 7-day bar chart split by source.
+- Footer note on the page: *"Self-reported engagement signals, not verified
+  productive hours."*

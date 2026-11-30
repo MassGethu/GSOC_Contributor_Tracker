@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gsoc-tracker"
+version = "0.1.0"
+description = "Engagement tracker for our college GSoC community"
+requires-python = ">=3.10"
+dependencies = [
+    # zoneinfo has no timezone data on Windows without this; core.intervals
+    # would crash on import (ZoneInfo("Asia/Kolkata")).
+    "tzdata",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+# The companion is installed from the repo ROOT, not from companion/, so that
+# the shared core/ package ships with it:
+#   pipx install git+https://github.com/MassGethu/GSOC_Contributor_Tracker
+# C3 creates companion/cli.py with a main() function.
+[project.scripts]
+gsoc-tracker = "companion.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["core*", "companion*"]   # never ship backend/ to students' machines
+
+[tool.pytest.ini_options]
+pythonpath = ["."]   # lets plain `pytest` import core/ from the repo root
+testpaths = ["tests"]

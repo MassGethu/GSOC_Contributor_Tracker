@@ -1,6 +1,7 @@
 # Contributing to the GSoC Tracker
 
-We run this repo the way a GSoC organisation runs theirs. Treat it as practice.
+[None of it is strict rules, just added it cause if we did it according to this, it might also be a practice for GSoC]
+
 
 ## The one rule that overrides everything
 
@@ -17,7 +18,7 @@ no matter how useful the extra data would be.
    don't have.
 2. **Branch** from `main`: `b2-ingest-endpoint`, `e3-active-timer`, etc.
    (issue ID + short name).
-3. **Keep PRs small.** One issue per PR. If it's over ~400 lines, split it.
+3. **Keep PRs small.** One issue per PR. If it's over ~400 lines, split it. (Not a hard cap btw, its okay if its more... Its just for professionalism (:              ))
 4. **Open the PR early** as a draft if you're stuck — that's how you ask for help.
 5. **Automated review.** Claude Code reviews every PR and leaves comments. Fix
    what it flags, or reply explaining why it's wrong. It is a first pass, not

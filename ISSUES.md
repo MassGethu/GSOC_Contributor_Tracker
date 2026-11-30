@@ -26,11 +26,10 @@ day: Mon
 - Push this kit, Django project skeleton, `.gitignore` (incl. `.env`), `requirements.txt`.
 - GitHub Actions: run `pytest` on every PR.
 - Protect `main`: require PR, passing CI, 1 approval; no force pushes.
-- Install Claude Code's GitHub integration so it comments on every PR.
 - Deploy an empty Django app to a staging URL (Render/Railway/PythonAnywhere) so
   clients have a real server to hit from Wednesday.
 
-**Done when:** a test PR shows CI + a Claude review comment and can't be merged without approval.
+**Done when:** a test PR shows CI and can't be merged without approval.
 
 ## [M2] Privacy & consent page
 labels: maintainer, frontend

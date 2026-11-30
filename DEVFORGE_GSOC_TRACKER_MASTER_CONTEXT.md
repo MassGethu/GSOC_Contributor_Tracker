@@ -45,8 +45,8 @@ coding agents, all scoped to their registered GSoC repo and de-duplicated.
 6. **Totals are de-duplicated.** Total effort = union of all `human` intervals across
    sources. Per-source numbers will not add up to the total; that is correct.
 7. **The API contract (`docs/API.md`) is frozen.** Changes only via a maintainer-approved PR.
-8. **Humans merge.** Claude Code reviews every PR first; the maintainer approves and
-   merges. `main` is protected.
+8. **Humans merge.** The maintainer pulls every PR branch locally and has Claude Code
+   review it against §10; the maintainer approves and merges. `main` is protected.
 9. **Named data is not public.** The public club website shows community aggregates
    only. Per-student rows are behind login (see §6).
 
@@ -195,7 +195,7 @@ Full field definitions: `docs/API.md` §6.
 
 | Day | Goal | Gate to pass |
 |---|---|---|
-| **Mon 30** | Kit pushed, `main` protected, CI, issues filed and assigned | Test PR shows CI + Claude review, can't merge without approval |
+| **Mon 30** | Kit pushed, `main` protected, CI, issues filed and assigned | Test PR shows CI, can't merge without approval |
 | **Tue 1** | B1, E1, C1 done; B2 underway | Models in admin; extension loads; fixtures committed |
 | **Wed 2** | Staging URL live with ingest; E2, C2, B3, M2 | `curl` to staging ingest returns 201 |
 | **Thu 3** | B4, B5, E3, C3 | Real intervals from all three sources visible in admin |
@@ -212,9 +212,11 @@ Store listing, proposal review, blocker board, heatmaps, notifications, rankings
 
 ---
 
-## 10. Instructions for the AI reviewer (Claude Code on PRs)
+## 10. Instructions for the AI reviewer (Claude Code, run locally by the maintainer)
 
-Review every PR against this checklist and comment. You do **not** approve or merge.
+There is no review bot on GitHub. The maintainer checks out a PR branch locally and
+asks Claude Code to review it against this checklist. Report findings to the maintainer
+(who relays them on the PR). You do **not** approve, merge or post to GitHub.
 
 1. **Privacy (blocker):** does any code in `extension/` or `companion/` send, log, or
    store anything beyond `docs/API.md` §3 fields? Look for: reading message content,
@@ -270,4 +272,5 @@ Review every PR against this checklist and comment. You do **not** approve or me
 | 30 Nov | Antigravity deferred to v1.1 | Undocumented format; deadline risk |
 | 30 Nov | Extension shipped as load-unpacked this week | Web Store review won't finish in time |
 | 30 Nov | Claude Code reviews, maintainer merges | Companion/extension run on students' machines |
+| 1 Dec | No Claude GitHub app; maintainer pulls PR branches and reviews locally with Claude Code | Simpler setup, maintainer stays in the loop on every review |
 | 30 Nov | Public widget = aggregates; named table behind login on a subdomain | Privacy + avoids cross-domain auth work |

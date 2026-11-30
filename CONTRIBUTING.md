@@ -13,6 +13,16 @@ no matter how useful the extra data would be.
 
 ## Workflow
 
+Builders are **collaborators** on this repo: clone it directly (no fork) and push
+your branches here. Nobody pushes to `main` — everything goes through a PR.
+
+```bash
+git clone https://github.com/MassGethu/GSOC_Contributor_Tracker.git
+cd GSOC_Contributor_Tracker
+git switch -c b2-ingest-endpoint          # your issue's branch
+git push -u origin b2-ingest-endpoint     # then open a PR into main
+```
+
 1. **Pick an issue.** Comment "I'll take this" and get assigned. Don't start work
    on an unassigned issue — two people building the same thing wastes a day we
    don't have.
@@ -20,10 +30,10 @@ no matter how useful the extra data would be.
    (issue ID + short name).
 3. **Keep PRs small.** One issue per PR. If it's over ~400 lines, split it. (Not a hard cap btw, its okay if its more... Its just for professionalism (:              ))
 4. **Open the PR early** as a draft if you're stuck — that's how you ask for help.
-5. **Automated review.** Claude Code reviews every PR and leaves comments. Fix
-   what it flags, or reply explaining why it's wrong. It is a first pass, not
-   an approval.
-6. **Human review.** The maintainer reviews and merges. Expect change requests —
+5. **Review.** The maintainer pulls your branch and reviews it (with Claude Code's
+   help) against the checklist in the master context §10, then comments on the PR.
+   Fix what's flagged, or reply explaining why it's wrong.
+6. **Approval.** Once it's good, the maintainer approves and merges. Expect change requests —
    that's normal in open source, not a judgement on you.
 7. **Squash merge** into `main`. Delete your branch.
 

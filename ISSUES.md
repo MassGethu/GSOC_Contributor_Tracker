@@ -26,8 +26,8 @@ day: Mon
 - Push this kit, Django project skeleton, `.gitignore` (incl. `.env`), `requirements.txt`.
 - GitHub Actions: run `pytest` on every PR.
 - Protect `main`: require PR, passing CI, 1 approval; no force pushes.
-- Deploy an empty Django app to a staging URL (Render/Railway/PythonAnywhere) so
-  clients have a real server to hit from Wednesday.
+- Deploy the Django skeleton to staging (Vercel + Supabase + GitHub Actions; steps in
+  `backend/DEPLOY.md`) so clients have a real server to hit from Wednesday.
 
 **Done when:** a test PR shows CI and can't be merged without approval.
 
@@ -147,7 +147,7 @@ day: Wed–Thu
 - Port `sessionize`, `union` and `split_long` to JS. The port must pass every case in
   `core/test_vectors.json` (the same file the Python tests run), e.g. with `node --test`.
 - Every 15 min, upload pending intervals; keep them on failure and retry. (15, not 5:
-  frequent uploads keep the free Neon database awake and use up its compute hours.
+  fewer requests against our free-tier hosting, and less battery/network use.
   Totals are unaffected — growing intervals are extended on the server.)
 - `ref = sha256("<source>:<chat id>")` via `crypto.subtle`.
 

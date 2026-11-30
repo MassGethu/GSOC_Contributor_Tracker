@@ -256,7 +256,7 @@ asks Claude Code to review it against this checklist. Report findings to the mai
 |---|---|---|
 | 1 | What is the club website built with, and who deploys it? Can we get a `tracker.` subdomain? **Partly answered:** TypeScript, so B6's widget can be a TS component there (API unchanged). Still need: framework, where it's hosted, who controls DNS. | B6, M1 |
 | 2 | Who may see the named dashboard: all club members, or only mentors + faculty? | B5 |
-| 3 | Where do we host Django? **Leaning:** Vercel Hobby (Django) + Neon free Postgres + GitHub Actions hourly `sync_hackatime`; Railway (~$5/mo, all-in-one) as the paid fallback. Cloudflare only for DNS/caching — it can't host Django. Confirm, then write the deploy config. | M1 by Wed |
+| 3 | ~~Where do we host Django?~~ **Decided 1 Dec:** Vercel Hobby + Supabase + GitHub Actions (see decision log, `backend/DEPLOY.md`). | — |
 | 4 | Is "DevForge" the name to use publicly on the site and the extension? | E4, M2 |
 | 5 | Who are the 4 builders, and which lane does each take? | Mon night |
 
@@ -276,4 +276,5 @@ asks Claude Code to review it against this checklist. Report findings to the mai
 | 30 Nov | Public widget = aggregates; named table behind login on a subdomain | Privacy + avoids cross-domain auth work |
 | 1 Dec | No Claude GitHub app; maintainer pulls PR branches and reviews locally with Claude Code | Simpler setup, maintainer stays in the loop on every review |
 | 1 Dec | Stay on Django for v1; revisit TypeScript / Cloudflare after the demo | Skeleton is merged; rewriting admin, auth and validation costs days we don't have. API.md is unchanged either way |
-| 1 Dec | Extension uploads every 15 min, not 5 | Keeps the free Neon database from staying awake; totals unaffected |
+| 1 Dec | Extension uploads every 15 min, not 5 | Fewer requests against free-tier hosting; totals unaffected |
+| 1 Dec | Staging on Vercel Hobby (Django, Mumbai `bom1`) + Supabase free Postgres (Mumbai) + GitHub Actions for migrations and the hourly Hackatime sync; Railway is the paid fallback | Free; Vercel's free cron is daily only, so the hourly job runs in Actions. Supabase over Neon: no compute-hours cap (the risk at ~40 students) and a Mumbai region. Cloudflare can't host Django — DNS/caching only |

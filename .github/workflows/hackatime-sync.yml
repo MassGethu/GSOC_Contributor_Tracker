@@ -1,0 +1,56 @@
+name: Hackatime sync
+
+# Hourly `sync_hackatime` (B4) against the Supabase database (session pooler, port
+# 5432 — IPv4, which GitHub's runners need). It also keeps the free Supabase project
+# from pausing for inactivity once B4 exists. Vercel's free cron only
+# runs once a day, so the schedule lives here instead. Free for public repos.
+# Note: GitHub pauses schedules after 60 days without repo activity — re-enable
+# it from the Actions tab if that happens.
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # every hour at :17 (off the top of the hour, when GitHub is busiest)
+  workflow_dispatch:
+
+concurrency:
+  group: hackatime-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.SUPABASE_SESSION_DATABASE_URL }}
+      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+      # B4 adds the secrets it needs here (e.g. the Hackatime OAuth client secret
+      # and the key that decrypts stored Hackatime tokens).
+    steps:
+      - name: Skip until the secrets are set
+        id: gate
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$DJANGO_SECRET_KEY" ]; then
+            echo "::notice::SUPABASE_SESSION_DATABASE_URL / DJANGO_SECRET_KEY not set yet; skipping (see backend/DEPLOY.md)"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - if: steps.gate.outputs.run == 'true'
+        run: python -m pip install -r requirements.txt
+      - if: steps.gate.outputs.run == 'true'
+        name: Run sync_hackatime (skips until B4 adds the command)
+        run: |
+          if ! python manage.py help sync_hackatime >/dev/null 2>&1; then
+            echo "::notice::sync_hackatime doesn't exist yet (B4, #6); nothing to do"
+            exit 0
+          fi
+          python manage.py sync_hackatime

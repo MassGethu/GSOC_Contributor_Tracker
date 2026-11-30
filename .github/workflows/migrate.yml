@@ -1,0 +1,47 @@
+name: Migrate staging DB
+
+# Applies Django migrations to Supabase whenever backend code lands on main.
+# Vercel deploys the app itself; this keeps the database schema in step.
+# Uses Supabase's SESSION pooler (port 5432): migrations shouldn't go through the
+# transaction pooler, and the direct connection is IPv6-only on the free plan,
+# which GitHub's runners can't reach.
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: migrate
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.SUPABASE_SESSION_DATABASE_URL }}
+      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+    steps:
+      - name: Skip until the secrets are set
+        id: gate
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$DJANGO_SECRET_KEY" ]; then
+            echo "::notice::SUPABASE_SESSION_DATABASE_URL / DJANGO_SECRET_KEY not set yet; skipping (see backend/DEPLOY.md)"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - if: steps.gate.outputs.run == 'true'
+        run: python -m pip install -r requirements.txt
+      - if: steps.gate.outputs.run == 'true'
+        run: python manage.py migrate --noinput

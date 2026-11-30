@@ -1,0 +1,115 @@
+# Deploying staging: Vercel + Supabase + GitHub Actions
+
+| Piece | Does what | Cost |
+|---|---|---|
+| **Vercel** (Hobby) | Runs Django (API, admin, dashboard). Deploys `main` on every push. | Free (non-commercial) |
+| **Supabase** (free) | Postgres database only — Django does auth, so ignore Supabase Auth/Storage | Free (500 MB) |
+| **GitHub Actions** | Runs migrations on push, and `sync_hackatime` every hour | Free (public repo) |
+
+Everything here is already in the repo: `backend/vercel.json`, `backend/vercel_build.py`,
+`backend/.python-version`, `.github/workflows/migrate.yml`, `.github/workflows/hackatime-sync.yml`.
+You only create the accounts and paste in secrets. Takes about 20 minutes.
+
+## 1. Supabase: create the database
+
+1. Sign up at supabase.com → **New project**.
+   - **Region: South Asia (Mumbai)**, so it sits next to the Vercel functions
+     (`bom1` in `vercel.json`).
+   - Set a strong database password and save it — it goes into the connection strings.
+2. Project → **Connect** (top bar). Copy two connection strings and put your password in:
+
+   | Which | Looks like | Used by |
+   |---|---|---|
+   | **Transaction pooler** | `postgresql://postgres.<ref>:<password>@aws-0-ap-south-1.pooler.supabase.com:6543/postgres` | the app on Vercel (serverless) |
+   | **Session pooler** | same host, port **5432** | GitHub Actions (migrations, hourly sync) and your laptop |
+
+   Add `?sslmode=require` to the end of both. Don't use the **Direct connection**
+   (`db.<ref>.supabase.co`): on the free plan it's IPv6-only, and GitHub's runners
+   can't reach it.
+
+Keep both strings private — they contain the password.
+
+## 2. A secret key
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(50))"
+```
+
+Use the same value in Vercel and GitHub (steps 3 and 4).
+
+## 3. Vercel: create the project
+
+1. vercel.com → **Add New → Project** → import `MassGethu/GSOC_Contributor_Tracker`.
+2. **Root Directory: `backend`**. Vercel should detect Django from `manage.py`.
+3. Make sure **"Include files outside the root directory in the Build Step"** is **on**
+   (Project Settings → Build and Deployment). The build copies `../core/` into the app;
+   if this is off, the build stops with a message saying so.
+4. **Environment Variables** — set for **Production**:
+
+   | Name | Value |
+   |---|---|
+   | `DJANGO_SECRET_KEY` | from step 2 |
+   | `DATABASE_URL` | Supabase **transaction pooler** string (port 6543) |
+   | `DJANGO_ALLOWED_HOSTS` | `.vercel.app` (add `tracker.<club-domain>` later) |
+   | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://*.vercel.app` |
+   | `CLUB_SITE_ORIGIN` | club site URL, e.g. `https://devforge.example` (B6; can wait) |
+
+5. **Deploy**.
+
+Only `main` deploys (`git.deploymentEnabled` in `vercel.json`), so builders' branches
+don't create preview deployments that would fail without these secrets.
+
+## 4. GitHub: secrets for the workflows
+
+From the repo folder (each command asks for the value; nothing is echoed):
+
+```bash
+gh secret set DJANGO_SECRET_KEY
+```
+```bash
+gh secret set SUPABASE_SESSION_DATABASE_URL
+```
+
+Use the **session pooler** string (port 5432). Until both exist, the workflows skip
+with a notice instead of failing.
+
+## 5. Create the tables and an admin user
+
+```bash
+gh workflow run "Migrate staging DB"
+```
+
+After that, it runs by itself whenever `backend/` changes on `main`. Then create your
+admin login, running Django on your laptop against Supabase (session pooler string):
+
+```bash
+cd backend && DATABASE_URL='<session pooler string>' DJANGO_DEBUG=1 python manage.py createsuperuser
+```
+
+## 6. Check it
+
+```bash
+curl https://<your-project>.vercel.app/healthz/
+```
+
+`{"status": "ok"}` means Django and the shared `core/` both deployed. A 500 with
+`"core missing"` means step 3.3 is off. Then open `https://<your-project>.vercel.app/admin/`
+and log in.
+
+Wednesday's gate (`curl` to staging ingest returns 201) needs B2 merged first.
+
+## Things to know
+
+- **Pausing:** Supabase pauses free projects after about 7 days of low activity (it
+  emails a warning first; you restore it from the dashboard). Once B4 lands, the hourly
+  sync keeps it active. Before that, it only matters if nobody uses staging for a week.
+- **Size:** 500 MB is years of intervals for ~40 students.
+- **Migrations and deploys run side by side.** On a push that changes models, the app may
+  run against the old schema for a minute until the migrate workflow finishes.
+- **Hourly sync** runs at :17 past each hour once B4 adds `sync_hackatime`; before that it
+  skips. Run it by hand: `gh workflow run "Hackatime sync"`. GitHub pauses scheduled
+  workflows after 60 days with no repo activity; re-enable it in the Actions tab.
+- **Custom domain** (`tracker.<club-domain>`): add it in Vercel → Domains, point DNS at
+  Vercel, then add it to `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS`.
+- **Fallback:** Railway (~$5/month) runs the same code with `gunicorn config.wsgi`
+  (see backend/README.md → Deploying) and has its own cron.

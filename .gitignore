@@ -28,3 +28,7 @@ staticfiles/
 .DS_Store
 .idea/
 .vscode/
+
+# Build-time copy of core/ for Vercel (backend/vercel_build.py) — never commit
+backend/core/
+.vercel/

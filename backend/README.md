@@ -50,6 +50,10 @@ encrypted Hackatime token field (B1/B4).
 
 ## Deploying to staging
 
+**Staging runs on Vercel + Supabase — follow [DEPLOY.md](DEPLOY.md).**
+
+Any other host (e.g. Railway) works the same way as a plain gunicorn app:
+
 ```bash
 pip install -r backend/requirements.txt
 cd backend

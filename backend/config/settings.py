@@ -88,11 +88,20 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# SQLite locally; staging sets DATABASE_URL (Postgres).
+# SQLite locally; staging sets DATABASE_URL (Supabase Postgres). The app on Vercel uses
+# the *transaction pooler* (port 6543); GitHub Actions uses the session pooler (port
+# 5432). See backend/DEPLOY.md.
 DATABASES = {
     "default": dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}", conn_max_age=600),
+        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        conn_max_age=int(os.environ.get("DATABASE_CONN_MAX_AGE", "60")),
+        # Poolers and paused databases drop idle connections; check before reuse.
+        conn_health_checks=True,
+    ),
 }
+if DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql":
+    # Transaction-mode pooling (Supabase port 6543) breaks server-side cursors.
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -109,12 +118,15 @@ USE_I18N = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# On Vercel, `collectstatic` runs at build time and the CDN serves STATIC_ROOT, so
+# the function itself may not contain those files. No *Manifest* storage, then:
+# it would need staticfiles.json at runtime. WhiteNoise covers gunicorn/local.
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
         "BACKEND": (
             "django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG
-            else "whitenoise.storage.CompressedManifestStaticFilesStorage"),
+            else "whitenoise.storage.CompressedStaticFilesStorage"),
     },
 }
 

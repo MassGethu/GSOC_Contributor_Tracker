@@ -49,3 +49,23 @@ def test_production_refuses_to_start_without_secret_key(tmp_path):
     result = subprocess.run([sys.executable, "-c", probe], env=env, cwd=tmp_path,
                             capture_output=True, text=True, check=True)
     assert result.stdout.strip() == "ImproperlyConfigured"
+
+
+def test_healthz_fails_when_core_is_missing(client, monkeypatch):
+    # On Vercel, core/ is copied in at build time; a broken copy must show up here.
+    monkeypatch.setitem(sys.modules, "core.intervals", None)  # makes the import fail
+    response = client.get("/healthz/")
+    assert response.status_code == 500
+
+
+def test_postgres_gets_pooler_settings():
+    # Supabase's transaction pooler (port 6543) breaks server-side cursors.
+    env = dict(os.environ, DJANGO_DEBUG="1",
+               DATABASE_URL="postgres://user:pw@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?sslmode=require")
+    env["PYTHONPATH"] = str(BACKEND)
+    probe = ("from config import settings as s; d = s.DATABASES['default']; "
+             "print(d['DISABLE_SERVER_SIDE_CURSORS'], d['CONN_HEALTH_CHECKS'], "
+             "d['OPTIONS'].get('sslmode'))")
+    result = subprocess.run([sys.executable, "-c", probe], env=env, cwd=BACKEND,
+                            capture_output=True, text=True, check=True)
+    assert result.stdout.split() == ["True", "True", "require"]

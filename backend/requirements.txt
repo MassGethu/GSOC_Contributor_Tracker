@@ -1,6 +1,8 @@
 # Backend (Django + DRF). Install from the repo root:
 #   pip install -r backend/requirements.txt
--r ../requirements.txt            # core/ test deps + tzdata
+# Vercel installs this file too (project Root Directory = backend/).
+# Self-contained (no `-r ../requirements.txt`): on Vercel only backend/ is the project root.
+tzdata                            # timezone data for core.intervals
 Django>=6.1,<6.2
 djangorestframework>=3.18,<3.19
 django-cors-headers>=4.9,<5       # CORS for /api/v1/public/ only (B6)

@@ -193,6 +193,10 @@ class TrackedRepo(models.Model):
     student = models.ForeignKey(Student, related_name="repos", on_delete=models.CASCADE)
     full_name = models.CharField(max_length=140)              # "learningequality/kolibri"
     hackatime_project = models.CharField(max_length=140)      # usually the folder name
+    # B5: the student's latest PRs on this repo, from GitHub's public search API.
+    # Refreshed hourly by `sync_github_prs` (never fetched while a page loads).
+    recent_prs = models.JSONField(default=list, blank=True)  # [{number, title, url, state, created_at}]
+    prs_checked_at = models.DateTimeField(null=True, blank=True)
     class Meta:
         unique_together = [("student", "full_name")]
 
@@ -227,5 +231,11 @@ One table, last 7 days, **sorted alphabetically — never by hours.**
 - *Latest PR* is a link pulled from GitHub's public API (author + repo). Cheap, and the
   one column that can't be faked.
 - Clicking a name opens a per-student page with a 7-day bar chart split by source.
+  Under it, one 24 h strip per day shows *when* (IST), one lane per source, and the
+  student's 5 most recent PRs on their registered repos.
+- Who can see it: signed-in members who accepted the privacy page, and staff. One
+  function (`_can_view` in `web/views.py`) decides, so narrowing it later is one change.
+- PRs are fetched by the hourly workflow (`sync_github_prs`) and stored on the repo row;
+  page loads never call GitHub.
 - Footer note on the page: *"Self-reported engagement signals, not verified
   productive hours."*

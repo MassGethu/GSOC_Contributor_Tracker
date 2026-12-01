@@ -116,6 +116,21 @@ def test_start_sends_onboarded_student_to_token(client):
     assert client.get(START).url == "/dashboard/settings/token/"
 
 
+def test_start_sends_student_with_uploads_home(client):
+    student = make_student(repo="org/repo")
+    ActivityInterval.objects.create(
+        student=student, repo=student.repos.get(), source="chatgpt", kind="human",
+        start=datetime(2026, 12, 1, 9, tzinfo=UTC), end=datetime(2026, 12, 1, 10, tzinfo=UTC),
+        ref="r" * 64)
+    login(client, student)
+    assert client.get(START).url == "/dashboard/"
+
+
+def test_start_sends_staff_without_profile_home(client):
+    client.force_login(get_user_model().objects.create_user(username="mentor", is_staff=True))
+    assert client.get(START).url == "/dashboard/"
+
+
 def test_start_without_student_profile_is_403(client):
     client.force_login(get_user_model().objects.create_user(username="staff"))
     assert client.get(START).status_code == 403

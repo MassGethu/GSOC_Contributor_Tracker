@@ -6,21 +6,26 @@ the privacy page, which anyone can read before signing up.
     sign-in/             sign in with GitHub              B3
     start/               next onboarding step             B3
     privacy/             what we collect + consent        M2
+    settings/            -> settings/repos/               B5
     settings/repos/      register GSoC repo(s)            B3
     settings/token/      ingest token (after consent)     M2
     settings/delete/     delete my data                   M2
     settings/hackatime/  connect / disconnect Hackatime   B4
 """
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import views
 
 app_name = "web"
 
 urlpatterns = [
+    path("", views.members, name="members"),
+    path("students/<str:username>/", views.member, name="member"),
     path("sign-in/", views.sign_in, name="sign-in"),
     path("start/", views.start, name="start"),
     path("privacy/", views.privacy, name="privacy"),
+    path("settings/", RedirectView.as_view(pattern_name="web:repos"), name="settings"),
     path("settings/repos/", views.repos, name="repos"),
     path("settings/repos/<int:repo_id>/remove/", views.remove_repo, name="remove-repo"),
     path("settings/token/", views.token, name="token"),

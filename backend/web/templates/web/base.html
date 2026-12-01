@@ -6,23 +6,22 @@
   <meta name="color-scheme" content="dark">
   <title>{% block title %}GSoC Tracker{% endblock %} · DevForge</title>
   <link rel="stylesheet" href="{% static 'web/app.css' %}">
+  {% block head %}{% endblock %}
 </head>
 <body>
   <header class="topbar">
     <div class="shell">
-      <a class="brand" href="{% url 'web:privacy' %}">Dev<span>Forge</span><small>GSoC Tracker</small></a>
+      <a class="brand" href="{% if user.is_authenticated %}{% url 'web:members' %}{% else %}{% url 'web:privacy' %}{% endif %}">Dev<span>Forge</span><small>GSoC Tracker</small></a>
       {% if user.is_authenticated %}
-      <nav class="nav" aria-label="Account">
-        {% url 'web:repos' as repos_url %}{% url 'web:hackatime' as hackatime_url %}{% url 'web:token' as token_url %}{% url 'web:delete' as delete_url %}
-        <a href="{{ repos_url }}"{% if request.path == repos_url %} aria-current="page"{% endif %}>Repo</a>
-        <a href="{{ hackatime_url }}"{% if request.path == hackatime_url %} aria-current="page"{% endif %}>Hackatime</a>
-        <a href="{{ token_url }}"{% if request.path == token_url %} aria-current="page"{% endif %}>Token</a>
-        <a href="{{ delete_url }}" aria-label="Delete my data"{% if request.path == delete_url %} aria-current="page"{% endif %}>Delete<span class="long"> my data</span></a>
+      <nav class="nav" aria-label="Main">
+        {% url 'web:members' as members_url %}{% url 'web:repos' as repos_url %}
+        <a href="{{ members_url }}"{% if request.path == members_url or '/dashboard/students/' in request.path %} aria-current="page"{% endif %}>Members</a>
+        <a href="{{ repos_url }}"{% if '/dashboard/settings/' in request.path %} aria-current="page"{% endif %}>Settings</a>
       </nav>
       {% endif %}
     </div>
   </header>
-  <main class="shell">
+  <main class="shell{% block shell_class %}{% endblock %}">
     {% if messages %}
     <ul class="messages" role="status">
       {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
@@ -31,5 +30,6 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="footer"><div class="shell">Self-reported engagement signals, not verified productive hours.</div></footer>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

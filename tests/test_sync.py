@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from companion import claude_code, cli, codex, sync
+from companion import claude_code, cli, codex, storage, sync
 from companion.repos import git_remotes, match_repo, normalise_remote
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
@@ -210,7 +210,7 @@ class FakeTracker(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def server(monkeypatch, tmp_path, roots):
-    FakeTracker.posts, FakeTracker.fail_ingest = [], False
+    FakeTracker.posts, FakeTracker.fail_ingest, FakeTracker.token = [], False, "good-token"
     httpd = HTTPServer(("127.0.0.1", 0), FakeTracker)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     monkeypatch.setenv("GSOC_TRACKER_HOME", str(tmp_path / "home"))
@@ -264,6 +264,27 @@ def test_failed_upload_is_retried_next_run(server, capsys):
     FakeTracker.posts = []
     assert cli.main(["sync"]) == 0
     assert len(FakeTracker.posts) == 2                    # everything re-sent
+
+
+def test_sync_with_a_revoked_token_says_so(server, capsys):
+    cli.main(["login", "--server", server, "good-token"])
+    FakeTracker.token = "regenerated-token"               # student pressed Regenerate
+    capsys.readouterr()
+    assert cli.main(["sync"]) == 1
+    err = capsys.readouterr().err
+    assert "wasn't accepted" in err and "gsoc-tracker login" in err
+    assert "Couldn't reach" not in err                    # it did reach the tracker
+
+
+def test_sync_when_the_tracker_is_down(server, capsys):
+    cli.main(["login", "--server", server, "good-token"])
+    config = storage.load_config()
+    storage.save_config({**config, "server": "http://127.0.0.1:9"})   # nothing listens
+    capsys.readouterr()
+    assert cli.main(["sync"]) == 1
+    err = capsys.readouterr().err
+    assert "Couldn't reach the tracker at http://127.0.0.1:9" in err
+    assert "next sync" in err
 
 
 def test_config_file_is_private(server, tmp_path):

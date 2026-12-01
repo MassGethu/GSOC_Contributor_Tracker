@@ -25,6 +25,19 @@ def _client(config: dict) -> Client | None:
     return Client(config["server"], config["token"])
 
 
+def _explain(exc: ApiError, server: str) -> str:
+    """What went wrong, in words a student can act on (docs/companion.md, Troubleshooting)."""
+    if exc.status == 401:
+        return ("That token wasn't accepted. Copy it again from the Token page, then run: "
+                f"gsoc-tracker login --server {server}")
+    if exc.status == 403:
+        return "Accept the privacy page on the website first."
+    if exc.status is None:
+        return (f"Couldn't reach the tracker at {server}. Check your internet connection. "
+                f"Nothing is lost: the next sync catches up.\n  ({exc})")
+    return str(exc)
+
+
 def cmd_login(args) -> int:
     server = (args.server or storage.load_config().get("server") or "").strip()
     if not server.startswith(("https://", "http://localhost", "http://127.0.0.1")):
@@ -37,9 +50,7 @@ def cmd_login(args) -> int:
     try:
         me = Client(server, token).me_repos()
     except ApiError as exc:
-        hint = {401: "That token wasn't accepted. Copy it again from the Token page.",
-                403: "Accept the privacy page on the website first."}.get(exc.status, str(exc))
-        print(hint, file=sys.stderr)
+        print(_explain(exc, server), file=sys.stderr)
         return 1
     storage.save_config({"server": server, "token": token})
     repos = ", ".join(r["full_name"] for r in me.get("repos", [])) or "none yet"
@@ -78,7 +89,7 @@ def cmd_sync(args) -> int:
     try:
         me = client.me_repos()
     except ApiError as exc:
-        print(f"Couldn't reach the tracker: {exc}", file=sys.stderr)
+        print(_explain(exc, client.server), file=sys.stderr)
         return 1
     registered = [r["full_name"] for r in me.get("repos", [])]
     username = me.get("github_username", "")
@@ -105,7 +116,8 @@ def cmd_sync(args) -> int:
         except ApiError as exc:
             # Nothing is marked done, so the next run re-sends everything (safe: the
             # server ignores intervals it already has).
-            print(f"Upload failed, will retry next run: {exc}", file=sys.stderr)
+            print(f"Upload failed, will retry next run: {_explain(exc, client.server)}",
+                  file=sys.stderr)
             return 1
         for key in totals:
             totals[key] += int(response.get(key, 0) or 0)

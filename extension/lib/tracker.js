@@ -96,3 +96,14 @@ export function trackedSince(ticks, from) {
   }
   return out;
 }
+
+/**
+ * Today's tracked chat time across every tagged chat (IST day), for the popup's
+ * "Today" line. Only the focused window's active tab ever ticks, so chats never
+ * overlap and a plain sum is right.
+ */
+export function todaySummary(ticks, midnight) {
+  const perChat = trackedSince(ticks, midnight);
+  const chats = Object.values(perChat).filter((ms) => ms > 0);
+  return { ms: chats.reduce((a, b) => a + b, 0), chats: chats.length };
+}

@@ -128,6 +128,11 @@ website's origin (set in `.env` as `CLUB_SITE_ORIGIN`).
 
 `active_members` = students with ≥ 30 min de-duplicated effort in the window.
 Hide any org with fewer than 2 members from `orgs` so nobody is identifiable.
+`prs_opened` / `prs_merged` = PRs on registered repos created / merged inside the window
+(from each repo's stored `recent_prs`, so at most 5 per member per repo). `orgs` is the
+owner part of registered repo names, alphabetical. Response carries
+`Cache-Control: public, max-age=600`. The embeddable widget is documented in
+`docs/widget.md`.
 
 ---
 
@@ -195,7 +200,7 @@ class TrackedRepo(models.Model):
     hackatime_project = models.CharField(max_length=140)      # usually the folder name
     # B5: the student's latest PRs on this repo, from GitHub's public search API.
     # Refreshed hourly by `sync_github_prs` (never fetched while a page loads).
-    recent_prs = models.JSONField(default=list, blank=True)  # [{number, title, url, state, created_at}]
+    recent_prs = models.JSONField(default=list, blank=True)  # [{number, title, url, state, created_at, merged_at}]
     prs_checked_at = models.DateTimeField(null=True, blank=True)
     class Meta:
         unique_together = [("student", "full_name")]

@@ -55,7 +55,9 @@ def recent_prs(full_name: str, github_username: str) -> list[dict]:
             continue
         if not isinstance(number, int):
             continue
+        merged_at = (item.get("pull_request") or {}).get("merged_at")
         prs.append({"number": number, "title": str(item.get("title") or "")[:200],
                     "url": url, "state": _state(item),
-                    "created_at": str(item.get("created_at") or "")})
+                    "created_at": str(item.get("created_at") or ""),
+                    "merged_at": str(merged_at) if merged_at else None})
     return prs

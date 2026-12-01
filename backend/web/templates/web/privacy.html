@@ -71,5 +71,10 @@ client that tried to send more would fail instead of leaking. Run
     <button type="submit" class="btn btn-primary">Accept and get my token</button>
   </form>
   {% endif %}
+{% elif not user.is_authenticated %}
+  <div class="panel">
+    <p>Ready? Sign in with your GitHub account to register your GSoC repo.</p>
+    <a class="btn btn-primary" href="{% url 'web:sign-in' %}">Sign in with GitHub</a>
+  </div>
 {% endif %}
 {% endblock %}

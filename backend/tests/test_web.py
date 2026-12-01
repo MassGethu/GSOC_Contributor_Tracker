@@ -47,9 +47,9 @@ def test_consent_form_shown_to_student_who_has_not_consented(logged_in):
     assert 'name="understand"' in logged_in.get(PRIVACY).content.decode()
 
 
-def test_consenting_sets_timestamp_and_goes_to_token(logged_in, student):
+def test_consenting_sets_timestamp_and_goes_to_next_step(logged_in, student):
     response = logged_in.post(PRIVACY, {"understand": "yes"})
-    assert response.status_code == 302 and response.url == TOKEN
+    assert response.status_code == 302 and response.url == "/dashboard/start/"
     student.refresh_from_db()
     assert student.consented_at is not None
 
@@ -76,7 +76,7 @@ def test_anonymous_consent_post_does_nothing(client):
 
 def test_token_page_requires_login(client):
     response = client.get(TOKEN)
-    assert response.status_code == 302 and "login" in response.url
+    assert response.status_code == 302 and response.url.startswith("/dashboard/sign-in/")
 
 
 def test_token_page_unreachable_without_consent(logged_in):

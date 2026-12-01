@@ -288,7 +288,7 @@ def member(request, username):
     if (denied := _can_view(request)) is not None:
         return denied
     student = (Student.objects.filter(github_username__iexact=username, consented_at__isnull=False)
-               .prefetch_related("repos").first())
+               .prefetch_related("repos__pull_requests").first())
     if student is None:
         raise Http404("No such member")
     row, dates = dashboard.member(student, timezone.now())

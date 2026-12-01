@@ -75,14 +75,15 @@ class Row:
         return sum(day.active for day in self.days)
 
     @property
-    def latest_pr(self) -> dict | None:
-        prs = [pr for repo in self.repos for pr in repo.recent_prs]
-        return max(prs, key=lambda pr: pr.get("created_at", ""), default=None)
+    def prs(self) -> list:
+        """All their PRs across registered repos, newest first (prefetched, no queries)."""
+        prs = [pr for repo in self.repos for pr in repo.pull_requests.all()]
+        return sorted(prs, key=lambda pr: pr.created_at, reverse=True)
 
     @property
-    def prs(self) -> list:
-        prs = [{**pr, "repo": repo.full_name} for repo in self.repos for pr in repo.recent_prs]
-        return sorted(prs, key=lambda pr: pr.get("created_at", ""), reverse=True)
+    def latest_pr(self):
+        prs = self.prs
+        return prs[0] if prs else None
 
 
 def window(now: datetime) -> tuple[list[date], datetime, datetime]:
@@ -141,7 +142,7 @@ def members(now: datetime) -> tuple[list[Row], list[date], timedelta]:
     """Every consented student, alphabetical (never by hours), plus the shared bar scale."""
     dates, start, end = window(now)
     students = list(Student.objects.filter(consented_at__isnull=False)
-                    .prefetch_related("repos").order_by("github_username"))
+                    .prefetch_related("repos__pull_requests").order_by("github_username"))
     ids = [s.id for s in students]
     by_student = _intervals_by_student(ids, start, end)
     last = dict(ActivityInterval.objects.filter(student_id__in=ids, kind="human")

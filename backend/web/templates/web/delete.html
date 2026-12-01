@@ -4,12 +4,11 @@
 {% include "web/_settings_nav.html" %}
 <p class="eyebrow">Settings</p>
 <h1>Delete my data</h1>
-<p class="lead">This permanently deletes your account, your registered repos, every time interval
-from every source, your ingest token and your stored Hackatime token.</p>
+<p class="lead">This permanently deletes everything below, straight away. There is no undo and no copy kept.</p>
 {% if counts %}
 <ul class="delete-list" aria-label="What will be deleted">
   <li><b>{{ counts.intervals }}</b> time interval{{ counts.intervals|pluralize }}, from every source</li>
-  <li><b>{{ counts.repos }}</b> registered repo{{ counts.repos|pluralize }} and their pull request history</li>
+  <li><b>{{ counts.repos }}</b> registered repo{{ counts.repos|pluralize }} and {{ counts.repos|pluralize:"its,their" }} pull request history</li>
   <li>Your ingest token: the extension and companion stop uploading</li>
   {% if counts.hackatime %}<li>Your Hackatime connection: we revoke our access too</li>{% endif %}
   <li>Your sign-in. Signing in again later starts from scratch.</li>

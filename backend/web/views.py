@@ -22,8 +22,9 @@ from tracker import hackatime
 from tracker.hackatime_sync import sync_student
 from tracker.models import ActivityInterval, Student, TrackedRepo
 
-from . import dashboard, setup
+from . import dashboard
 from .forms import RepoForm
+from .setup import check as setup_check
 
 
 def _student(request) -> Student | None:
@@ -62,7 +63,7 @@ def token(request):
     ingest_token, _ = Token.objects.get_or_create(user=request.user)
     return render(request, "web/token.html", {
         "student": student, "token": ingest_token.key,
-        "clients": setup.check(student, timezone.now()),
+        "clients": setup_check(student, timezone.now()),
     })
 
 

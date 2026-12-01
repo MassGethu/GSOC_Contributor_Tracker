@@ -242,3 +242,9 @@ input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--bad-wash); border
 @keyframes arrived { 0% { box-shadow: 0 0 0 1px var(--good), 0 0 0 6px rgb(74 222 128 / 0.18); }
                      100% { box-shadow: 0 0 0 1px var(--rule), 0 0 0 0 rgb(74 222 128 / 0); } }
 @media (prefers-reduced-motion: reduce) { .tool.just-changed { animation: none; } }
+@media (max-width: 560px) {
+  .subnav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--s5) * -1);
+            padding-inline: var(--s5); }
+  .subnav::-webkit-scrollbar { display: none; }
+  .subnav a { flex: none; }
+}

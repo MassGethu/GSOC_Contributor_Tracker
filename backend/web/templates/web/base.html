@@ -16,6 +16,7 @@
       <nav class="nav" aria-label="Main">
         {% url 'web:members' as members_url %}{% url 'web:repos' as repos_url %}
         <a href="{{ members_url }}"{% if request.path == members_url or '/dashboard/students/' in request.path %} aria-current="page"{% endif %}>Members</a>
+        <a href="{% url 'web:season' %}"{% if '/dashboard/season/' in request.path %} aria-current="page"{% endif %}>Season</a>
         <a href="{{ repos_url }}"{% if '/dashboard/settings/' in request.path %} aria-current="page"{% endif %}>Settings</a>
       </nav>
       {% endif %}

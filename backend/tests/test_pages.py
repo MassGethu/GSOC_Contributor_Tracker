@@ -1,0 +1,31 @@
+"""Site-wide pages: root redirect, favicon, error pages, skip link."""
+import pytest
+from django.contrib.auth import get_user_model
+from django.template.loader import render_to_string
+
+pytestmark = pytest.mark.django_db
+
+
+def test_root_goes_to_the_dashboard(client):
+    assert client.get("/").url == "/dashboard/"
+
+
+def test_favicon(client):
+    assert client.get("/favicon.ico").url.endswith("web/favicon.svg")
+
+
+def test_branded_404(client):
+    client.force_login(get_user_model().objects.create_user(username="someone"))
+    response = client.get("/no-such-page/")
+    assert response.status_code == 404 and "Nothing logged here." in response.content.decode()
+
+
+def test_500_page_renders_without_any_context():
+    """The 500 handler renders with no request or user: the template must cope."""
+    html = render_to_string("500.html")
+    assert "Something broke on our side." in html
+
+
+def test_every_page_has_a_skip_link(client):
+    html = client.get("/dashboard/privacy/").content.decode()
+    assert 'href="#main"' in html and 'id="main"' in html

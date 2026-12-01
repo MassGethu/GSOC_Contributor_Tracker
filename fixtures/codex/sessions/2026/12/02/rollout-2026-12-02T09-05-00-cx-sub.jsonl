@@ -1,0 +1,3 @@
+{"timestamp":"2026-12-02T09:00:00.000Z","type":"session_meta","payload":{"id":"cx-sub","session_id":"cx-sub","timestamp":"2026-12-02T09:00:00.000Z","cwd":"/home/asha/code/kolibri","originator":"Codex Desktop","source":{"subagent":{"thread_spawn":{"parent_thread_id":"cx-desktop"}}},"thread_source":"subagent"}}
+{"timestamp":"2026-12-02T09:05:00.000Z","type":"event_msg","payload":{"type":"task_started","turn_id":"t-09:05:00","turn_attribution":{"turn_trigger":"composer"}}}
+{"timestamp":"2026-12-02T09:05:00.000Z","type":"event_msg","payload":{"type":"item_completed","turn_id":"t-09:05:00","item":{"type":"UserMessage","id":"i-09:05:00","content":[]}}}

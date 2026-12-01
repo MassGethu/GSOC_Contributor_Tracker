@@ -1,3 +1,5 @@
+{% load onboarding %}{% onboarding_flow as flow %}
+{% if flow %}{% include "web/_steps.html" %}{% else %}
 {% url 'web:repos' as repos_url %}{% url 'web:hackatime' as hackatime_url %}{% url 'web:token' as token_url %}{% url 'web:delete' as delete_url %}
 <nav class="subnav" aria-label="Settings">
   <a href="{{ repos_url }}"{% if request.path == repos_url %} aria-current="page"{% endif %}>Repo</a>
@@ -5,3 +7,4 @@
   <a href="{{ token_url }}"{% if request.path == token_url %} aria-current="page"{% endif %}>Token</a>
   <a href="{{ delete_url }}"{% if request.path == delete_url %} aria-current="page"{% endif %}>Delete my data</a>
 </nav>
+{% endif %}

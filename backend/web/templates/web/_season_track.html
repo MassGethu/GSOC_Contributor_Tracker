@@ -1,0 +1,14 @@
+{% load tracker_format %}
+{# The season track: how far through the season we are, with its milestones. Needs `season` (a Frame). #}
+<section class="track" aria-label="{{ season.season.name }}: {% if season.status == 'live' %}week {{ season.current_week }} of {{ season.weeks|length }}{% else %}{{ season.status }}{% endif %}">
+  <div class="track-marks" aria-hidden="true">
+    {% for m in season.marks %}<span class="mark{% if m.passed %} passed{% endif %}{% if forloop.counter|divisibleby:2 %} alt{% endif %}" style="left: {{ m.pct }}%"><b>{{ m.name }}</b><small>{{ m.on|date:"j M" }}</small></span>{% endfor %}
+  </div>
+  <div class="track-bar">
+    <span class="track-fill" style="width: {{ season.progress }}%"></span>
+    {% for m in season.marks %}<i class="tick{% if m.passed %} passed{% endif %}" style="left: {{ m.pct }}%"></i>{% endfor %}
+    {% if season.status == "live" %}<span class="today" style="left: {{ season.progress }}%"></span>{% endif %}
+  </div>
+  <div class="track-weeks" aria-hidden="true">{% for n, days, label in season.week_spans %}<span style="flex: {{ days }}"{% if n == season.current_week %} class="now"{% endif %}>{% if label or n == season.current_week %}W{{ n }}{% endif %}</span>{% endfor %}</div>
+  {% if season.marks %}<ul class="sr-only">{% for m in season.marks %}<li>{{ m.name }}: {{ m.on|date:"j F" }}{% if m.passed %} (passed){% endif %}</li>{% endfor %}</ul>{% endif %}
+</section>

@@ -5,4 +5,11 @@ match the contract exactly.
     ingest/            POST  Token     B2  (strict schema, grow-in-place upsert)
     public/summary/    GET   none      B6  (aggregates only; CORS is pre-configured)
 """
-urlpatterns = []
+from django.urls import path
+
+from .views import IngestView, MeReposView
+
+urlpatterns = [
+    path("me/repos/", MeReposView.as_view(), name="me-repos"),
+    path("ingest/", IngestView.as_view(), name="ingest"),
+]

@@ -47,12 +47,16 @@ def is_configured() -> bool:
 
 # --- OAuth ------------------------------------------------------------------------
 
+def pkce_challenge(verifier: str) -> str:
+    """S256 code challenge: BASE64URL(SHA256(verifier)) without padding (RFC 7636)."""
+    digest = hashlib.sha256(verifier.encode("ascii")).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+
 def new_pkce_pair() -> tuple[str, str]:
     """(verifier, S256 challenge). The verifier is 86 URL-safe characters."""
     verifier = secrets.token_urlsafe(64)
-    digest = hashlib.sha256(verifier.encode("ascii")).digest()
-    challenge = base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
-    return verifier, challenge
+    return verifier, pkce_challenge(verifier)
 
 
 def authorize_url(redirect_uri: str, state: str, challenge: str) -> str:
@@ -151,7 +155,10 @@ def heartbeats(token: str, start: datetime, end: datetime) -> list[tuple[datetim
             continue
         if not isinstance(project, str) or not project:
             continue
-        ts = datetime.fromtimestamp(raw_time, tz=UTC)
+        try:
+            ts = datetime.fromtimestamp(raw_time, tz=UTC)
+        except (OverflowError, OSError, ValueError):   # nan, inf, absurd years
+            continue
         if start <= ts < end:      # the server's window is the contract; double-check it
             out.append((ts, project))
     return out

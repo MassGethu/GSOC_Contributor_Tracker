@@ -1,0 +1,16 @@
+{% extends "web/base.html" %}
+{% block title %}Ingest token — GSoC Tracker{% endblock %}
+{% block content %}
+<h1>Your ingest token</h1>
+<p>Paste this into the browser extension (Options) and the companion
+(<code>gsoc-tracker login &lt;token&gt;</code>). Treat it like a password: anyone with it can upload
+time as you.</p>
+<p class="token" aria-label="Ingest token">{{ token }}</p>
+
+<h2>Lost it, or shared it by mistake?</h2>
+<form method="post" action="{% url 'web:regenerate-token' %}">
+  {% csrf_token %}
+  <p>Regenerating disconnects every client using the old token.</p>
+  <button type="submit" class="secondary">Regenerate token</button>
+</form>
+{% endblock %}

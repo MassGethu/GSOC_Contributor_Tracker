@@ -1,24 +1,26 @@
-"""Hourly refresh of each registered repo's recent PRs (B5).
+"""Hourly refresh of each registered repo's PRs (B5, Season view).
 Run by .github/workflows/hackatime-sync.yml after sync_hackatime.
 
     python manage.py sync_github_prs
 
-A failure for one repo keeps its previous PRs and moves on; the run exits non-zero
+PRs are upserted by (repo, number): new ones are added, known ones get their latest
+title and state. A failure for one repo keeps its previous PRs and moves on; the run exits non-zero
 so the workflow shows it.
 """
 import logging
 
 from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 from django.utils import timezone
 
 from tracker.github_prs import GitHubError, recent_prs
-from tracker.models import TrackedRepo
+from tracker.models import PullRequest, TrackedRepo
 
 log = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
-    help = "Fetch each student's recent PRs on their registered repos from GitHub."
+    help = "Fetch each student's PRs on their registered repos from GitHub."
 
     def handle(self, *args, **options):
         repos = (TrackedRepo.objects.select_related("student")
@@ -31,9 +33,14 @@ class Command(BaseCommand):
                 failed += 1
                 self.stderr.write(f"{repo.full_name} ({repo.student}): {exc}")
                 continue
-            repo.recent_prs = prs
-            repo.prs_checked_at = timezone.now()
-            repo.save(update_fields=["recent_prs", "prs_checked_at"])
+            with transaction.atomic():
+                for pr in prs:
+                    PullRequest.objects.update_or_create(
+                        repo=repo, number=pr["number"],
+                        defaults={k: pr[k] for k in ("title", "url", "state",
+                                                     "created_at", "merged_at")})
+                repo.prs_checked_at = timezone.now()
+                repo.save(update_fields=["prs_checked_at"])
             updated += 1
         self.stdout.write(f"Done: {updated} repos updated, {failed} failed.")
         if failed:

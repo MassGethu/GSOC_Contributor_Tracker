@@ -23,7 +23,8 @@ and how? It does that with time intervals and nothing else.</p>
 <span class="k">"start":</span>  "2026-12-02T09:14:05Z",
 <span class="k">"end":</span>    "2026-12-02T09:31:40Z",
 <span class="k">"kind":</span>   "human",
-<span class="k">"ref":</span>    "3f9a7c…e01b"   <span class="k">← one-way hash of the session ID</span></pre>
+<span class="k">"ref":</span>    "3f9a7c…e01b"</pre>
+  <p class="caption"><code>ref</code> is a one-way hash of the session ID: it groups intervals, but can't be turned back into the chat or session.</p>
 </section>
 
 <h2>Where intervals come from</h2>
@@ -68,7 +69,7 @@ client that tried to send more would fail instead of leaking. Run
     {% csrf_token %}
     <label class="check"><input type="checkbox" name="understand" value="yes" required>
       <span>I understand what the tracker collects and what it never collects.</span></label>
-    <button type="submit" class="btn btn-primary">Accept and get my token</button>
+    <button type="submit" class="btn btn-primary">Accept and continue</button>
   </form>
   {% endif %}
 {% elif not user.is_authenticated %}

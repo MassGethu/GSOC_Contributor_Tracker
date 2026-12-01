@@ -1,0 +1,7 @@
+{
+  "name": "gsoc-tracker-extension",
+  "private": true,
+  "type": "module",
+  "description": "Tooling for the DevForge GSoC Tracker extension. No runtime dependencies.",
+  "scripts": { "test": "node --test" }
+}

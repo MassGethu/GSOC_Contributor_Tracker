@@ -34,6 +34,11 @@ class TrackedRepo(models.Model):
     student = models.ForeignKey(Student, related_name="repos", on_delete=models.CASCADE)
     full_name = models.CharField(max_length=140)              # "learningequality/kolibri"
     hackatime_project = models.CharField(max_length=140)      # usually the folder name
+    # B5: latest PRs by the student on this repo, newest first, from GitHub's public
+    # search API: [{"number", "title", "url", "state": open|merged|closed, "created_at"}].
+    # Refreshed hourly by `sync_github_prs`; pages never call GitHub themselves.
+    recent_prs = models.JSONField(default=list, blank=True)
+    prs_checked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         unique_together = [("student", "full_name")]

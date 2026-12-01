@@ -231,5 +231,11 @@ One table, last 7 days, **sorted alphabetically — never by hours.**
 - *Latest PR* is a link pulled from GitHub's public API (author + repo). Cheap, and the
   one column that can't be faked.
 - Clicking a name opens a per-student page with a 7-day bar chart split by source.
+  Under it, one 24 h strip per day shows *when* (IST), one lane per source, and the
+  student's 5 most recent PRs on their registered repos.
+- Who can see it: signed-in members who accepted the privacy page, and staff. One
+  function (`_can_view` in `web/views.py`) decides, so narrowing it later is one change.
+- PRs are fetched by the hourly workflow (`sync_github_prs`) and stored on the repo row;
+  page loads never call GitHub.
 - Footer note on the page: *"Self-reported engagement signals, not verified
   productive hours."*

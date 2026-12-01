@@ -1,53 +1,26 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}GSoC Tracker{% endblock %}</title>
-  <style>
-    :root { --ink:#1b1f24; --muted:#57606a; --line:#d0d7de; --bg:#f6f8fa; --accent:#0b6bcb; --danger:#c62828; }
-    * { box-sizing: border-box; }
-    body { margin:0; font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:#fff; }
-    header, main, footer { max-width: 44rem; margin: 0 auto; padding: 0 1.25rem; }
-    header { padding-top: 1.5rem; display:flex; justify-content:space-between; align-items:baseline; }
-    header a { color: var(--ink); text-decoration: none; font-weight: 600; }
-    nav a { margin-left: 1rem; font-weight: 400; color: var(--muted); }
-    h1 { font-size: 1.75rem; line-height: 1.25; margin: 2rem 0 0.5rem; text-wrap: balance; }
-    h2 { font-size: 1.15rem; margin: 2rem 0 0.5rem; }
-    p, li { max-width: 65ch; }
-    table { border-collapse: collapse; width: 100%; margin: 0.5rem 0; font-size: 0.95rem; }
-    th, td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
-    th { background: var(--bg); font-weight: 600; }
-    code { background: var(--bg); padding: 0.1rem 0.3rem; border-radius: 4px; font-size: 0.9em; }
-    .box { border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.25rem; margin: 1.5rem 0; background: var(--bg); }
-    .token { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1rem; word-break: break-all;
-             background:#fff; border:1px solid var(--line); border-radius:6px; padding:0.75rem; user-select: all; }
-    button, .button { font: inherit; font-weight: 600; border: 0; border-radius: 6px; padding: 0.6rem 1rem; cursor: pointer;
-                      background: var(--accent); color: #fff; text-decoration: none; display: inline-block; }
-    button.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
-    button.danger { background: var(--danger); }
-    button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #7cb7ff; outline-offset: 2px; }
-    label { display:flex; gap:0.6rem; align-items:flex-start; margin: 1rem 0; }
-    input[type=checkbox] { width: 1.15rem; height: 1.15rem; margin-top: 0.2rem; }
-    input[type=text] { font: inherit; padding: 0.5rem; border: 1px solid var(--line); border-radius: 6px; width: 100%; max-width: 20rem; }
-    .messages { list-style: none; padding: 0; }
-    .messages li { padding: 0.6rem 0.9rem; border-radius: 6px; margin: 1rem 0; background: #e8f1fb; }
-    .messages li.error { background: #fdecea; }
-    .never { color: var(--danger); font-weight: 600; }
-    footer { color: var(--muted); font-size: 0.875rem; margin-top: 3rem; padding-bottom: 2rem; border-top: 1px solid var(--line); padding-top: 1rem; }
-  </style>
+  <meta name="color-scheme" content="dark">
+  <title>{% block title %}GSoC Tracker{% endblock %} · DevForge</title>
+  <link rel="stylesheet" href="{% static 'web/app.css' %}">
 </head>
 <body>
-  <header>
-    <a href="{% url 'web:privacy' %}">GSoC Tracker</a>
-    {% if user.is_authenticated %}
-    <nav aria-label="Account">
-      <a href="{% url 'web:token' %}">Ingest token</a>
-      <a href="{% url 'web:delete' %}">Delete my data</a>
-    </nav>
-    {% endif %}
+  <header class="topbar">
+    <div class="shell">
+      <a class="brand" href="{% url 'web:privacy' %}">Dev<span>Forge</span><small>GSoC Tracker</small></a>
+      {% if user.is_authenticated %}
+      <nav class="nav" aria-label="Account">
+        {% url 'web:token' as token_url %}{% url 'web:delete' as delete_url %}
+        <a href="{{ token_url }}"{% if request.path == token_url %} aria-current="page"{% endif %}>Ingest token</a>
+        <a href="{{ delete_url }}"{% if request.path == delete_url %} aria-current="page"{% endif %}>Delete my data</a>
+      </nav>
+      {% endif %}
+    </div>
   </header>
-  <main>
+  <main class="shell">
     {% if messages %}
     <ul class="messages" role="status">
       {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
@@ -55,6 +28,6 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
-  <footer>Self-reported engagement signals, not verified productive hours.</footer>
+  <footer class="footer"><div class="shell">Self-reported engagement signals, not verified productive hours.</div></footer>
 </body>
 </html>

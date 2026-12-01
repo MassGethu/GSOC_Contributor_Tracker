@@ -129,7 +129,7 @@ website's origin (set in `.env` as `CLUB_SITE_ORIGIN`).
 `active_members` = students with ≥ 30 min de-duplicated effort in the window.
 Hide any org with fewer than 2 members from `orgs` so nobody is identifiable.
 `prs_opened` / `prs_merged` = PRs on registered repos created / merged inside the window
-(from each repo's stored `recent_prs`, so at most 5 per member per repo). `orgs` is the
+(from the `PullRequest` table, filled hourly by `sync_github_prs`). `orgs` is the
 owner part of registered repo names, alphabetical. Response carries
 `Cache-Control: public, max-age=600`. The embeddable widget is documented in
 `docs/widget.md`.
@@ -267,3 +267,19 @@ One table, last 7 days, **sorted alphabetically — never by hours.**
   page loads never call GitHub.
 - Footer note on the page: *"Self-reported engagement signals, not verified
   productive hours."*
+
+### Season view
+
+`/dashboard/season/` shows the current season (see §6 for how it's chosen):
+- the **season track**: progress, milestones and today
+- one row per member, alphabetical, with one cell per season week shaded by deduplicated
+  effort on a fixed scale (under 3 h, 3–8 h, 8–15 h, 15 h+), a dot on weeks with a merged
+  PR, season total, active weeks (≥ 30 min) and PRs merged
+
+Each member page gains a **Season so far** section:
+- a day-by-day calendar (fixed scale: under 30 min, 30–90 min, 1.5–3 h, 3 h+)
+- stacked weekly bars by source
+- the last 7 days compared with the 7 before
+- the season's PRs
+
+Same rules as everywhere: human intervals only, deduplicated, IST, never ranked.

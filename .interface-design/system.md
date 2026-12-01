@@ -63,9 +63,26 @@ top to bottom), so overlapping sources stay visible. The week spark and the day 
 the same idea compressed: stacked by source, on one shared scale (2 h floor) so rows can be
 compared without being ranked.
 
+## Season view patterns
+
+- **The season track:**
+  - a 10 px pill whose neutral fill shows the share of the season that has passed
+  - 2 px milestone ticks, with labels above
+  - a white "today" dot with one soft ring
+  - week labels underneath, with the current week in bold
+- **The heat scale:** five slate steps, `--heat-0` to `--heat-4`, defined in `season.css`.
+  **Lightness means amount; it is never a hue.** Thresholds are fixed and absolute (day:
+  30 min / 90 min / 3 h; week: 3 h / 8 h / 15 h), so a cell means the same for everyone and
+  nobody is compared with anyone else.
+- **Future cells:** an outline only (`inset 0 0 0 1px var(--rule)`), never a filled zero.
+- **Merged PRs:** a 6 px `--good` dot sitting on the week it was merged.
+- **Linked areas:** wrap them in `data-link-scope`, and tag each item with
+  `data-link="<key>"` (for example `d3` for a day or `w2` for a week). Hovering or focusing
+  one item lights up everything with the same key and dims the rest of that scope.
+
 ## Navigation
 
-- **Top nav:** Members / Settings, using `aria-current` for the active page.
+- **Top nav:** Members / Season / Settings, using `aria-current` for the active page.
 - **Settings:** has its own sub-nav (`_settings_nav.html`) with Repo, Hackatime, Token and
   Delete my data.
 - **Row links:** a whole row is clickable, and the member's name stays the real `<a>`, so

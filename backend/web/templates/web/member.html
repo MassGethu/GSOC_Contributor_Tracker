@@ -2,7 +2,7 @@
 {% load static tracker_format %}
 {% block title %}{{ row.student.github_username }}{% endblock %}
 {% block shell_class %} wide{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'web/dashboard.css' %}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'web/dashboard.css' %}">{% if season %}<link rel="stylesheet" href="{% static 'web/season.css' %}">{% endif %}{% endblock %}
 {% block content %}
 <a class="back" href="{% url 'web:members' %}"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>All members</a>
 
@@ -33,7 +33,7 @@
   </dl>
 </section>
 
-<section class="card" aria-labelledby="days-title">
+<section class="card" aria-labelledby="days-title" data-link-scope>
   <div class="card-head">
     <h2 id="days-title">Day by day</h2>
     <div class="legend"><span class="editor">{{ group_labels.editor }}</span><span class="chat">{{ group_labels.chat }}</span><span class="agent">{{ group_labels.agent }}</span></div>
@@ -43,7 +43,7 @@
     <div class="grid" aria-hidden="true">{% for hours, at in gridlines %}<span style="bottom: {{ at }}%">{{ hours }} h</span>{% endfor %}</div>
     <div class="bars">
       {% for day in row.days %}
-      <div class="bar-col{% if day.active %} has{% endif %}" data-day="{{ forloop.counter0 }}" tabindex="0" role="img" style="--d: {{ forloop.counter0 }}"
+      <div class="bar-col{% if day.active %} has{% endif %}" data-link="d{{ forloop.counter0 }}" tabindex="0" role="img" style="--d: {{ forloop.counter0 }}"
            aria-label="{{ day.date|date:'l j M' }}: {{ day.total|hm }}"
            data-tip="{{ day.date|date:'D j M' }}" data-tip-total="{{ day.total|hm }}"
            data-tip-editor="{{ day.by_group.editor|hm }}" data-tip-chat="{{ day.by_group.chat|hm }}" data-tip-agent="{{ day.by_group.agent|hm }}">
@@ -57,7 +57,7 @@
   <div class="strips" aria-label="When, hour by hour">
     <div class="strips-axis" aria-hidden="true"><span></span><div><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div><span></span></div>
     {% for day in row.days %}
-    <div class="strip-row{% if not day.active %} idle{% endif %}" data-day="{{ forloop.counter0 }}" style="--d: {{ forloop.counter0 }}">
+    <div class="strip-row{% if not day.active %} idle{% endif %}" data-link="d{{ forloop.counter0 }}" style="--d: {{ forloop.counter0 }}">
       <span class="strip-day">{{ day.date|date:"D j" }}</span>
       <div class="strip day-strip" role="img" aria-label="{{ day.date|date:'l' }}: {% if day.segments %}{{ day.segments|length }} block{{ day.segments|length|pluralize }}, {{ day.total|hm }}{% else %}no activity{% endif %}">
         {% for seg in day.segments %}<i class="{{ seg.group }}" style="left: {{ seg.left }}%; width: {{ seg.width }}%"></i>{% endfor %}
@@ -69,23 +69,70 @@
   </div>
 </section>
 
-<section class="card" aria-labelledby="prs-title">
-  <div class="card-head"><h2 id="prs-title">Pull requests</h2>
-    {% with checked=row.repos.0.prs_checked_at %}{% if checked %}<span class="meta">Checked {{ checked|since }}</span>{% endif %}{% endwith %}
+{% if season %}
+<section class="card season-card" id="season" aria-labelledby="season-title" data-link-scope>
+  <div class="card-head">
+    <div>
+      <h2 id="season-title">Season so far</h2>
+      <p class="meta">{{ season.season.name }} ·
+        {% if season.status == "live" %}week {{ season.current_week }} of {{ season.weeks|length }}{% elif season.status == "upcoming" %}starts {{ season.season.starts_on|date:"j M" }}{% else %}ended {{ season.season.ends_on|date:"j M" }}{% endif %}</p>
+    </div>
+    <a class="more" href="{% url 'web:season' %}">Whole group<svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13"><path d="m6 3.5 4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   </div>
-  {% if row.prs %}
-  <ul class="prs">
-    {% for pr in row.prs|slice:":5" %}
-    <li style="--i: {{ forloop.counter0 }}"><a href="{{ pr.url }}" target="_blank" rel="noopener noreferrer">
-      <span class="state {{ pr.state }}">{{ pr.state }}</span>
-      <span class="pr-main"><span class="pr-title">{{ pr.title }}</span><span class="meta mono">{{ pr.repo }}#{{ pr.number }}</span></span>
-      <span class="meta"><time datetime="{{ pr.created_at|date:'c' }}">{{ pr.created_at|date:"j M Y" }}</time></span>
-    </a></li>
-    {% endfor %}
-  </ul>
-  {% else %}
-  <p class="empty-line">No pull requests on {% for repo in row.repos %}<span class="mono">{{ repo.full_name }}</span>{% if not forloop.last %} or {% endif %}{% endfor %} yet. New ones show up here within an hour.</p>
-  {% endif %}
+
+  <dl class="season-stats">
+    <div><dt>This season</dt><dd>{{ srow.total|hm }}</dd></div>
+    <div><dt>Active weeks</dt><dd>{{ srow.active_weeks }}<span class="of"> of {{ season.elapsed_weeks }}</span></dd></div>
+    <div><dt>PRs merged</dt><dd>{{ srow.merged }}</dd></div>
+    {% with c=srow.last7|change:srow.prev7 %}
+    <div><dt>Last 7 days vs the 7 before</dt><dd>{{ srow.last7|hm }} <small class="change">{% if c == "new" %}up from nothing{% elif c == "same" %}about the same{% else %}{{ c }}{% endif %}</small></dd></div>
+    {% endwith %}
+  </dl>
+
+  <div class="season-viz">
+  <div class="viz-cal">
+  <h3 class="sub">Day by day</h3>
+  <div class="cal-wrap">
+    <div class="cal" style="--weeks: {{ season.weeks|length }}">
+      <div class="cal-days" aria-hidden="true"><span>{{ season.days.0|date:"D" }}</span><span></span><span>{{ season.days.2|date:"D" }}</span><span></span><span>{{ season.days.4|date:"D" }}</span><span></span><span></span></div>
+      <div class="cal-body">
+        <div class="cal-marks" aria-hidden="true">{% for m in season.marks %}<span class="{% if m.passed %}passed{% endif %}" style="grid-column: {{ m.week|add:1 }}" title="{{ m.name }} · {{ m.on|date:'j M' }}"><i></i></span>{% endfor %}</div>
+        <div class="cal-grid" role="img" aria-label="Every day of the season, shaded by effort. {{ srow.total|hm }} so far.">
+          {% for d in srow.days %}<span class="cd l{{ d.level }}{% if d.future %} future{% endif %}" data-link="w{{ d.week }}" style="--w: {{ d.week }}"{% if not d.future %} data-tip="{{ d.start|date:'D j M' }}" data-tip-total="{{ d.total|hm }}" data-tip-editor="{{ d.by_group.editor|hm }}" data-tip-chat="{{ d.by_group.chat|hm }}" data-tip-agent="{{ d.by_group.agent|hm }}"{% endif %}></span>{% endfor %}
+        </div>
+        <div class="cal-weeks" aria-hidden="true">{% for n, days, label in season.week_spans %}<span>{% if label %}W{{ n }}{% endif %}</span>{% endfor %}</div>
+      </div>
+    </div>
+  </div>
+  <div class="season-key">{% include "web/_heat_key.html" with unit="day" %}<span class="caption">Darkest: 3 h or more in a day</span></div>
+  {% if season.marks %}<p class="cal-legend">{% for m in season.marks %}<span class="{% if m.passed %}passed{% endif %}"><i aria-hidden="true"></i>{{ m.name }} <small>{{ m.on|date:"j M" }}</small></span>{% endfor %}</p>{% endif %}
+  </div>
+
+  <div class="viz-weeks">
+  <h3 class="sub">Week by week</h3>
+  <div class="chart week-chart" role="group" aria-label="Effort per season week">
+    <div class="grid" aria-hidden="true">{% for hours, at in week_grid %}<span style="bottom: {{ at }}%">{{ hours }} h</span>{% endfor %}</div>
+    <div class="bars" style="grid-template-columns: repeat({{ season.weeks|length }}, minmax(0, 1fr))">
+      {% for w in srow.weeks %}
+      <div class="bar-col{% if w.total %} has{% endif %}{% if w.future %} future{% endif %}" data-link="w{{ forloop.counter0 }}" tabindex="{% if w.future %}-1{% else %}0{% endif %}" role="img" style="--d: {{ forloop.counter0 }}"
+           aria-label="Week {{ forloop.counter }}, {{ w.start|date:'j M' }} to {{ w.end|date:'j M' }}: {% if w.future %}not yet{% else %}{{ w.total|hm }}{% if w.merged %}, {{ w.merged }} PR{{ w.merged|pluralize }} merged{% endif %}{% endif %}"
+           {% if not w.future %}data-tip="Week {{ forloop.counter }} · {{ w.start|date:'j M' }} – {{ w.end|date:'j M' }}" data-tip-total="{{ w.total|hm }}" data-tip-editor="{{ w.by_group.editor|hm }}" data-tip-chat="{{ w.by_group.chat|hm }}" data-tip-agent="{{ w.by_group.agent|hm }}"{% endif %}>
+        <div class="bar-track"><span class="bar" style="height: {{ w.total|pct:week_scale }}%">{% for group, share in w.stack %}<i class="{{ group }}" style="flex-basis: {{ share }}%"></i>{% endfor %}</span></div>
+        <span class="bar-label">W{{ forloop.counter }}<span class="pr-dots">{% if w.merged %}<b class="pr-dot"></b>{% endif %}</span></span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <p class="caption">Each source's share of a week; the bar's height is the deduplicated total.
+    <span class="key-pr"><b class="pr-dot" aria-hidden="true"></b>a PR merged that week</span></p>
+  </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="prs-title">
+  {% if season %}{% with prs=srow.prs title="Pull requests this season" %}{% include "web/_pr_list.html" %}{% endwith %}
+  {% else %}{% with prs=row.prs|slice:":5" title="Pull requests" %}{% include "web/_pr_list.html" %}{% endwith %}{% endif %}
 </section>
 {% endblock %}
 {% block scripts %}<script src="{% static 'web/dashboard.js' %}" defer></script>{% endblock %}

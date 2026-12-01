@@ -212,3 +212,15 @@ input[type=text]:focus, input[type=url]:focus { border-color: var(--forge); outl
   .tool { grid-template-columns: auto minmax(0, 1fr); }
   .tool-state { grid-column: 2; text-align: left; display: flex; gap: var(--s2); }
 }
+
+/* Skip link: first thing a keyboard user reaches */
+.skip { position: absolute; left: var(--s4); top: -48px; z-index: 100; padding: var(--s2) var(--s4); border-radius: var(--r-sm);
+        background: var(--ink); color: var(--night); font-weight: 600; text-decoration: none; transition: top 150ms var(--ease-out); }
+.skip:focus { top: var(--s3); }
+main:focus { outline: none; }
+
+/* Error pages */
+.error-page { padding: var(--s8) 0 var(--s7); max-width: 36rem; }
+.error-page .strip { max-width: 16rem; margin-bottom: var(--s6); opacity: 0.6; }
+.error-page h1 { font-size: var(--t-display); letter-spacing: -0.03em; }
+.error-page .btn { margin-right: var(--s2); }

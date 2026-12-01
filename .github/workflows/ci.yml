@@ -40,3 +40,24 @@ jobs:
       # Fails if someone changed models without committing the migration.
       - run: python manage.py makemigrations --check --dry-run
       - run: pytest
+
+  extension:
+    # The JS port of core/intervals.py must pass the same core/test_vectors.json.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test
+      # The manifest must stay valid JSON and must never ask for page access.
+      - run: |
+          node -e '
+            const m = JSON.parse(require("fs").readFileSync("manifest.json", "utf8"));
+            if (m.content_scripts) throw new Error("no content scripts (master context §10)");
+            const bad = (m.permissions || []).filter((p) => ["tabs", "scripting", "history", "webRequest", "cookies"].includes(p));
+            if (bad.length) throw new Error("unexpected permissions: " + bad);
+            console.log("manifest ok");'

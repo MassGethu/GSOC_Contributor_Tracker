@@ -42,6 +42,13 @@ class Cell:                      # one day or one week of one member
     total: timedelta = timedelta()
     by_group: dict = field(default_factory=_zero)
     level: int = 0
+    week: int = 0                # 0-based season week (days: the week they're in)
+    opened: int = 0              # weeks only: PRs opened / merged that week
+    merged: int = 0
+
+    @property
+    def days(self) -> int:
+        return (self.end - self.start).days + 1
 
     @property
     def stack(self) -> list[tuple[str, float]]:
@@ -78,6 +85,22 @@ class Frame:
     @property
     def progress(self) -> float:
         return round(self.elapsed_days / self.total_days * 100, 2)
+
+    @property
+    def week_spans(self) -> list[tuple[int, int, bool]]:
+        """(1-based week number, days in it, is a label shown) for axes that must line up
+        with the week cells. Labels thin out on long seasons so they never collide."""
+        every = 1 if len(self.weeks) <= 10 else 2 if len(self.weeks) <= 20 else 4
+        return [(n + 1, (last - first).days + 1, n % every == 0)
+                for n, (first, last) in enumerate(self.weeks)]
+
+    @property
+    def days_left(self) -> int:
+        return max(0, (self.season.ends_on - self.today).days)
+
+    @property
+    def days_to_start(self) -> int:
+        return max(0, (self.season.starts_on - self.today).days)
 
     @property
     def current_week(self) -> int | None:
@@ -169,7 +192,7 @@ def _row(student, intervals, fr: Frame, start: datetime, end: datetime) -> Seaso
     clipped = [(GROUP_OF[src], max(s, start), min(e, end)) for src, s, e in intervals
                if src in GROUP_OF and min(e, end) > max(s, start)]
     n = fr.total_days
-    days = [Cell(d, d, future=d > fr.today) for d in fr.days]
+    days = [Cell(d, d, future=d > fr.today, week=i // 7) for i, d in enumerate(fr.days)]
 
     overall = union((s, e) for _, s, e in clipped)
     for cell, t in zip(days, _per_day(overall, fr.days[0], n)):
@@ -184,7 +207,7 @@ def _row(student, intervals, fr: Frame, start: datetime, end: datetime) -> Seaso
 
     for i, (first, last) in enumerate(fr.weeks):
         chunk = days[i * 7:i * 7 + 7]
-        week = Cell(first, last, future=first > fr.today)
+        week = Cell(first, last, future=first > fr.today, week=i)
         week.total = sum((d.total for d in chunk), timedelta())       # days never overlap
         for group in GROUPS:
             week.by_group[group] = sum((d.by_group[group] for d in chunk), timedelta())
@@ -195,6 +218,15 @@ def _row(student, intervals, fr: Frame, start: datetime, end: datetime) -> Seaso
                       if start <= pr.created_at < end
                       or (pr.merged_at and start <= pr.merged_at < end)),
                      key=lambda pr: pr.created_at, reverse=True)
+
+    def week_of(moment):
+        index = (moment.astimezone(IST).date() - fr.days[0]).days // 7
+        return row.weeks[index] if 0 <= index < len(row.weeks) else None
+    for pr in row.prs:
+        if start <= pr.created_at < end and (week := week_of(pr.created_at)):
+            week.opened += 1
+        if pr.merged_at and start <= pr.merged_at < end and (week := week_of(pr.merged_at)):
+            week.merged += 1
     return row
 
 

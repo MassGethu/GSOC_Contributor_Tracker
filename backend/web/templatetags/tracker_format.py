@@ -58,3 +58,16 @@ def quiet(value, days: int = 3) -> bool:
 @register.filter
 def get(mapping, key):
     return mapping.get(key) if hasattr(mapping, "get") else None
+
+
+@register.filter
+def change(now: timedelta | None, before: timedelta | None) -> str:
+    """Signed difference for 'vs the 7 days before': '+1 h 20 m', '−30 m', 'same',
+    or 'new' when there was nothing before. Under a minute either way counts as 'same'."""
+    now, before = now or timedelta(), before or timedelta()
+    if not before and now >= timedelta(minutes=1):
+        return "new"
+    diff = now - before
+    if abs(diff) < timedelta(minutes=1):
+        return "same"
+    return ("+" if diff > timedelta() else "−") + hm(abs(diff))

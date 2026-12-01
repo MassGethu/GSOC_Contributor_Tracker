@@ -181,3 +181,13 @@ def test_pages_never_show_refs_or_tokens(viewer):
 
 def test_settings_root_redirects_to_first_settings_page(viewer):
     assert viewer.get("/dashboard/settings/").url == "/dashboard/settings/repos/"
+
+
+@pytest.mark.parametrize("now, before, expected", [
+    (90 * M, 30 * M, "+1 h 00 m"), (30 * M, 90 * M, "−1 h 00 m"), (30 * M, 30 * M, "same"),
+    (20 * M, timedelta(), "new"), (timedelta(), timedelta(), "same"),
+    (timedelta(seconds=20), timedelta(), "same"),
+])
+def test_change_filter(now, before, expected):
+    from web.templatetags.tracker_format import change
+    assert change(now, before) == expected

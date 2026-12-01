@@ -12,6 +12,9 @@ on:
     - cron: "17 * * * *"   # every hour at :17 (off the top of the hour, when GitHub is busiest)
   workflow_dispatch:
 
+permissions:
+  contents: read      # the token only reads public data (PR search)
+
 concurrency:
   group: hackatime-sync
   cancel-in-progress: false
@@ -49,3 +52,9 @@ jobs:
         run: python -m pip install -r requirements.txt
       - if: steps.gate.outputs.run == 'true'
         run: python manage.py sync_hackatime
+      # B5: recent PRs for the dashboard. Actions' own token raises GitHub's search
+      # limit from ~10 to 30 requests a minute. Runs even if the Hackatime step failed.
+      - if: always() && steps.gate.outputs.run == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python manage.py sync_github_prs

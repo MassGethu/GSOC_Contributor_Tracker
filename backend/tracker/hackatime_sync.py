@@ -80,6 +80,9 @@ def sync_day(student: Student, day: date) -> int:
 
     written = 0
     with transaction.atomic():
+        # Lock the student so the hourly job and a just-connected student's first pull
+        # can't both delete-then-insert the same day and trip the unique constraint.
+        Student.objects.select_for_update().filter(pk=student.pk).first()
         for repo in student.repos.all():
             project = repo.hackatime_project
             blocks = day_intervals(by_project.get(project.casefold(), []), day)

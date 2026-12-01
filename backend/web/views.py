@@ -98,7 +98,12 @@ def delete_my_data(request):
         user.delete()
         messages.success(request, "Your account and all your data have been deleted.")
         return redirect("web:privacy")
-    return render(request, "web/delete.html", {"student": student})
+    counts = None
+    if student is not None:
+        counts = {"intervals": ActivityInterval.objects.filter(student=student).count(),
+                  "repos": student.repos.count(),
+                  "hackatime": student.hackatime_connected}
+    return render(request, "web/delete.html", {"student": student, "counts": counts})
 
 
 def sign_in(request):

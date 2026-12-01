@@ -231,3 +231,10 @@ main:focus { outline: none; }
                        border-radius: 50%; background: var(--bad-wash); font: 700 11px/1 var(--sans); }
 input[aria-invalid="true"] { border-color: rgb(248 113 113 / 0.6); }
 input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--bad-wash); border-color: var(--bad); }
+
+/* Delete page: say exactly what goes */
+.delete-list { list-style: none; padding: 0; margin: 0 0 var(--s5); display: grid; gap: var(--s2); }
+.delete-list li { margin: 0; max-width: none; padding-left: var(--s5); position: relative; color: var(--ink-2); }
+.delete-list li::before { content: ""; position: absolute; left: 4px; top: 0.65em; width: 8px; height: 2px; background: var(--bad); border-radius: 1px; }
+.delete-list b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }

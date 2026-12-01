@@ -6,15 +6,35 @@
 <h1>Delete my data</h1>
 <p class="lead">This permanently deletes your account, your registered repos, every time interval
 from every source, your ingest token and your stored Hackatime token.</p>
+{% if counts %}
+<ul class="delete-list" aria-label="What will be deleted">
+  <li><b>{{ counts.intervals }}</b> time interval{{ counts.intervals|pluralize }}, from every source</li>
+  <li><b>{{ counts.repos }}</b> registered repo{{ counts.repos|pluralize }} and their pull request history</li>
+  <li>Your ingest token: the extension and companion stop uploading</li>
+  {% if counts.hackatime %}<li>Your Hackatime connection: we revoke our access too</li>{% endif %}
+  <li>Your sign-in. Signing in again later starts from scratch.</li>
+</ul>
+{% endif %}
 {% with expected=student.github_username|default:user.get_username %}
 <form method="post" class="panel danger">
   {% csrf_token %}
   <div class="field">
     <label for="confirm">Type <span class="mono">{{ expected }}</span> to confirm</label>
-    <input type="text" id="confirm" name="confirm" autocomplete="off" spellcheck="false" required>
-    <p class="hint">This can't be undone.</p>
+    <input type="text" id="confirm" name="confirm" autocomplete="off" spellcheck="false" required data-expected="{{ expected }}" aria-describedby="confirm-hint">
+    <p class="hint" id="confirm-hint">This can't be undone.</p>
   </div>
-  <button type="submit" class="btn btn-danger">Delete everything</button>
+  <button type="submit" class="btn btn-danger" id="delete-btn">Delete everything</button>
 </form>
 {% endwith %}
+<script>
+  // Progressive enhancement: the server still checks the typed name; this only makes
+  // the button wait until it matches, so a stray Enter can't submit a wrong name.
+  (function () {
+    var input = document.getElementById("confirm"), button = document.getElementById("delete-btn");
+    if (!input || !button) return;
+    function sync() { button.disabled = input.value.trim() !== input.dataset.expected; }
+    input.addEventListener("input", sync);
+    sync();
+  })();
+</script>
 {% endblock %}

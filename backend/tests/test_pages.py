@@ -40,3 +40,23 @@ def test_repo_form_errors_are_tied_to_their_input(client):
     html = client.post("/dashboard/settings/repos/", {"full_name": "not a repo"}).content.decode()
     assert 'aria-invalid="true"' in html and 'id="id_full_name_error"' in html
     assert 'id="id_full_name_helptext"' in html
+
+
+def test_delete_page_says_exactly_what_goes(client):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from tracker.models import ActivityInterval, Student, TrackedRepo
+    user = get_user_model().objects.create_user(username="asha")
+    student = Student.objects.create(user=user, github_username="asha", consented_at=timezone.now())
+    repo = TrackedRepo.objects.create(student=student, full_name="o/r", hackatime_project="r")
+    now = timezone.now()
+    for n in range(3):
+        ActivityInterval.objects.create(student=student, repo=repo, source="chatgpt", kind="human",
+                                        start=now - timedelta(hours=n + 1), end=now - timedelta(hours=n),
+                                        ref=str(n) * 64)
+    client.force_login(user)
+    html = client.get("/dashboard/settings/delete/").content.decode()
+    assert "<b>3</b> time intervals" in html and "<b>1</b> registered repo " in html
+    assert 'data-expected="asha"' in html

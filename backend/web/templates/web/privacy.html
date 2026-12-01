@@ -1,55 +1,74 @@
 {% extends "web/base.html" %}
-{% block title %}Privacy — GSoC Tracker{% endblock %}
+{% block title %}Privacy{% endblock %}
 {% block content %}
-<h1>What the GSoC Tracker collects, and what it never does</h1>
-<p>The tracker answers one question: <em>is each of us putting time into our GSoC repo, and how?</em>
-It does that with <strong>time intervals only</strong> — when you were active, never what you did.</p>
+<p class="eyebrow">Privacy</p>
+<h1>We record when you worked on your GSoC repo. Never what you did.</h1>
+<p class="lead">The tracker answers one question: is each of us putting time into our GSoC repo,
+and how? It does that with time intervals and nothing else.</p>
 
-<h2>What is sent</h2>
+<section class="panel" aria-labelledby="see-title">
+  <p class="eyebrow" id="see-title">This is everything we see</p>
+  <div class="strip" role="img" aria-label="Example day: editor time in the morning and evening, a few AI chat and coding agent blocks">
+    <i class="editor" style="left:37.5%;width:6.9%"></i>
+    <i class="chat" style="left:44.8%;width:2.1%"></i>
+    <i class="agent" style="left:58.3%;width:4.2%"></i>
+    <i class="chat" style="left:63.2%;width:1.4%"></i>
+    <i class="editor" style="left:83.3%;width:5.6%"></i>
+    <i class="agent" style="left:89.4%;width:1.4%"></i>
+  </div>
+  <div class="strip-axis" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+  <div class="legend"><span class="editor">Editor <b>Hackatime</b></span><span class="chat">AI chat <b>extension</b></span><span class="agent">Coding agents <b>companion</b></span></div>
+  <pre class="payload" aria-label="Example of one uploaded interval"><span class="k">"source":</span> "codex",
+<span class="k">"repo":</span>   "learningequality/kolibri",
+<span class="k">"start":</span>  "2026-12-02T09:14:05Z",
+<span class="k">"end":</span>    "2026-12-02T09:31:40Z",
+<span class="k">"kind":</span>   "human",
+<span class="k">"ref":</span>    "3f9a7c…e01b"   <span class="k">← one-way hash of the session ID</span></pre>
+</section>
+
+<h2>Where intervals come from</h2>
 <table>
   <thead><tr><th scope="col">From</th><th scope="col">What</th><th scope="col">Only when</th></tr></thead>
   <tbody>
     <tr><td>Hackatime</td><td>Start and end times of editor activity</td><td>In the repo you registered</td></tr>
-    <tr><td>Browser extension</td><td>Start and end times on ChatGPT, Claude or Gemini</td><td>The chat is one <em>you tagged</em> as GSoC, the tab is active and you're not idle</td></tr>
-    <tr><td>Companion (CLI)</td><td>Start and end times of <em>your</em> messages in Codex / Claude Code</td><td>The session ran inside your registered repo (or your fork of it)</td></tr>
+    <tr><td>Browser extension</td><td>Start and end times on ChatGPT, Claude or Gemini</td><td>The chat is one you tagged as GSoC, the tab is active and you're not idle</td></tr>
+    <tr><td>Companion</td><td>Start and end times of your own messages in Codex and Claude Code</td><td>The session ran inside your registered repo, or your fork of it</td></tr>
   </tbody>
 </table>
-<p>Each interval carries a source name, a repo name, and a <strong>one-way hash</strong> of the
-chat or session ID — enough to group intervals by session, never enough to find the chat itself.</p>
 
 <h2>What is never sent, by anything, ever</h2>
-<p class="never">Message text, prompts, AI responses, file contents, file paths, chat titles, or real chat/session IDs.</p>
-<p>This isn't just a promise: the server <strong>rejects</strong> any upload containing a field it doesn't
-expect, so a client that tried to send more would fail instead of leaking. The companion's
-<code>gsoc-tracker sync --dry-run</code> prints exactly what it would send, so you can check.</p>
+<p>Message text, prompts, AI responses, file contents, file paths, chat titles, or real chat and session IDs.</p>
+<p>The server enforces this: it rejects any upload containing a field it doesn't expect, so a
+client that tried to send more would fail instead of leaking. Run
+<code>gsoc-tracker sync --dry-run</code> to see exactly what the companion would send.</p>
 
 <h2>Who sees it</h2>
 <ul>
-  <li>The <strong>public club website</strong> shows community totals only — no names.</li>
-  <li>The <strong>named table</strong> is behind login, sorted alphabetically, never ranked by hours.</li>
+  <li>The public club website shows community totals only, with no names.</li>
+  <li>The named table is behind login, sorted alphabetically and never ranked by hours.</li>
   <li>Every number is a self-reported engagement signal, not proof of productive work.</li>
 </ul>
 
 <h2>Stopping and deleting</h2>
 <ul>
-  <li><strong>Pause:</strong> untag your chats, stop the companion, or disconnect Hackatime.</li>
-  <li><strong>Disconnect clients:</strong> regenerate your ingest token — the old one stops working immediately.</li>
-  <li><strong>Delete everything:</strong> “Delete my data” removes your account, repos, every interval and
-      your stored Hackatime token. It can't be undone.</li>
+  <li><strong>Pause</strong> by untagging your chats, stopping the companion, or disconnecting Hackatime.</li>
+  <li><strong>Disconnect clients</strong> by regenerating your ingest token. The old one stops working immediately.</li>
+  <li><strong>Delete my data</strong> removes your account, repos, every interval and your stored
+      Hackatime token. It can't be undone.</li>
 </ul>
 
 {% if student %}
   {% if student.consented_at %}
-  <div class="box">
+  <div class="panel">
     <p>You accepted this on {{ student.consented_at|date:"j M Y" }}.</p>
-    <a class="button" href="{% url 'web:token' %}">Go to your ingest token</a>
+    <a class="btn btn-primary" href="{% url 'web:token' %}">Go to your ingest token</a>
   </div>
   {% else %}
-  <form method="post" class="box">
+  <form method="post" class="panel">
     {% csrf_token %}
-    <label><input type="checkbox" name="understand" value="yes" required>
+    <label class="check"><input type="checkbox" name="understand" value="yes" required>
       <span>I understand what the tracker collects and what it never collects.</span></label>
-    <button type="submit">Accept and get my ingest token</button>
+    <button type="submit" class="btn btn-primary">Accept and get my token</button>
   </form>
   {% endif %}
 {% endif %}

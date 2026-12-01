@@ -99,8 +99,13 @@ Responses:
 201 { "accepted": 12, "updated": 1, "duplicates": 3 }
 400 { "errors": { "intervals[2].end": ["must be after start"] } }
 401 not authenticated
+403 { "detail": "..." }   token's account has no student profile, or consent not given (M2)
+415 body isn't JSON
 422 { "errors": { "repo": ["not registered for this student"] } }
 ```
+
+`GET /api/v1/me/repos/` also returns **403** without a student profile or consent.
+Repo names match case-insensitively (GitHub's own rule).
 
 ### `GET /api/v1/public/summary/`
 

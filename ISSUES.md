@@ -62,7 +62,8 @@ TokenAuthentication.
 - Idempotent per API.md §3: same `(student, source, ref, start)` with a later `end`
   extends the stored row (`updated`); otherwise it's a `duplicate`. Never stored twice.
   Test the growing-session case explicitly — without it, running sessions lose time.
-- Run incoming intervals through `split_long` server-side as a safety net.
+- Intervals over 60 min are rejected (400), per the §3 table — clients split them with
+  `split_long` before sending.
 
 **Done when:** one test per rule in the §3 table, all passing.
 

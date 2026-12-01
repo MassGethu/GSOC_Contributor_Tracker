@@ -25,14 +25,15 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.SUPABASE_SESSION_DATABASE_URL }}
       DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+      DJANGO_FIELD_ENCRYPTION_SALT: ${{ secrets.DJANGO_FIELD_ENCRYPTION_SALT }}
     steps:
       # Checkout first: every step runs in backend/, which only exists after it.
       - uses: actions/checkout@v4
       - name: Skip until the secrets are set
         id: gate
         run: |
-          if [ -z "$DATABASE_URL" ] || [ -z "$DJANGO_SECRET_KEY" ]; then
-            echo "::notice::SUPABASE_SESSION_DATABASE_URL / DJANGO_SECRET_KEY not set yet; skipping (see backend/DEPLOY.md)"
+          if [ -z "$DATABASE_URL" ] || [ -z "$DJANGO_SECRET_KEY" ] || [ -z "$DJANGO_FIELD_ENCRYPTION_SALT" ]; then
+            echo "::notice::SUPABASE_SESSION_DATABASE_URL / DJANGO_SECRET_KEY / DJANGO_FIELD_ENCRYPTION_SALT not set yet; skipping (see backend/DEPLOY.md)"
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"

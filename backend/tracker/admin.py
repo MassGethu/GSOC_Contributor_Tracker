@@ -1,2 +1,52 @@
-"""B1: register Student, TrackedRepo and ActivityInterval with useful
-list_display / list_filter."""
+from django.contrib import admin
+
+from .models import ActivityInterval, Student, TrackedRepo
+
+
+class TrackedRepoInline(admin.TabularInline):
+    model = TrackedRepo
+    extra = 1
+
+
+@admin.register(Student)
+class StudentAdmin(admin.ModelAdmin):
+    list_display = ["github_username", "user", "consented_at", "hackatime_connected",
+                    "hackatime_last_synced"]
+    search_fields = ["github_username", "user__username", "user__email"]
+    # The Hackatime token never appears in admin, not even encrypted: it's a
+    # credential for the student's account. Connecting happens on the settings page (B4).
+    exclude = ["hackatime_access_token"]
+    readonly_fields = ["hackatime_last_synced"]
+    inlines = [TrackedRepoInline]
+
+    @admin.display(boolean=True, description="Hackatime")
+    def hackatime_connected(self, obj):
+        return obj.hackatime_connected
+
+
+@admin.register(TrackedRepo)
+class TrackedRepoAdmin(admin.ModelAdmin):
+    list_display = ["full_name", "student", "hackatime_project"]
+    search_fields = ["full_name", "student__github_username", "hackatime_project"]
+    list_select_related = ["student"]
+
+
+@admin.register(ActivityInterval)
+class ActivityIntervalAdmin(admin.ModelAdmin):
+    list_display = ["student", "repo", "source", "kind", "start", "end", "minutes", "received_at"]
+    list_filter = ["source", "kind", "start"]
+    search_fields = ["student__github_username", "repo__full_name"]
+    date_hierarchy = "start"
+    list_select_related = ["student", "repo"]
+
+    # Intervals only come from clients (ingest) and the Hackatime sync, so admin can
+    # look and delete but not add or edit — hand-made rows would be untraceable.
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="Min")
+    def minutes(self, obj):
+        return round((obj.end - obj.start).total_seconds() / 60, 1)

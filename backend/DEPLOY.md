@@ -29,13 +29,19 @@ You only create the accounts and paste in secrets. Takes about 20 minutes.
 
 Keep both strings private — they contain the password.
 
-## 2. A secret key
+## 2. A secret key and an encryption salt
+
+Run this twice — once for each:
 
 ```bash
 python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
 
-Use the same value in Vercel and GitHub (steps 3 and 4).
+- `DJANGO_SECRET_KEY` — Django's secret key.
+- `DJANGO_FIELD_ENCRYPTION_SALT` — with the secret key, encrypts stored Hackatime tokens.
+
+Use the same two values in Vercel and GitHub (steps 3 and 4). **Changing either later
+makes stored Hackatime tokens unreadable** (students would have to reconnect).
 
 ## 3. Vercel: create the project
 
@@ -49,6 +55,7 @@ Use the same value in Vercel and GitHub (steps 3 and 4).
    | Name | Value |
    |---|---|
    | `DJANGO_SECRET_KEY` | from step 2 |
+   | `DJANGO_FIELD_ENCRYPTION_SALT` | from step 2 |
    | `DATABASE_URL` | Supabase **transaction pooler** string (port 6543) |
    | `DJANGO_ALLOWED_HOSTS` | `.vercel.app` (add `tracker.<club-domain>` later) |
    | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://*.vercel.app` |
@@ -67,10 +74,13 @@ From the repo folder (each command asks for the value; nothing is echoed):
 gh secret set DJANGO_SECRET_KEY
 ```
 ```bash
+gh secret set DJANGO_FIELD_ENCRYPTION_SALT
+```
+```bash
 gh secret set SUPABASE_SESSION_DATABASE_URL
 ```
 
-Use the **session pooler** string (port 5432). Until both exist, the workflows skip
+Use the **session pooler** string (port 5432). Until all three exist, the workflows skip
 with a notice instead of failing.
 
 ## 5. Create the tables and an admin user

@@ -176,7 +176,7 @@ Students contribute from forks, so `origin` is usually *their* fork.
 class Student(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     github_username = models.CharField(max_length=39, unique=True)
-    hackatime_access_token = EncryptedTextField(blank=True)   # e.g. django-fernet-fields
+    hackatime_access_token = EncryptedTextField(null=True, blank=True)  # django-fernet-encrypted-fields; NULL = not connected
     hackatime_last_synced = models.DateTimeField(null=True)
     consented_at = models.DateTimeField(null=True)            # set by the M2 consent page; no token until set
 

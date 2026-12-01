@@ -3,7 +3,11 @@
 Everything requires a token by default (settings.REST_FRAMEWORK); the public
 summary (B6) must opt out with AllowAny explicitly.
 """
+from django.core.cache import cache
+from django.utils import timezone
+from django.utils.cache import patch_cache_control
 from rest_framework import status
+from rest_framework.permissions import AllowAny
 from rest_framework.exceptions import ParseError
 from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
@@ -11,7 +15,7 @@ from rest_framework.views import APIView
 
 from tracker.models import Student
 
-from . import ingest
+from . import ingest, summary
 
 
 def _consented_student(request) -> tuple[Student | None, Response | None]:
@@ -66,3 +70,23 @@ class IngestView(APIView):
 
         counts = ingest.store(student, repo, payload)
         return Response(counts, status=status.HTTP_201_CREATED)
+
+
+SUMMARY_KEY = "public-summary:v1"
+SUMMARY_TTL = 600            # 10 minutes, API.md §3
+
+
+class PublicSummaryView(APIView):
+    """Aggregates for the club website. No auth, read-only, cached here and at the CDN."""
+    authentication_classes = []          # ignore cookies: no session, no CSRF, same for all
+    permission_classes = [AllowAny]
+    http_method_names = ["get", "head", "options"]
+
+    def get(self, request):
+        data = cache.get(SUMMARY_KEY)
+        if data is None:
+            data = summary.build(timezone.now())
+            cache.set(SUMMARY_KEY, data, SUMMARY_TTL)
+        response = Response(data)
+        patch_cache_control(response, public=True, max_age=SUMMARY_TTL)
+        return response

@@ -1,0 +1,2 @@
+{"timestamp":"2026-12-02T09:00:00.000Z","type":"session_meta","payload":{"id":"cx-child","session_id":"cx-child","timestamp":"2026-12-02T09:00:00.000Z","cwd":"/home/asha/code/kolibri","originator":"Codex Desktop","source":"cli","thread_source":null,"parent_thread_id":"cx-cli"}}
+{"timestamp":"2026-12-02T12:05:00.000Z","type":"event_msg","payload":{"type":"user_message","message":"(redacted)"}}

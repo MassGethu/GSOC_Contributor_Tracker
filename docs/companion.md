@@ -64,12 +64,17 @@ GitHub username and your registered repo.
 gsoc-tracker sync --dry-run
 ```
 
-This prints the exact requests, and nothing is sent. Check that:
+This prints the exact requests, and nothing is sent. (It still asks the tracker which
+repo you registered, so you need to be online and logged in.) Check that:
 - every `"repo"` is your GSoC repo
 - each interval has only `start`, `end`, `kind` and `ref`
 
 The summary line tells you how many sessions from other folders were ignored. Run your
-first real sync with `gsoc-tracker sync`.
+first real sync with `gsoc-tracker sync`. Then open the website's **Token** page: the
+Companion row should say **Working**.
+
+Run `gsoc-tracker sync` again and it says `Nothing new since the last sync`: it only
+uploads what changed, so running it often is fine.
 
 ## 4. Sync every hour
 
@@ -103,9 +108,16 @@ Then turn it on:
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/club.devforge.gsoc-tracker.plist
 ```
 
-To check it, run `launchctl print gui/$(id -u)/club.devforge.gsoc-tracker | grep state`.
-To stop it, run
-`launchctl bootout gui/$(id -u)/club.devforge.gsoc-tracker`.
+It runs once straight away. To check it, run
+`launchctl print gui/$(id -u)/club.devforge.gsoc-tracker | grep -E "runs|last exit code"`:
+you want `last exit code = 0`, and `~/.gsoc-tracker/sync.log` shows what it did.
+
+If `bootstrap` says `Bootstrap failed: 5: Input/output error`, the schedule is already
+on; you don't need to run it again (and you don't need root).
+
+To stop it, run `launchctl bootout gui/$(id -u)/club.devforge.gsoc-tracker`. That stops
+it until you next log in; to remove it for good, also delete the file:
+`rm ~/Library/LaunchAgents/club.devforge.gsoc-tracker.plist`.
 
 ### Linux (cron)
 
@@ -135,7 +147,10 @@ The task runs only while you're logged in, which is when you'd be using an agent
 | You see | Do this |
 |---|---|
 | `Not logged in` | `gsoc-tracker login --server https://<tracker address>` |
-| `That token wasn't accepted` | Copy the token again from the website. If you regenerated it, the old one stops working |
+| `That token wasn't accepted` | Copy the token again from the website, then run `gsoc-tracker login --server https://<tracker address>`. If you regenerated it, the old one stops working |
+| `Couldn't reach the tracker at …` | You're offline or the tracker is down. Nothing is lost: the next sync catches up |
+| `Nothing new since the last sync` | Normal: everything you did is already uploaded |
+| `No recent Codex or Claude Code sessions found` | You haven't used Codex or Claude Code in the last 14 days, or not as this user |
 | `Accept the privacy page on the website first` | Open the website, read the privacy page, tick the box |
 | `0 session(s) in your GSoC repo` | Your sessions ran in a folder whose git remotes don't include your registered repo or `<your username>/<repo name>`. Check with `git remote -v` in that folder |
 | `compressed Codex file(s) skipped` | Your Python is missing `zstandard`. Run `pipx reinstall gsoc-tracker`, or ignore it: only sessions 10–14 days old are affected |
@@ -143,7 +158,9 @@ The task runs only while you're logged in, which is when you'd be using an agent
 
 ## Removing it
 
-1. Stop the schedule (see step 4 for your system).
+1. Stop the schedule (see step 4 for your system). On macOS, also delete
+   `~/Library/LaunchAgents/club.devforge.gsoc-tracker.plist`, or it starts again when
+   you next log in.
 2. Run `gsoc-tracker logout`, then `pipx uninstall gsoc-tracker`.
 3. Delete the `~/.gsoc-tracker` folder.
 

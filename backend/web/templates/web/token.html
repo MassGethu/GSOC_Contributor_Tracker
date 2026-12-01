@@ -27,7 +27,7 @@ a password: anyone with it can upload time as you.</p>
         <p class="tool-name">{{ c.name }} <span class="meta">{{ c.what }}</span></p>
         {% if c.key == "extension" %}<p class="how">Paste the token in the extension's options, tag a chat, then press <b>Upload now</b>.
           <a href="https://github.com/MassGethu/GSOC_Contributor_Tracker/releases/latest">Get the extension</a></p>
-        {% elif c.key == "companion" %}<p class="how">Run <code>gsoc-tracker login &lt;token&gt;</code>, then <code>gsoc-tracker sync</code>.
+        {% elif c.key == "companion" %}<p class="how">Run <code>gsoc-tracker login --server {{ request.scheme }}://{{ request.get_host }}</code>, paste the token when asked, then <code>gsoc-tracker sync</code>.
           <a href="https://github.com/MassGethu/GSOC_Contributor_Tracker/blob/main/docs/companion.md">Install guide</a></p>
         {% else %}<p class="how">No token needed. {% if c.connected %}Synced from your Hackatime account.{% else %}<a href="{% url 'web:hackatime' %}">Connect Hackatime</a>.{% endif %}</p>{% endif %}
       </div>

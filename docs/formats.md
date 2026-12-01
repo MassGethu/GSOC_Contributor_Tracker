@@ -44,6 +44,14 @@ fall back to text: count plain text and `<command-name>`/`<bash-input>`/
 `<pasted_content`, skip other tags (`<local-command-stdout>`, `<system-reminder>`,
 `<task-notification>`).
 
+**Trap: forked sessions copy their parent's history.** When a session is forked or
+branched, the new file starts with copies of the parent's records, and the copies keep
+the parent's `sessionId` (the file also gets a `derived-from` record). The parent's own
+file still has them, so count a record only when its `sessionId` matches the file name.
+Without this, each fork re-uploads every message typed before it: in one census of 54
+files, 607 of 1,263 typed-message records were such copies, and no copy's parent file
+was missing (C6, #36).
+
 **cwd:** the first record with a string `cwd`. Very old transcripts have none; skip them.
 
 **Content** can be a string, or a list of `{type: text | image | tool_result}` items.

@@ -17,6 +17,13 @@
         "2026-12-02T11:02:00.000Z"
       ]
     },
+    "cc-fork": {
+      "cwd": "/home/asha/code/kolibri",
+      "human": [
+        "2026-12-02T13:00:00.000Z",
+        "2026-12-02T13:04:00.000Z"
+      ]
+    },
     "skipped": [
       "subagents/agent-a1.jsonl (subagent)",
       "cc-nocwd (no cwd)"

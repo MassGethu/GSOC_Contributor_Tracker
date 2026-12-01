@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from companion import claude_code, cli, codex, sync
+from companion import claude_code, cli, codex, storage, sync
 from companion.repos import git_remotes, match_repo, normalise_remote
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
@@ -210,7 +210,7 @@ class FakeTracker(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def server(monkeypatch, tmp_path, roots):
-    FakeTracker.posts, FakeTracker.fail_ingest = [], False
+    FakeTracker.posts, FakeTracker.fail_ingest, FakeTracker.token = [], False, "good-token"
     httpd = HTTPServer(("127.0.0.1", 0), FakeTracker)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     monkeypatch.setenv("GSOC_TRACKER_HOME", str(tmp_path / "home"))
@@ -249,9 +249,13 @@ def test_sync_uploads_then_skips_unchanged_files(server, capsys):
     assert cli.main(["sync"]) == 0
     sent = len(FakeTracker.posts)
     assert sent == 2
+    capsys.readouterr()
     assert cli.main(["sync"]) == 0
     assert len(FakeTracker.posts) == sent                 # nothing new to send
-    capsys.readouterr()
+    out = capsys.readouterr().out
+    # Not "0 session(s) in your GSoC repo": the guide says that means wrong remotes.
+    assert "Nothing new since the last sync" in out
+    assert "0 session(s) in your GSoC repo" not in out
     cli.main(["sync", "--dry-run", "--all"])               # --all shows everything again
     assert "# Request 1" in capsys.readouterr().out
 
@@ -266,6 +270,27 @@ def test_failed_upload_is_retried_next_run(server, capsys):
     assert len(FakeTracker.posts) == 2                    # everything re-sent
 
 
+def test_sync_with_a_revoked_token_says_so(server, capsys):
+    cli.main(["login", "--server", server, "good-token"])
+    FakeTracker.token = "regenerated-token"               # student pressed Regenerate
+    capsys.readouterr()
+    assert cli.main(["sync"]) == 1
+    err = capsys.readouterr().err
+    assert "wasn't accepted" in err and "gsoc-tracker login" in err
+    assert "Couldn't reach" not in err                    # it did reach the tracker
+
+
+def test_sync_when_the_tracker_is_down(server, capsys):
+    cli.main(["login", "--server", server, "good-token"])
+    config = storage.load_config()
+    storage.save_config({**config, "server": "http://127.0.0.1:9"})   # nothing listens
+    capsys.readouterr()
+    assert cli.main(["sync"]) == 1
+    err = capsys.readouterr().err
+    assert "Couldn't reach the tracker at http://127.0.0.1:9" in err
+    assert "next sync" in err
+
+
 def test_config_file_is_private(server, tmp_path):
     import os
     import stat
@@ -277,3 +302,15 @@ def test_config_file_is_private(server, tmp_path):
 def test_sync_without_login(server, capsys):
     assert cli.main(["sync"]) == 2
     assert "Not logged in" in capsys.readouterr().err
+
+
+def test_skipped_compressed_files_point_to_the_fix():
+    # pipx installs `zstandard` on Pythons before 3.14, so a skip means a broken install.
+    result = sync.Plan(sessions=1, compressed_skipped=2)
+    assert "pipx reinstall gsoc-tracker" in cli._summary(result, dry_run=False)
+
+
+def test_no_agent_logs_at_all_says_where_it_looked():
+    # Empty or missing ~/.codex and ~/.claude: not "nothing new since the last sync".
+    text = cli._summary(sync.Plan(), dry_run=True)
+    assert "No recent Codex or Claude Code sessions" in text and "~/.codex" in text

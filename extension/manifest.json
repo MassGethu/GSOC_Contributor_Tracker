@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "DevForge GSoC Tracker",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Counts the time you spend in AI chats you tagged as GSoC work. Start and end times only: never the chat.",
   "minimum_chrome_version": "120",
   "permissions": ["alarms", "idle", "storage"],

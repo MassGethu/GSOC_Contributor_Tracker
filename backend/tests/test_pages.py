@@ -29,3 +29,14 @@ def test_500_page_renders_without_any_context():
 def test_every_page_has_a_skip_link(client):
     html = client.get("/dashboard/privacy/").content.decode()
     assert 'href="#main"' in html and 'id="main"' in html
+
+
+def test_repo_form_errors_are_tied_to_their_input(client):
+    from tracker.models import Student
+    from django.utils import timezone
+    user = get_user_model().objects.create_user(username="asha")
+    Student.objects.create(user=user, github_username="asha", consented_at=timezone.now())
+    client.force_login(user)
+    html = client.post("/dashboard/settings/repos/", {"full_name": "not a repo"}).content.decode()
+    assert 'aria-invalid="true"' in html and 'id="id_full_name_error"' in html
+    assert 'id="id_full_name_helptext"' in html

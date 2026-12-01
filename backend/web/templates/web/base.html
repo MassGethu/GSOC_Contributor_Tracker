@@ -13,10 +13,11 @@
       <a class="brand" href="{% url 'web:privacy' %}">Dev<span>Forge</span><small>GSoC Tracker</small></a>
       {% if user.is_authenticated %}
       <nav class="nav" aria-label="Account">
-        {% url 'web:repos' as repos_url %}{% url 'web:token' as token_url %}{% url 'web:delete' as delete_url %}
+        {% url 'web:repos' as repos_url %}{% url 'web:hackatime' as hackatime_url %}{% url 'web:token' as token_url %}{% url 'web:delete' as delete_url %}
         <a href="{{ repos_url }}"{% if request.path == repos_url %} aria-current="page"{% endif %}>Repo</a>
+        <a href="{{ hackatime_url }}"{% if request.path == hackatime_url %} aria-current="page"{% endif %}>Hackatime</a>
         <a href="{{ token_url }}"{% if request.path == token_url %} aria-current="page"{% endif %}>Token</a>
-        <a href="{{ delete_url }}"{% if request.path == delete_url %} aria-current="page"{% endif %}>Delete my data</a>
+        <a href="{{ delete_url }}" aria-label="Delete my data"{% if request.path == delete_url %} aria-current="page"{% endif %}>Delete<span class="long"> my data</span></a>
       </nav>
       {% endif %}
     </div>

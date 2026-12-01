@@ -9,7 +9,7 @@ the privacy page, which anyone can read before signing up.
     settings/repos/      register GSoC repo(s)            B3
     settings/token/      ingest token (after consent)     M2
     settings/delete/     delete my data                   M2
-    settings/            Hackatime connect                B4
+    settings/hackatime/  connect / disconnect Hackatime   B4
 """
 from django.urls import path
 
@@ -25,5 +25,10 @@ urlpatterns = [
     path("settings/repos/<int:repo_id>/remove/", views.remove_repo, name="remove-repo"),
     path("settings/token/", views.token, name="token"),
     path("settings/token/regenerate/", views.regenerate_token, name="regenerate-token"),
+    path("settings/hackatime/", views.hackatime_settings, name="hackatime"),
+    path("settings/hackatime/connect/", views.hackatime_connect, name="hackatime-connect"),
+    path("settings/hackatime/callback/", views.hackatime_callback, name="hackatime-callback"),
+    path("settings/hackatime/disconnect/", views.hackatime_disconnect,
+         name="hackatime-disconnect"),
     path("settings/delete/", views.delete_my_data, name="delete"),
 ]

@@ -150,7 +150,11 @@ sort them; consecutive events ≤ `GAP` apart belong to one block; each block be
 - **Hackatime:** backend pulls raw heartbeats for the registered `hackatime_project`
   and sessionizes them with the same rule. Each sync re-pulls every IST day it touches
   **in full** and replaces that day's `hackatime` rows, so a session cut in half by an
-  hourly sync is stored as one block, not two overlapping ones. Our numbers will differ slightly from
+  hourly sync is stored as one block, not two overlapping ones. Each run covers the day
+  before the last sync through today (a first sync backfills 7 days; never more than 14),
+  clips blocks at IST midnight, and uses `ref = sha256("hackatime:<project>:<YYYY-MM-DD>")`.
+  Heartbeats come from `GET /api/v1/my/heartbeats` (OAuth, `read` scope); only their
+  `time` and `project` are read. Our numbers will differ slightly from
   Hackatime's own dashboard — that's expected, we use one rule for all sources.
 
 **Deduplication (`union`).** *Total effort* = the union of all `human` intervals across

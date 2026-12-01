@@ -56,6 +56,22 @@ GitHub → **Settings → Developer settings → OAuth Apps → New OAuth App**:
 Copy the **Client ID**, then **Generate a new client secret** and copy it (GitHub shows it
 once). The tracker requests no scopes, so students only share their public profile.
 
+### 3b. Hackatime: an OAuth app for "Connect Hackatime"
+
+Sign in at hackatime.hackclub.com → **hackatime.hackclub.com/oauth/applications → New
+Application**:
+
+| Field | Value |
+|---|---|
+| Name | `DevForge GSoC Tracker` |
+| Redirect URI | `https://<your-project>.vercel.app/dashboard/settings/hackatime/callback/` |
+| Scopes | `read` only |
+| Confidential | **on** (the secret stays on the server) |
+
+Copy the **Client ID** (UID) and **Client Secret**. New apps show students an
+"unverified app" notice on the consent screen; Hack Club verifies apps on request via
+their Slack. Until these are set, the Hackatime page says it isn't set up yet.
+
 ## 4. Vercel: create the project
 
 1. vercel.com → **Add New → Project** → import `MassGethu/GSOC_Contributor_Tracker`.
@@ -74,6 +90,8 @@ once). The tracker requests no scopes, so students only share their public profi
    | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://*.vercel.app` |
    | `GITHUB_OAUTH_CLIENT_ID` | from step 3 |
    | `GITHUB_OAUTH_CLIENT_SECRET` | from step 3 |
+   | `HACKATIME_OAUTH_CLIENT_ID` | from step 3b |
+   | `HACKATIME_OAUTH_CLIENT_SECRET` | from step 3b |
    | `CLUB_SITE_ORIGIN` | club site URL, e.g. `https://devforge.example` (B6; can wait) |
 
 5. **Deploy**.
@@ -96,7 +114,8 @@ gh secret set SUPABASE_SESSION_DATABASE_URL
 ```
 
 Use the **session pooler** string (port 5432). Until all three exist, the workflows skip
-with a notice instead of failing.
+with a notice instead of failing. The hourly sync needs no Hackatime secret: it uses each
+student's stored token, which these two keys decrypt.
 
 ## 6. Create the tables and an admin user
 
@@ -123,16 +142,21 @@ and log in.
 
 Wednesday's gate (`curl` to staging ingest returns 201) needs B2 merged first.
 
+**Hackatime:** sign in, open **Hackatime** in the nav and connect. The first pull runs
+right away; your last 7 days of editor time in the registered project should show up in
+admin under *Activity intervals* (source `hackatime`). After that, `gh workflow run
+"Hackatime sync"` or wait for :17 past the hour.
+
 ## Things to know
 
 - **Pausing:** Supabase pauses free projects after about 7 days of low activity (it
-  emails a warning first; you restore it from the dashboard). Once B4 lands, the hourly
-  sync keeps it active. Before that, it only matters if nobody uses staging for a week.
+  emails a warning first; you restore it from the dashboard). The hourly Hackatime sync
+  keeps it active.
 - **Size:** 500 MB is years of intervals for ~40 students.
 - **Migrations and deploys run side by side.** On a push that changes models, the app may
   run against the old schema for a minute until the migrate workflow finishes.
-- **Hourly sync** runs at :17 past each hour once B4 adds `sync_hackatime`; before that it
-  skips. Run it by hand: `gh workflow run "Hackatime sync"`. GitHub pauses scheduled
+- **Hourly sync** runs `sync_hackatime` at :17 past each hour. A red run means Hackatime
+  was down or changed its API for at least one student; the log names who. Run it by hand: `gh workflow run "Hackatime sync"`. GitHub pauses scheduled
   workflows after 60 days with no repo activity; re-enable it in the Actions tab.
 - **Custom domain** (`tracker.<club-domain>`): add it in Vercel → Domains, point DNS at
   Vercel, then add it to `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS`.

@@ -42,6 +42,9 @@ and how? It does that with time intervals and nothing else.</p>
 <p>The server enforces this: it rejects any upload containing a field it doesn't expect, so a
 client that tried to send more would fail instead of leaking. Run
 <code>gsoc-tracker sync --dry-run</code> to see exactly what the companion would send.</p>
+<p>Hackatime is the one source we pull rather than receive. Its API hands the server whole
+heartbeats; we keep only their times, for your registered project, and drop everything
+else (file names, languages, other projects) before anything is saved.</p>
 
 <h2>Who sees it</h2>
 <ul>

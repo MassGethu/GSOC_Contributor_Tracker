@@ -20,7 +20,7 @@ from rest_framework.authtoken.models import Token
 
 from tracker import hackatime
 from tracker.hackatime_sync import sync_student
-from tracker.models import Student, TrackedRepo
+from tracker.models import ActivityInterval, Student, TrackedRepo
 
 from . import dashboard
 from .forms import RepoForm
@@ -106,15 +106,20 @@ def sign_in(request):
 
 @login_required
 def start(request):
-    """Send a signed-in user to their next onboarding step."""
+    """Send a signed-in user to their next onboarding step, or home once they're set up
+    (anything uploaded yet). Staff without a student profile are mentors: straight home."""
     student = _student(request)
     if student is None:
+        if request.user.is_staff:
+            return redirect("web:members")
         return render(request, "web/no_profile.html", status=403)
     if student.consented_at is None:
         return redirect("web:privacy")
     if not student.repos.exists():
         return redirect("web:repos")
-    return redirect("web:token")
+    if not ActivityInterval.objects.filter(student=student).exists():
+        return redirect("web:token")
+    return redirect("web:members")
 
 
 @login_required

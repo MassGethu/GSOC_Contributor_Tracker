@@ -11,6 +11,9 @@ dependencies = [
     # zoneinfo has no timezone data on Windows without this; core.intervals
     # would crash on import (ZoneInfo("Asia/Kolkata")).
     "tzdata",
+    # Codex compresses rollouts after ~10 days (.jsonl.zst). Python 3.14+ reads them
+    # with the standard library; older Pythons need this.
+    "zstandard>=0.22; python_version < '3.14'",
 ]
 
 [project.optional-dependencies]

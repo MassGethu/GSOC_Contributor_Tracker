@@ -86,3 +86,11 @@ def test_set_up_member_sees_settings_nav_not_stepper(client):
     html = client.get("/dashboard/settings/token/").content.decode()
     assert 'class="subnav"' in html and "Setup progress" not in html
     assert "Working" in html
+
+
+def test_token_page_gives_a_companion_login_that_works(client):
+    # `gsoc-tracker login <token>` alone fails: the companion needs --server first time.
+    student = make_student()
+    client.force_login(student.user)
+    html = client.get("/dashboard/settings/token/").content.decode()
+    assert "gsoc-tracker login --server http://testserver" in html

@@ -7,11 +7,15 @@ One student's failure never stops the others. The command exits non-zero if any
 student failed for a reason other than a revoked token, so the workflow run goes
 red and someone notices an outage or an API change.
 """
+import logging
+
 from django.core.management.base import BaseCommand, CommandError
 
 from tracker.hackatime import HackatimeError
 from tracker.hackatime_sync import sync_student
 from tracker.models import Student
+
+log = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
@@ -34,6 +38,12 @@ class Command(BaseCommand):
                 failed += 1
                 # The message names the endpoint and status only; never the token.
                 self.stderr.write(f"{student.github_username}: {exc}")
+                continue
+            except Exception as exc:   # a bug or DB error for one student mustn't stop the rest
+                failed += 1
+                self.stderr.write(f"{student.github_username}: unexpected "
+                                  f"{exc.__class__.__name__}")
+                log.exception("sync_hackatime failed for %s", student.github_username)
                 continue
             if result.disconnected:
                 disconnected += 1

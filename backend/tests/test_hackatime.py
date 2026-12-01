@@ -314,3 +314,15 @@ def test_command_keeps_going_and_fails_loudly(student, fake, monkeypatch):
 def test_command_can_target_one_student(student, fake):
     out, _ = run_command("nobody")
     assert fake.calls == [] and "0 synced" in out
+
+
+def test_command_survives_an_unexpected_error(student, fake, monkeypatch):
+    from django.core.management.base import CommandError
+
+    from tracker.management.commands import sync_hackatime as command
+
+    def broken(student):
+        raise RuntimeError("bug")
+    monkeypatch.setattr(command, "sync_student", broken)
+    with pytest.raises(CommandError, match="1 student"):
+        run_command()

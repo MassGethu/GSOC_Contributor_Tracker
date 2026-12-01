@@ -33,12 +33,22 @@ async function tick() {
   ]);
   if (!win || !win.focused) return;
   const [tab] = await chrome.tabs.query({ active: true, windowId: win.id });
-  const { tags, ticks } = await load("tags", "ticks");
   // Without the `tabs` permission, tab.url is only visible for the chat sites in
   // host_permissions, which is all we need.
-  const target = tickTarget({ url: tab?.url, windowFocused: true, idleState, tags });
-  if (!target) return;
-  await save({ ticks: prune(addTick(ticks, target, now), now) });
+  await record(tab?.url, idleState, now);
+}
+
+// One writer for `ticks`: the alarm and the popup both go through here, so two
+// read-modify-writes can never interleave and drop a tick.
+let writing = Promise.resolve();
+
+function record(url, idleState, now) {
+  writing = writing.then(async () => {
+    const { tags, ticks } = await load("tags", "ticks");
+    const target = tickTarget({ url, windowFocused: true, idleState, tags });
+    if (target) await save({ ticks: prune(addTick(ticks, target, now), now) });
+  }).catch((err) => console.warn("record failed", err));
+  return writing;
 }
 
 let uploading = null;
@@ -80,6 +90,12 @@ async function doUpload() {
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, reply) => {
+  // The student just tagged this chat or opened the popup on it: they're here and
+  // active right now, so count this moment instead of waiting up to 30 s for the alarm.
+  if (message?.type === "active-here" && typeof message.url === "string") {
+    record(message.url, "active", Date.now()).then(() => reply(true));
+    return true;
+  }
   if (message?.type === "upload-now") {
     upload().then(reply, (err) => reply({ lastError: err.message }));
     return true;   // reply asynchronously

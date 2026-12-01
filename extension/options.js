@@ -1,5 +1,7 @@
-import { ago } from "./lib/format.js";
+import { SOURCE_NAMES } from "./lib/chat.js";
+import { ago, duration, istMidnight } from "./lib/format.js";
 import { api, load, originPattern, save } from "./lib/store.js";
+import { trackedSince } from "./lib/tracker.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -37,13 +39,45 @@ function showRepos(repos) {
     .map((name) => Object.assign(document.createElement("li"), { textContent: name })));
 }
 
+function cell(text, className) {
+  return Object.assign(document.createElement("td"), { textContent: text, className: className || "" });
+}
+
+async function showTags() {
+  const { tags, ticks } = await load("tags", "ticks");
+  const today = trackedSince(ticks, istMidnight());
+  const entries = Object.entries(tags).sort((a, b) => b[1].taggedAt - a[1].taggedAt);
+  $("no-tags").hidden = entries.length > 0;
+  $("tag-table").hidden = entries.length === 0;
+  $("tag-rows").replaceChildren(...entries.map(([key, tag]) => {
+    const [source, chatId] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
+    const row = document.createElement("tr");
+    const time = today[key] || 0;
+    // The chat ID stays on this computer; show only its end so chats can be told apart.
+    row.append(cell(`${SOURCE_NAMES[source] || source} …${chatId.slice(-6)}`),
+               cell(tag.repo, "mono"), cell(duration(time), time ? "" : "zero"));
+    const untag = Object.assign(document.createElement("button"), {
+      type: "button", className: "btn-link", textContent: "Untag" });
+    untag.addEventListener("click", async () => {
+      const { tags: current } = await load("tags");
+      delete current[key];
+      await save({ tags: current });
+      showTags();
+    });
+    const actions = document.createElement("td");
+    actions.append(untag);
+    row.append(actions);
+    return row;
+  }));
+}
+
 async function showUploads() {
-  const { upload, tags } = await load("upload", "tags");
+  const { upload } = await load("upload");
   $("uploads").hidden = false;
   $("last-upload").textContent = upload.lastResult
     ? `${ago(upload.lastSuccessAt)} · ${upload.lastResult.accepted} new, ${upload.lastResult.updated} extended`
     : ago(upload.lastSuccessAt);
-  $("tag-count").textContent = String(Object.keys(tags).length);
+  await showTags();
   $("upload-error").hidden = !upload.lastError;
   $("upload-error").textContent = upload.lastError;
 }
@@ -103,3 +137,10 @@ $("upload-now").addEventListener("click", async () => {
     showUploads();
   }
 })();
+
+// Keep the page live while it's open: new ticks, tags and uploads show up as they happen.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local" || $("uploads").hidden) return;
+  if (changes.ticks || changes.tags) showTags();
+  if (changes.upload) showUploads();
+});

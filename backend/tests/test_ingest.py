@@ -303,6 +303,17 @@ def test_growing_session_extends_end(api):
     assert ActivityInterval.objects.get().end == start + timedelta(minutes=50)
 
 
+def test_same_chat_used_twice_in_a_day_keeps_both_sessions(api):
+    # Same ref (same chat), two sessions hours apart: two rows, neither replaces the other.
+    morning, afternoon = ago(5 * 60), ago(2 * 60)
+    post(api, payload([interval(start=morning, minutes=32)]))
+    response = post(api, payload([interval(start=afternoon, minutes=32)]))
+    assert response.json() == {"accepted": 1, "updated": 0, "duplicates": 0}
+    rows = ActivityInterval.objects.filter(ref=REF).order_by("start")
+    assert [(r.start, r.end - r.start) for r in rows] == [
+        (morning, timedelta(minutes=32)), (afternoon, timedelta(minutes=32))]
+
+
 def test_shorter_resend_never_shrinks(api):
     start = ago(60)
     post(api, payload([interval(start=start, minutes=50)]))

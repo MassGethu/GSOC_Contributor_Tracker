@@ -59,6 +59,7 @@ async function main() {
   if (!chat) return show(isChatSite(url) ? "new" : "other");
 
   show("chat");
+  await chrome.runtime.sendMessage({ type: "active-here", url });
   await renderChat(chat);
 
   $("tag").addEventListener("click", async () => {
@@ -66,6 +67,7 @@ async function main() {
     const repo = $("repo").value || repos.list[0];
     if (!repo) return;
     await save({ tags: { ...tags, [chat.key]: { repo, taggedAt: Date.now() } } });
+    await chrome.runtime.sendMessage({ type: "active-here", url });
     await renderChat(chat, true);
     $("untag").focus();
   });

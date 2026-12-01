@@ -34,11 +34,7 @@ class TrackedRepo(models.Model):
     student = models.ForeignKey(Student, related_name="repos", on_delete=models.CASCADE)
     full_name = models.CharField(max_length=140)              # "learningequality/kolibri"
     hackatime_project = models.CharField(max_length=140)      # usually the folder name
-    # B5: latest PRs by the student on this repo, newest first, from GitHub's public
-    # search API: [{"number", "title", "url", "state": open|merged|closed, "created_at"}].
-    # Refreshed hourly by `sync_github_prs`; pages never call GitHub themselves.
-    recent_prs = models.JSONField(default=list, blank=True)
-    prs_checked_at = models.DateTimeField(null=True, blank=True)
+    prs_checked_at = models.DateTimeField(null=True, blank=True)   # last successful PR sync
 
     class Meta:
         unique_together = [("student", "full_name")]
@@ -46,6 +42,27 @@ class TrackedRepo(models.Model):
 
     def __str__(self):
         return self.full_name
+
+
+class PullRequest(models.Model):
+    """The student's PRs on a registered repo, from GitHub's public search API. Upserted
+    hourly by `sync_github_prs` (up to 100 newest per repo); pages never call GitHub."""
+    STATES = [("open", "open"), ("merged", "merged"), ("closed", "closed")]
+
+    repo = models.ForeignKey(TrackedRepo, related_name="pull_requests", on_delete=models.CASCADE)
+    number = models.PositiveIntegerField()
+    title = models.CharField(max_length=200)
+    url = models.URLField()
+    state = models.CharField(max_length=6, choices=STATES)
+    created_at = models.DateTimeField()
+    merged_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["repo", "number"], name="uniq_pr")]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.repo}#{self.number}"
 
 
 class ActivityInterval(models.Model):
@@ -83,3 +100,42 @@ class ActivityInterval(models.Model):
         # (admin forms call this; the ingest serializer must check it too).
         if self.repo_id and self.student_id and self.repo.student_id != self.student_id:
             raise ValidationError({"repo": "This repo is registered to a different student."})
+
+
+class Season(models.Model):
+    """One GSoC season, set up by staff in admin. Dates are IST and inclusive."""
+    name = models.CharField(max_length=60)
+    starts_on = models.DateField()
+    ends_on = models.DateField()
+
+    class Meta:
+        ordering = ["-starts_on"]
+        constraints = [models.CheckConstraint(condition=Q(ends_on__gte=F("starts_on")),
+                                              name="season_ends_after_start")]
+
+    def __str__(self):
+        return self.name
+
+    @classmethod
+    def current(cls, today):
+        """The season containing `today`, else the one that started most recently
+        (between seasons, the last one stays on show). None before any season starts."""
+        return (cls.objects.filter(starts_on__lte=today, ends_on__gte=today).first()
+                or cls.objects.filter(starts_on__lte=today).first())
+
+
+class Milestone(models.Model):
+    """A mark on the season track: community bonding, midterm evaluation, final…"""
+    season = models.ForeignKey(Season, related_name="milestones", on_delete=models.CASCADE)
+    name = models.CharField(max_length=60)
+    on = models.DateField()
+
+    class Meta:
+        ordering = ["on"]
+
+    def __str__(self):
+        return f"{self.name} ({self.on})"
+
+    def clean(self):
+        if self.season_id and not self.season.starts_on <= self.on <= self.season.ends_on:
+            raise ValidationError({"on": "A milestone must fall inside its season."})

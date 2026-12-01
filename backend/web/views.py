@@ -1,18 +1,24 @@
-"""Sign-in and onboarding (B3), privacy & consent, ingest token, "Delete my data" (M2).
+"""Sign-in and onboarding (B3), privacy & consent, ingest token, "Delete my data" (M2),
+Hackatime connect (B4).
 
 Flow: sign in with GitHub → privacy page → tick "I understand" → register repo →
 token page. `start` sends you to whichever step is next. The token page is
 unreachable until the student has consented, and ingest refuses data from anyone
 who hasn't (api/views.py), so consent can't be skipped by any route.
 """
+import secrets
+
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 from rest_framework.authtoken.models import Token
 
+from tracker import hackatime
+from tracker.hackatime_sync import sync_student
 from tracker.models import Student, TrackedRepo
 
 from .forms import RepoForm
@@ -79,6 +85,8 @@ def delete_my_data(request):
             messages.error(request, f'Type "{expected}" exactly to confirm.')
             return redirect("web:delete")
         user = request.user
+        if student and student.hackatime_access_token:
+            hackatime.revoke(student.hackatime_access_token)   # best effort
         logout(request)
         # Cascades to Student, TrackedRepo, ActivityInterval, the ingest token and the
         # stored Hackatime token (tests/test_web.py checks each).
@@ -133,3 +141,104 @@ def remove_repo(request, repo_id):
         repo.delete()   # cascades to its intervals
         messages.success(request, f"Removed {repo.full_name} and its intervals.")
     return redirect("web:repos")
+
+
+# --- Hackatime (B4) ------------------------------------------------------------------------
+# OAuth authorization code flow with PKCE and a `state` check. The verifier and state
+# live in the session between "Connect" and the callback, and are used once.
+
+OAUTH_SESSION_KEY = "hackatime_oauth"
+
+
+def _consented_student(request) -> Student | None:
+    student = _student(request)
+    return student if student and student.consented_at else None
+
+
+def _callback_url(request) -> str:
+    return request.build_absolute_uri(reverse("web:hackatime-callback"))
+
+
+@login_required
+@require_http_methods(["GET"])
+def hackatime_settings(request):
+    student = _student(request)
+    if student is None:
+        return render(request, "web/no_profile.html", status=403)
+    if student.consented_at is None:
+        return redirect("web:privacy")
+    return render(request, "web/hackatime.html", {
+        "student": student, "repos": student.repos.all(),
+        "configured": hackatime.is_configured()})
+
+
+@login_required
+@require_POST
+def hackatime_connect(request):
+    student = _consented_student(request)
+    if student is None:
+        return redirect("web:privacy")
+    if not hackatime.is_configured():
+        messages.error(request, "Hackatime isn't set up on this server yet.")
+        return redirect("web:hackatime")
+    state = secrets.token_urlsafe(32)
+    verifier, challenge = hackatime.new_pkce_pair()
+    request.session[OAUTH_SESSION_KEY] = {"state": state, "verifier": verifier}
+    return redirect(hackatime.authorize_url(_callback_url(request), state, challenge))
+
+
+@login_required
+@require_http_methods(["GET"])
+def hackatime_callback(request):
+    student = _consented_student(request)
+    if student is None:
+        return redirect("web:privacy")
+    pending = request.session.pop(OAUTH_SESSION_KEY, None)   # one use only
+    if request.GET.get("error"):
+        messages.info(request, "Hackatime wasn't connected.")
+        return redirect("web:hackatime")
+    state, code = request.GET.get("state", ""), request.GET.get("code", "")
+    if not pending or not code or not secrets.compare_digest(state, pending["state"]):
+        messages.error(request, "That Hackatime sign-in expired or didn't match. Try again.")
+        return redirect("web:hackatime")
+    try:
+        token = hackatime.exchange_code(code, _callback_url(request), pending["verifier"])
+    except hackatime.HackatimeError:
+        messages.error(request, "Hackatime didn't accept the connection. Try again in a minute.")
+        return redirect("web:hackatime")
+
+    old_token = student.hackatime_access_token
+    student.hackatime_access_token = token
+    student.hackatime_last_synced = None        # backfill the last 7 days on first sync
+    student.save(update_fields=["hackatime_access_token", "hackatime_last_synced"])
+    if old_token and old_token != token:
+        hackatime.revoke(old_token)
+
+    # First pull right away so the student sees it worked; the hourly job retries if not.
+    try:
+        result = sync_student(student)
+    except hackatime.HackatimeError:
+        messages.success(request, "Hackatime connected. Your editor time will appear "
+                                  "within the hour.")
+    else:
+        if result.disconnected:
+            messages.error(request, "Hackatime rejected the new connection. Try again.")
+        elif result.days == 0:
+            messages.success(request, "Hackatime connected. Register your GSoC repo so we "
+                                      "know which project to pull.")
+        else:
+            messages.success(request, "Hackatime connected and your last 7 days are synced.")
+    return redirect("web:hackatime")
+
+
+@login_required
+@require_POST
+def hackatime_disconnect(request):
+    student = _student(request)
+    if student and student.hackatime_access_token:
+        hackatime.revoke(student.hackatime_access_token)
+        student.hackatime_access_token = None
+        student.save(update_fields=["hackatime_access_token"])
+        messages.success(request, "Hackatime disconnected. Time already synced stays; "
+                                  "nothing new will be pulled.")
+    return redirect("web:hackatime")

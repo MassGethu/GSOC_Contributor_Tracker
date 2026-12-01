@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>GSoC Tracker</title>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="bar">
+    <span class="brand">Dev<span>Forge</span> <small>GSoC Tracker</small></span>
+    <button class="btn-link icon" id="open-settings" type="button" aria-label="Settings">Settings</button>
+  </header>
+
+  <main>
+    <!-- One of these views is shown, chosen in popup.js. -->
+    <section class="view" id="view-setup" hidden>
+      <p class="title">Connect the extension first</p>
+      <p class="meta">Paste the tracker address and your token from the website.</p>
+      <button class="btn btn-primary wide" id="setup" type="button">Open settings</button>
+    </section>
+
+    <section class="view" id="view-other" hidden>
+      <p class="title">Open a chat to tag it</p>
+      <p class="meta">Works on ChatGPT, Claude and Gemini. Only chats you tag are timed.</p>
+    </section>
+
+    <section class="view" id="view-new" hidden>
+      <p class="title">Send your first message</p>
+      <p class="meta">A new chat gets its own address after the first message. Then you can tag it.</p>
+    </section>
+
+    <section class="view" id="view-chat" hidden>
+      <div class="state">
+        <span class="dot" id="dot"></span>
+        <div>
+          <p class="title" id="chat-title">ChatGPT chat</p>
+          <p class="meta" id="chat-state">Not tracked</p>
+        </div>
+      </div>
+
+      <div class="field" id="repo-field">
+        <label for="repo">GSoC repo</label>
+        <select id="repo"></select>
+      </div>
+      <p class="meta" id="no-repo" hidden>Register your GSoC repo on the website first, then reopen this.</p>
+
+      <button class="btn btn-primary wide" id="tag" type="button">Track this chat for GSoC</button>
+      <button class="btn btn-secondary wide" id="untag" type="button" hidden>Stop tracking this chat</button>
+      <p class="fine">Timed only while this tab is in front and you're active. Only start and end
+        times are sent, never the chat.</p>
+    </section>
+  </main>
+
+  <footer class="bar foot">
+    <span class="meta" id="upload-state">Not uploaded yet</span>
+    <button class="btn-link" id="upload-now" type="button">Upload now</button>
+  </footer>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

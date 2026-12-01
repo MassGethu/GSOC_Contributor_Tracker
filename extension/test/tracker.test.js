@@ -111,3 +111,41 @@ test("today's tracked time per chat", () => {
   const got = trackedSince(tenMinutes(), T0);
   assert.equal(got["chatgpt:abc12345-6789"], 11.5 * MIN);   // 9.5 min of ticks + 2 min tail
 });
+
+test("one chat used twice in a day: both sessions are uploaded and counted", async () => {
+  // 11:00-11:30 and 13:30-14:00 IST on the same chat, uploading every 15 minutes.
+  const target = "chatgpt:abc12345-6789\nlearningequality/kolibri";
+  const at = (hhmm) => Date.parse(`2026-12-02T${hhmm}:00+05:30`);
+  const span = (from, to) => {
+    const out = [];
+    for (let t = at(from); t <= at(to); t += 30 * 1000) out.push(t);
+    return out;
+  };
+  const server = new Map();   // (ref, start) -> end, like the ingest upsert key
+  let lastSuccessAt = 0;
+  let ticks = {};
+  const uploadAt = async (hhmm) => {
+    const now = at(hhmm);
+    for (const p of await buildPayloads({ ticks, now, lastSuccessAt, version: "x" })) {
+      for (const i of p.intervals) {
+        const key = `${i.ref}|${i.start}`;
+        if (!server.has(key) || server.get(key) < i.end) server.set(key, i.end);
+      }
+    }
+    lastSuccessAt = now;
+  };
+  const record = (from, to) => { ticks = { [target]: [...(ticks[target] || []), ...span(from, to)] }; };
+
+  record("11:00", "11:15"); await uploadAt("11:15");
+  record("11:15", "11:30"); await uploadAt("11:30"); await uploadAt("11:45");
+  await uploadAt("12:00"); await uploadAt("13:30");
+  record("13:30", "13:45"); await uploadAt("13:45");
+  record("13:45", "14:00"); await uploadAt("14:00"); await uploadAt("14:15");
+
+  const rows = [...server].map(([key, end]) => [key.split("|")[1], end]).sort();
+  assert.deepEqual(rows, [
+    ["2026-12-02T05:30:00Z", "2026-12-02T06:02:00Z"],   // 11:00-11:32 IST
+    ["2026-12-02T08:00:00Z", "2026-12-02T08:32:00Z"],   // 13:30-14:02 IST
+  ]);
+  assert.equal(trackedSince(ticks, at("00:00"))["chatgpt:abc12345-6789"], 64 * MIN);
+});

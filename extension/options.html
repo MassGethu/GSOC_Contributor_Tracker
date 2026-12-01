@@ -41,9 +41,14 @@
       <h2>Uploads</h2>
       <dl class="facts">
         <dt>Last upload</dt><dd id="last-upload">Never</dd>
-        <dt>Tagged chats</dt><dd id="tag-count">0</dd>
       </dl>
       <p class="error" id="upload-error" hidden></p>
+      <h3 class="sub">Tagged chats</h3>
+      <p class="meta" id="no-tags">None yet. Open a chat and use the extension icon to tag it.</p>
+      <table class="tags" id="tag-table" hidden>
+        <thead><tr><th scope="col">Chat</th><th scope="col">Repo</th><th scope="col">Today</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody id="tag-rows"></tbody>
+      </table>
       <button class="btn btn-secondary" id="upload-now" type="button">Upload now</button>
     </section>
 

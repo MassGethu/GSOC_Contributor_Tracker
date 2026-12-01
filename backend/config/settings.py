@@ -175,6 +175,14 @@ ACCOUNT_EMAIL_VERIFICATION = "none"
 ACCOUNT_LOGIN_METHODS = {"username"}
 ACCOUNT_SIGNUP_FIELDS = ["username*"]
 
+# --- Hackatime (B4) ---------------------------------------------------------------
+# OAuth app registered at hackatime.hackclub.com/oauth/applications with the "read"
+# scope. Only the web app needs these; the hourly sync uses each student's stored
+# access token. Empty client ID = the Connect button says it isn't set up yet.
+HACKATIME_BASE_URL = os.environ.get("HACKATIME_BASE_URL", "https://hackatime.hackclub.com")
+HACKATIME_OAUTH_CLIENT_ID = os.environ.get("HACKATIME_OAUTH_CLIENT_ID", "")
+HACKATIME_OAUTH_CLIENT_SECRET = os.environ.get("HACKATIME_OAUTH_CLIENT_SECRET", "")
+
 # --- Django REST Framework (API.md §2) ------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [

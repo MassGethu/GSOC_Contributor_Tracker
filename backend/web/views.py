@@ -22,7 +22,7 @@ from tracker import hackatime
 from tracker.hackatime_sync import sync_student
 from tracker.models import ActivityInterval, Student, TrackedRepo
 
-from . import dashboard
+from . import dashboard, setup
 from .forms import RepoForm
 
 
@@ -60,7 +60,10 @@ def token(request):
         messages.info(request, "Please read and accept the privacy page first.")
         return redirect("web:privacy")
     ingest_token, _ = Token.objects.get_or_create(user=request.user)
-    return render(request, "web/token.html", {"student": student, "token": ingest_token.key})
+    return render(request, "web/token.html", {
+        "student": student, "token": ingest_token.key,
+        "clients": setup.check(student, timezone.now()),
+    })
 
 
 @login_required

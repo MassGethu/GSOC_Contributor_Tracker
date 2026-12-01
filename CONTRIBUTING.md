@@ -35,7 +35,9 @@ git push -u origin b2-ingest-endpoint     # then open a PR into main
    Fix what's flagged, or reply explaining why it's wrong.
 6. **Approval.** Once it's good, the maintainer approves and merges. Expect change requests —
    that's normal in open source, not a judgement on you.
-7. **Squash merge** into `main`. Delete your branch.
+7. **Merge** into `main`, then delete your branch. Squash or not is your call.
+   If you want your GitHub contributions to grow, feel free to skip "Squash and merge"
+   and use "Create a merge commit" instead, so every one of your commits shows up.
 
 `main` is protected: no direct pushes, CI must pass, one maintainer approval.
 

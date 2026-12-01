@@ -21,8 +21,20 @@ log = logging.getLogger(__name__)
 
 try:                                    # Python 3.14+
     from compression import zstd as _zstd
-except ImportError:                     # older Pythons skip compressed rollouts
-    _zstd = None
+except ImportError:
+    try:                                # older Pythons: the `zstandard` package
+        import zstandard as _zstandard  # (installed with the companion, see pyproject)
+    except ImportError:
+        _zstandard = None
+
+    class _ZstandardShim:
+        @staticmethod
+        def decompress(data: bytes) -> bytes:
+            # stream_reader also handles frames that don't record their size.
+            with _zstandard.ZstdDecompressor().stream_reader(io.BytesIO(data)) as reader:
+                return reader.read()
+
+    _zstd = _ZstandardShim() if _zstandard is not None else None
 
 
 class CompressedUnsupported(Exception):

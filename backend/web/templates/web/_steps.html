@@ -1,0 +1,14 @@
+{% if flow %}
+<nav class="steps" aria-label="Setup progress">
+  <ol>
+    {% for step in flow.steps %}
+    <li class="{% if step.done %}done{% endif %}{% if step.current %} current{% endif %}"{% if step.current %} aria-current="step"{% endif %}>
+      {% if step.done and step.key != "sign-in" %}<a href="{% url 'web:'|add:step.key %}">{% endif %}
+      <span class="dot" aria-hidden="true">{% if step.done %}<svg viewBox="0 0 16 16" width="10" height="10"><path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{% else %}{{ forloop.counter }}{% endif %}</span>
+      <span class="label">{{ step.label }}{% if step.done %}<span class="sr-only"> (done)</span>{% endif %}</span>
+      {% if step.done and step.key != "sign-in" %}</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
+{% endif %}

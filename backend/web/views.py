@@ -26,6 +26,7 @@ from tracker.models import ActivityInterval, Student, TrackedRepo
 from . import dashboard
 from . import season as seasons
 from .forms import RepoForm
+from .setup import check as setup_check
 
 
 def _student(request) -> Student | None:
@@ -62,7 +63,10 @@ def token(request):
         messages.info(request, "Please read and accept the privacy page first.")
         return redirect("web:privacy")
     ingest_token, _ = Token.objects.get_or_create(user=request.user)
-    return render(request, "web/token.html", {"student": student, "token": ingest_token.key})
+    return render(request, "web/token.html", {
+        "student": student, "token": ingest_token.key,
+        "clients": setup_check(student, timezone.now()),
+    })
 
 
 @login_required
@@ -97,7 +101,12 @@ def delete_my_data(request):
         user.delete()
         messages.success(request, "Your account and all your data have been deleted.")
         return redirect("web:privacy")
-    return render(request, "web/delete.html", {"student": student})
+    counts = None
+    if student is not None:
+        counts = {"intervals": ActivityInterval.objects.filter(student=student).count(),
+                  "repos": student.repos.count(),
+                  "hackatime": student.hackatime_connected}
+    return render(request, "web/delete.html", {"student": student, "counts": counts})
 
 
 def sign_in(request):

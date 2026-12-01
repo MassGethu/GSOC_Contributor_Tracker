@@ -9,8 +9,17 @@
 <body>
   <header class="bar">
     <span class="brand">Dev<span>Forge</span> <small>GSoC Tracker</small></span>
-    <button class="btn-link icon" id="open-settings" type="button" aria-label="Settings">Settings</button>
+    <span class="links">
+      <a class="btn-link icon" id="open-dashboard" href="#" hidden>Dashboard</a>
+      <button class="btn-link icon" id="open-settings" type="button">Settings</button>
+    </span>
   </header>
+
+  <p class="today" id="today" hidden aria-live="polite">
+    <span class="today-label">Today</span>
+    <span class="today-total" id="today-total">0 min</span>
+    <span class="meta" id="today-chats"></span>
+  </p>
 
   <main>
     <!-- One of these views is shown, chosen in popup.js. -->

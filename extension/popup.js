@@ -1,7 +1,7 @@
 import { isChatSite, parseChatUrl, SOURCE_NAMES } from "./lib/chat.js";
 import { ago, duration, istMidnight } from "./lib/format.js";
 import { load, save } from "./lib/store.js";
-import { trackedSince } from "./lib/tracker.js";
+import { todaySummary, trackedSince } from "./lib/tracker.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -16,6 +16,14 @@ function renderUpload(upload) {
     ? upload.lastError
     : upload.lastSuccessAt ? `Uploaded ${ago(upload.lastSuccessAt).toLowerCase()}` : "Not uploaded yet";
   $("upload-state").title = $("upload-state").textContent;
+}
+
+async function renderToday() {
+  const { ticks } = await load("ticks");
+  const { ms, chats } = todaySummary(ticks, istMidnight());
+  $("today").hidden = false;
+  $("today-total").textContent = chats ? duration(ms) : "Nothing yet";
+  $("today-chats").textContent = chats ? `across ${chats} chat${chats === 1 ? "" : "s"}` : "tag a chat to start";
 }
 
 async function renderChat(chat, justTagged = false) {
@@ -53,6 +61,18 @@ async function main() {
   renderUpload(upload);
   if (!settings.server || !settings.token) return show("setup");
 
+  // The tracker's own pages: only ever the configured server, never a page-supplied URL.
+  let dashboard = null;
+  try { dashboard = new URL("/dashboard/", settings.server); } catch { /* bad address: no link */ }
+  if (dashboard && (dashboard.protocol === "https:" || ["localhost", "127.0.0.1"].includes(dashboard.hostname))) {
+    $("open-dashboard").hidden = false;
+    $("open-dashboard").addEventListener("click", (event) => {
+      event.preventDefault();
+      chrome.tabs.create({ url: dashboard.href });
+    });
+  }
+  await renderToday();
+
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = tab?.url || "";
   const chat = parseChatUrl(url);
@@ -69,6 +89,7 @@ async function main() {
     await save({ tags: { ...tags, [chat.key]: { repo, taggedAt: Date.now() } } });
     await chrome.runtime.sendMessage({ type: "active-here", url });
     await renderChat(chat, true);
+    await renderToday();
     $("untag").focus();
   });
 
@@ -85,8 +106,15 @@ async function main() {
 $("open-settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
 $("setup").addEventListener("click", () => chrome.runtime.openOptionsPage());
 $("upload-now").addEventListener("click", async () => {
+  const button = $("upload-now");
+  if (button.disabled) return;
+  button.disabled = true;                       // one upload at a time
   $("upload-state").textContent = "Uploading…";
-  renderUpload(await chrome.runtime.sendMessage({ type: "upload-now" }) || (await load("upload")).upload);
+  try {
+    renderUpload(await chrome.runtime.sendMessage({ type: "upload-now" }) || (await load("upload")).upload);
+  } finally {
+    button.disabled = false;
+  }
 });
 
 main();

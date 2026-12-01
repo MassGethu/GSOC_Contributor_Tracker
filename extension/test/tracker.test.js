@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 
 import { isChatSite, parseChatUrl } from "../lib/chat.js";
-import { addTick, buildPayloads, prune, tickTarget, trackedSince } from "../lib/tracker.js";
+import { addTick, buildPayloads, prune, tickTarget, todaySummary, trackedSince } from "../lib/tracker.js";
 
 const MIN = 60 * 1000;
 const T0 = Date.parse("2026-12-02T10:00:00Z");
@@ -148,4 +148,18 @@ test("one chat used twice in a day: both sessions are uploaded and counted", asy
     ["2026-12-02T08:00:00Z", "2026-12-02T08:32:00Z"],   // 13:30-14:02 IST
   ]);
   assert.equal(trackedSince(ticks, at("00:00"))["chatgpt:abc12345-6789"], 64 * MIN);
+});
+
+test("today's summary adds every tagged chat since IST midnight", () => {
+  const other = "https://claude.ai/chat/0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
+  const tags = { ...TAGS, "claude_web:0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0": { repo: "learningequality/kolibri", taggedAt: T0 } };
+  let ticks = tenMinutes();
+  const target = tickTarget({ url: other, windowFocused: true, idleState: "active", tags });
+  for (let t = T0 + 20 * MIN; t < T0 + 25 * MIN; t += 30 * 1000) ticks = addTick(ticks, target, t);
+  const midnight = Date.parse("2026-12-02T00:00:00+05:30");
+  const { ms, chats } = todaySummary(ticks, midnight);
+  assert.equal(chats, 2);
+  assert.ok(ms >= 15 * MIN && ms <= 18 * MIN, `${ms / MIN}`);
+  assert.deepEqual(todaySummary({}, midnight), { ms: 0, chats: 0 });
+  assert.deepEqual(todaySummary(ticks, T0 + 60 * MIN), { ms: 0, chats: 0 });   // all before "today"
 });

@@ -1,6 +1,7 @@
 {% extends "web/base.html" %}
 {% block title %}Privacy{% endblock %}
 {% block content %}
+{% load onboarding %}{% onboarding_flow as flow %}{% include "web/_steps.html" %}
 <p class="eyebrow">Privacy</p>
 <h1>We record when you worked on your GSoC repo. Never what you did.</h1>
 <p class="lead">The tracker answers one question: is each of us putting time into our GSoC repo,

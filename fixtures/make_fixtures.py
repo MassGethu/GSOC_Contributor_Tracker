@@ -114,14 +114,15 @@ def cx_meta(session_id, cwd, thread_source="user", source="vscode", day="2026-12
               "source": source, "thread_source": thread_source, **extra}, day)
 
 
-def cx_task(t, trigger):
+def cx_task(t, trigger, day="2026-12-02"):
     return cx(t, "event_msg", {"type": "task_started", "turn_id": f"t-{t}",
-                               "turn_attribution": {"turn_trigger": trigger}})
+                               "turn_attribution": {"turn_trigger": trigger}}, day)
 
 
-def cx_user_item(t):          # Codex Desktop: the human's message, once per typed turn
+def cx_user_item(t, day="2026-12-02"):   # Codex Desktop: once per typed turn
     return cx(t, "event_msg", {"type": "item_completed", "turn_id": f"t-{t}",
-                               "item": {"type": "UserMessage", "id": f"i-{t}", "content": []}})
+                               "item": {"type": "UserMessage", "id": f"i-{t}", "content": []}},
+              day)
 
 
 def cx_injected_user(t):      # harness text the model sees as role=user. NOT typed.
@@ -168,12 +169,12 @@ codex_old_child = [   # older child threads only carry parent_thread_id
 ]
 codex_archived = [
     cx_meta("cx-archived", REPO_CWD, day="2026-11-25"),
-    cx_task("08:00:00", "composer"), cx_user_item("08:00:00"),
+    cx_task("08:00:00", "composer", "2026-11-25"), cx_user_item("08:00:00", "2026-11-25"),
 ]
 codex_compressed = [
     cx_meta("cx-zst", REPO_CWD, day="2026-11-22"),
-    cx_task("07:00:00", "composer"), cx_user_item("07:00:00"),
-    cx_task("07:02:00", "composer"), cx_user_item("07:02:00"),
+    cx_task("07:00:00", "composer", "2026-11-22"), cx_user_item("07:00:00", "2026-11-22"),
+    cx_task("07:02:00", "composer", "2026-11-22"), cx_user_item("07:02:00", "2026-11-22"),
 ]
 
 DAY = ROOT / "codex" / "sessions" / "2026" / "12" / "02"

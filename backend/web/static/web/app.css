@@ -238,3 +238,7 @@ input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--bad-wash); border
 .delete-list li::before { content: ""; position: absolute; left: 4px; top: 0.65em; width: 8px; height: 2px; background: var(--bad); border-radius: 1px; }
 .delete-list b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.tool.just-changed { animation: arrived 1.6s var(--ease-out) both; }
+@keyframes arrived { 0% { box-shadow: 0 0 0 1px var(--good), 0 0 0 6px rgb(74 222 128 / 0.18); }
+                     100% { box-shadow: 0 0 0 1px var(--rule), 0 0 0 0 rgb(74 222 128 / 0); } }
+@media (prefers-reduced-motion: reduce) { .tool.just-changed { animation: none; } }

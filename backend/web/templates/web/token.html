@@ -50,6 +50,34 @@ a password: anyone with it can upload time as you.</p>
 </form>
 
 <script>
+  // While a tool is still waiting for its first upload, quietly re-check every 15 s so the
+  // row flips to "Working" the moment data lands. Stops after 10 minutes or when hidden.
+  (function () {
+    var list = document.querySelector(".tools-list");
+    if (!list || !window.fetch || !window.DOMParser) return;
+    var started = Date.now();
+    function waiting() { return list.querySelector(".tool.waiting") !== null; }
+    function poll() {
+      if (!waiting() || Date.now() - started > 600000) return;
+      if (document.hidden) { setTimeout(poll, 15000); return; }
+      fetch(window.location.pathname, { credentials: "same-origin", headers: { Accept: "text/html" } })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (html) {
+          var fresh = new DOMParser().parseFromString(html, "text/html").querySelector(".tools-list");
+          if (!fresh) return;
+          Array.prototype.forEach.call(fresh.children, function (row, i) {
+            var old = list.children[i];
+            if (!old || old.className === row.className) return;
+            row.classList.add("just-changed");
+            list.replaceChild(document.importNode(row, true), old);
+          });
+        })
+        .catch(function () {})            // offline for a moment: try again next round
+        .then(function () { setTimeout(poll, 15000); });
+    }
+    setTimeout(poll, 15000);
+  })();
+
   (function () {
     var button = document.getElementById("copy");
     if (!navigator.clipboard) return;

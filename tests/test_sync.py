@@ -304,6 +304,12 @@ def test_sync_without_login(server, capsys):
     assert "Not logged in" in capsys.readouterr().err
 
 
+def test_skipped_compressed_files_point_to_the_fix():
+    # pipx installs `zstandard` on Pythons before 3.14, so a skip means a broken install.
+    result = sync.Plan(sessions=1, compressed_skipped=2)
+    assert "pipx reinstall gsoc-tracker" in cli._summary(result, dry_run=False)
+
+
 def test_no_agent_logs_at_all_says_where_it_looked():
     # Empty or missing ~/.codex and ~/.claude: not "nothing new since the last sync".
     text = cli._summary(sync.Plan(), dry_run=True)

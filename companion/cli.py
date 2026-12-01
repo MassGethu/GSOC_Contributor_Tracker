@@ -82,8 +82,8 @@ def _summary(result, dry_run: bool) -> str:
         lines.append(f"{result.too_old} interval(s) older than 14 days: dropped (the server "
                      "wouldn't accept them)")
     if result.compressed_skipped:
-        lines.append(f"{result.compressed_skipped} compressed Codex file(s) skipped: needs "
-                     "Python 3.14+ to read")
+        lines.append(f"{result.compressed_skipped} compressed Codex file(s) skipped: the "
+                     "zstandard package is missing. Run: pipx reinstall gsoc-tracker")
     return "\n".join(lines)
 
 

@@ -1,0 +1,60 @@
+{% extends "web/base.html" %}
+{% block title %}Hackatime{% endblock %}
+{% block content %}
+<p class="eyebrow">Settings</p>
+<h1>Editor time from Hackatime</h1>
+<p class="lead">Connect Hackatime and we pull your editor activity every hour, for your registered
+project only.</p>
+
+{% if student.hackatime_connected %}
+<section class="panel" aria-labelledby="status-title">
+  <p class="status on" id="status-title">Connected</p>
+  <p class="meta">{% if student.hackatime_last_synced %}Last synced {{ student.hackatime_last_synced|timesince }} ago{% else %}First sync within the hour{% endif %}</p>
+</section>
+{% elif configured %}
+<form method="post" action="{% url 'web:hackatime-connect' %}" class="panel">
+  {% csrf_token %}
+  <p class="status" id="status-title">Not connected</p>
+  <p>You'll sign in on Hackatime and approve read access to your coding activity. Nothing
+  else is shared, and you can disconnect at any time.</p>
+  <button type="submit" class="btn btn-primary">Connect Hackatime</button>
+</form>
+{% else %}
+<section class="panel">
+  <p class="status">Not available yet</p>
+  <p>Hackatime isn't set up on this server yet. Check back soon.</p>
+</section>
+{% endif %}
+
+<h2>Projects we count</h2>
+{% if repos %}
+<table class="rows">
+  <thead><tr><th scope="col">Repository</th><th scope="col">Hackatime project</th></tr></thead>
+  <tbody>
+  {% for repo in repos %}
+    <tr><td class="mono">{{ repo.full_name }}</td><td class="mono">{{ repo.hackatime_project }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="caption">The Hackatime project name has to match (case doesn't matter). It's usually
+the folder you opened in your editor. To change it, remove the repo and register it again.</p>
+{% else %}
+<p>No repo yet. <a href="{% url 'web:repos' %}">Register your GSoC repo</a> so we know which
+project to pull.</p>
+{% endif %}
+
+<h2>What we keep</h2>
+<p>Hackatime sends us your heartbeats for each day. We keep only the <strong>times</strong> of
+the ones in the projects above, turned into start and end intervals. File names, languages,
+branches and every other project are thrown away immediately and never stored.</p>
+
+{% if student.hackatime_connected %}
+<h2>Disconnect</h2>
+<form method="post" action="{% url 'web:hackatime-disconnect' %}">
+  {% csrf_token %}
+  <p>We stop pulling and revoke our access. Time already synced stays until you
+  <a href="{% url 'web:delete' %}">delete your data</a>.</p>
+  <button type="submit" class="btn btn-secondary">Disconnect Hackatime</button>
+</form>
+{% endif %}
+{% endblock %}

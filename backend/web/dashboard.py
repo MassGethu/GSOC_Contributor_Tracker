@@ -51,6 +51,15 @@ class Day:
     def active(self) -> bool:
         return self.total >= ACTIVE_DAY
 
+    @property
+    def stack(self) -> list[tuple[str, float]]:
+        """Each source's share of this day's bar, in %. Sources overlap, so their raw
+        times can sum past the deduplicated total; the bar shows their proportions."""
+        raw = sum(self.by_group.values(), timedelta())
+        if not raw:
+            return []
+        return [(g, round(t / raw * 100, 2)) for g, t in self.by_group.items() if t]
+
 
 @dataclass
 class Row:
@@ -155,3 +164,19 @@ def member(student: Student, now: datetime) -> tuple[Row, list[date]]:
     row.last_active = (ActivityInterval.objects.filter(student=student, kind="human")
                        .aggregate(last=Max("end"))["last"])
     return row, dates
+
+
+def union_total(rows: list[Row]) -> timedelta:
+    """Everyone's effort added up. Each student's total is already deduplicated, and
+    students don't overlap each other, so a plain sum is right."""
+    return sum((row.total for row in rows), timedelta())
+
+
+def chart_scale(peak: timedelta | None) -> tuple[timedelta, list[int]]:
+    """A round top for a 7-day chart, and its gridlines as (hours, % of height)."""
+    peak = max(peak or timedelta(), timedelta(hours=1))
+    for top in (1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24):
+        if peak <= timedelta(hours=top):
+            break
+    step = 1 if top <= 4 else 2 if top <= 8 else 4
+    return timedelta(hours=top), [(h, round(h / top * 100, 2)) for h in range(step, top + 1, step)]

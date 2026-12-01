@@ -115,19 +115,21 @@
   });
   window.addEventListener("scroll", hideTip, { passive: true });
 
-  // --- Linked hover: a day's bar and its strip light up together ----------------------
-  var card = document.querySelector(".card");
-  var linked = document.querySelectorAll("[data-day]");
-  function link(day) {
-    if (!card) return;
-    card.classList.toggle("linking", day !== null);
-    linked.forEach(function (el) { el.classList.toggle("is-linked", el.dataset.day === day); });
-  }
-  linked.forEach(function (el) {
-    el.addEventListener("pointerenter", function () { link(el.dataset.day); });
-    el.addEventListener("pointerleave", function () { link(null); });
-    el.addEventListener("focus", function () { link(el.dataset.day); });
-    el.addEventListener("blur", function () { link(null); });
+  // --- Linked hover: things that show the same day or week light up together ----------
+  // A [data-link-scope] container holds elements tagged data-link="<key>"; hovering or
+  // focusing one marks every element with the same key, and dims the rest of that scope.
+  document.querySelectorAll("[data-link-scope]").forEach(function (scope) {
+    var items = scope.querySelectorAll("[data-link]");
+    function link(key) {
+      scope.classList.toggle("linking", key !== null);
+      items.forEach(function (el) { el.classList.toggle("is-linked", el.dataset.link === key); });
+    }
+    items.forEach(function (el) {
+      el.addEventListener("pointerenter", function () { link(el.dataset.link); });
+      el.addEventListener("pointerleave", function () { link(null); });
+      el.addEventListener("focus", function () { link(el.dataset.link); });
+      el.addEventListener("blur", function () { link(null); });
+    });
   });
 
   // --- Count-up: the one peak moment, the member's weekly total ------------------------

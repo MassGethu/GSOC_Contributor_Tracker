@@ -19,33 +19,18 @@ ACTIVE = timedelta(minutes=30)       # API.md §3: active = >= 30 min deduplicat
 ORG_MIN = 2
 
 
-def _when(value) -> datetime | None:
-    """A GitHub ISO timestamp ("2026-12-01T10:00:00Z"), or None if missing or malformed."""
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo else None
-
-
 def build(now: datetime) -> dict:
     rows, _, _ = dashboard.members(now)
     _, start, end = dashboard.window(now)
 
-    opened, merged = set(), set()
+    opened = merged = 0
     org_members = defaultdict(set)
     for row in rows:
         for repo in row.repos:
             org_members[repo.full_name.split("/")[0].lower()].add(row.student.pk)
-            for pr in repo.recent_prs:
-                url = pr.get("url")
-                created, merged_at = _when(pr.get("created_at")), _when(pr.get("merged_at"))
-                if created and start <= created <= end:
-                    opened.add(url)
-                if merged_at and start <= merged_at <= end:
-                    merged.add(url)
+        for pr in row.prs:
+            opened += start <= pr.created_at <= end
+            merged += bool(pr.merged_at and start <= pr.merged_at <= end)
 
     total = dashboard.union_total(rows)
     return {
@@ -53,8 +38,8 @@ def build(now: datetime) -> dict:
         "members": len(rows),
         "active_members": sum(row.total >= ACTIVE for row in rows),
         "total_effort_hours": round(total / timedelta(hours=1), 1),
-        "prs_opened": len(opened),
-        "prs_merged": len(merged),
+        "prs_opened": opened,
+        "prs_merged": merged,
         "orgs": [{"name": name, "members": len(ids)}
                  for name, ids in sorted(org_members.items()) if len(ids) >= ORG_MIN],
         "updated_at": now.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),

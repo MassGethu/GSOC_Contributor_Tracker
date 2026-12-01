@@ -56,9 +56,7 @@ sites.
 | PRs opened / merged | PRs on registered repos opened, or merged, in the window |
 | Organisations | Orgs with at least 2 members. Smaller ones are hidden so nobody is identifiable |
 
-PR counts come from the hourly GitHub sync, which keeps each member's 5 newest PRs per repo.
-A member who opens more than 5 PRs in one week is under-counted, which is fine for a
-headline number.
+PR counts come from the hourly GitHub sync, which keeps up to 100 PRs per member per repo.
 
 ## Behaviour
 

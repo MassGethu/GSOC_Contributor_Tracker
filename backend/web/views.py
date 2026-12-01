@@ -7,6 +7,7 @@ unreachable until the student has consented, and ingest refuses data from anyone
 who hasn't (api/views.py), so consent can't be skipped by any route.
 """
 import secrets
+from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth import logout
@@ -23,6 +24,7 @@ from tracker.hackatime_sync import sync_student
 from tracker.models import ActivityInterval, Student, TrackedRepo
 
 from . import dashboard
+from . import season as seasons
 from .forms import RepoForm
 
 
@@ -288,13 +290,38 @@ def member(request, username):
     if (denied := _can_view(request)) is not None:
         return denied
     student = (Student.objects.filter(github_username__iexact=username, consented_at__isnull=False)
-               .prefetch_related("repos").first())
+               .prefetch_related("repos__pull_requests").first())
     if student is None:
         raise Http404("No such member")
-    row, dates = dashboard.member(student, timezone.now())
+    now = timezone.now()
+    row, dates = dashboard.member(student, now)
     top, gridlines = dashboard.chart_scale(max((day.total for day in row.days), default=None))
-    return render(request, "web/member.html", {
+    context = {
         "row": row, "dates": dates, "scale": top, "gridlines": gridlines,
         "group_labels": dashboard.GROUP_LABELS,
         "is_me": student.user_id == request.user.id,
+    }
+    if (season := seasons.current(now)) is not None:
+        frame, srow = seasons.member(season, student, now)
+        week_top, week_grid = seasons.week_scale(srow.peak_week)
+        context.update(season=frame, srow=srow, week_scale=week_top, week_grid=week_grid)
+    return render(request, "web/member.html", context)
+
+
+@login_required
+@require_http_methods(["GET"])
+def season(request):
+    """The whole GSoC season: the season track, then every member week by week."""
+    if (denied := _can_view(request)) is not None:
+        return denied
+    now = timezone.now()
+    current = seasons.current(now)
+    if current is None:
+        return render(request, "web/season.html", {"season": None})
+    frame, rows = seasons.members(current, now)
+    return render(request, "web/season.html", {
+        "season": frame, "rows": rows,
+        "total": sum((r.total for r in rows), timedelta()),
+        "merged": sum(r.merged for r in rows),
+        "group_labels": dashboard.GROUP_LABELS,
     })

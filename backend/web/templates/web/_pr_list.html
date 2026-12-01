@@ -1,0 +1,18 @@
+{# A PR list card body. Needs `prs`, `title`, `row`. #}
+{% load tracker_format %}
+  <div class="card-head"><h2 id="prs-title">{{ title }}</h2>
+    {% with checked=row.repos.0.prs_checked_at %}{% if checked %}<span class="meta">Checked {{ checked|since }}</span>{% endif %}{% endwith %}
+  </div>
+  {% if prs %}
+  <ul class="prs">
+    {% for pr in prs %}
+    <li style="--i: {{ forloop.counter0 }}"><a href="{{ pr.url }}" target="_blank" rel="noopener noreferrer">
+      <span class="state {{ pr.state }}">{{ pr.state }}</span>
+      <span class="pr-main"><span class="pr-title">{{ pr.title }}</span><span class="meta mono">{{ pr.repo }}#{{ pr.number }}</span></span>
+      <span class="meta"><time datetime="{{ pr.created_at|date:'c' }}">{{ pr.created_at|date:"j M Y" }}</time></span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty-line">No pull requests{% if season %} this season{% endif %} on {% for repo in row.repos %}<span class="mono">{{ repo.full_name }}</span>{% if not forloop.last %} or {% endif %}{% endfor %} yet. New ones show up here within an hour.</p>
+  {% endif %}

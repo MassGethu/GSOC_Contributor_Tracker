@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import ActivityInterval, Student, TrackedRepo
+from .models import ActivityInterval, Milestone, PullRequest, Season, Student, TrackedRepo
 
 
 class TrackedRepoInline(admin.TabularInline):
@@ -50,3 +50,30 @@ class ActivityIntervalAdmin(admin.ModelAdmin):
     @admin.display(description="Min")
     def minutes(self, obj):
         return round((obj.end - obj.start).total_seconds() / 60, 1)
+
+
+class MilestoneInline(admin.TabularInline):
+    model = Milestone
+    extra = 3
+
+
+@admin.register(Season)
+class SeasonAdmin(admin.ModelAdmin):
+    """Staff set the season up here: its dates, then milestones (bonding, midterm, final)."""
+    list_display = ["name", "starts_on", "ends_on"]
+    inlines = [MilestoneInline]
+
+
+@admin.register(PullRequest)
+class PullRequestAdmin(admin.ModelAdmin):
+    """Read-only: PRs come from GitHub via the hourly sync, never by hand."""
+    list_display = ["repo", "number", "title", "state", "created_at", "merged_at"]
+    list_filter = ["state"]
+    search_fields = ["title", "repo__full_name", "repo__student__github_username"]
+    list_select_related = ["repo"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

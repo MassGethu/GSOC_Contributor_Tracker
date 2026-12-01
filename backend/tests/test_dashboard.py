@@ -6,7 +6,7 @@ import pytest
 from django.contrib.auth import get_user_model
 
 from core.intervals import IST
-from tracker.models import ActivityInterval, Student, TrackedRepo
+from tracker.models import ActivityInterval, PullRequest, Student, TrackedRepo
 from web import dashboard
 
 pytestmark = pytest.mark.django_db
@@ -113,18 +113,18 @@ def test_shared_bar_scale_has_a_floor():
     assert scale == timedelta(hours=5)
 
 
-def test_latest_pr_is_the_newest_across_repos():
+def test_latest_pr_is_the_newest_across_repos(django_assert_max_num_queries):
     asha = make_student("asha")
-    TrackedRepo.objects.create(student=asha, full_name="org/two", hackatime_project="t",
-                               recent_prs=[{"number": 9, "title": "b", "url": "https://github.com/org/two/pull/9",
-                                            "state": "open", "created_at": "2026-12-02T08:00:00Z"}])
-    first = asha.repos.get(full_name="org/asha-repo")
-    first.recent_prs = [{"number": 3, "title": "a", "url": "https://github.com/org/asha-repo/pull/3",
-                         "state": "merged", "created_at": "2026-11-30T08:00:00Z"}]
-    first.save()
-    [row], _, _ = dashboard.members(NOW)
-    assert row.latest_pr["number"] == 9
-    assert [pr["number"] for pr in row.prs] == [9, 3]
+    two = TrackedRepo.objects.create(student=asha, full_name="org/two", hackatime_project="t")
+    PullRequest.objects.create(repo=two, number=9, title="b", state="open",
+                               url="https://github.com/org/two/pull/9", created_at=ist(0, 8))
+    PullRequest.objects.create(repo=asha.repos.get(full_name="org/asha-repo"), number=3, title="a",
+                               state="merged", url="https://github.com/org/asha-repo/pull/3",
+                               created_at=ist(-2, 8), merged_at=ist(-1, 8))
+    with django_assert_max_num_queries(5):            # PRs are prefetched, not one query per row
+        [row], _, _ = dashboard.members(NOW)
+        assert row.latest_pr.number == 9
+        assert [pr.number for pr in row.prs] == [9, 3]
 
 
 # --- Pages ----------------------------------------------------------------------------------
@@ -181,3 +181,13 @@ def test_pages_never_show_refs_or_tokens(viewer):
 
 def test_settings_root_redirects_to_first_settings_page(viewer):
     assert viewer.get("/dashboard/settings/").url == "/dashboard/settings/repos/"
+
+
+@pytest.mark.parametrize("now, before, expected", [
+    (90 * M, 30 * M, "+1 h 00 m"), (30 * M, 90 * M, "−1 h 00 m"), (30 * M, 30 * M, "same"),
+    (20 * M, timedelta(), "new"), (timedelta(), timedelta(), "same"),
+    (timedelta(seconds=20), timedelta(), "same"),
+])
+def test_change_filter(now, before, expected):
+    from web.templatetags.tracker_format import change
+    assert change(now, before) == expected

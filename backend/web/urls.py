@@ -3,6 +3,7 @@ the privacy page, which anyone can read before signing up.
 
     ""                   named table, alphabetical        B5
     students/<name>/     7-day chart by source            B5
+    season/              the whole season, week by week   Season view
     sign-in/             sign in with GitHub              B3
     start/               next onboarding step             B3
     privacy/             what we collect + consent        M2
@@ -22,6 +23,7 @@ app_name = "web"
 urlpatterns = [
     path("", views.members, name="members"),
     path("students/<str:username>/", views.member, name="member"),
+    path("season/", views.season, name="season"),
     path("sign-in/", views.sign_in, name="sign-in"),
     path("start/", views.start, name="start"),
     path("privacy/", views.privacy, name="privacy"),

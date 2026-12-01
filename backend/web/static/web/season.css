@@ -1,0 +1,149 @@
+/* Season view. Builds on app.css + dashboard.css. Shading is neutral slate on purpose:
+   colour only ever means a source, so "how much" is told by lightness, not hue. */
+
+:root {
+  --heat-0: rgb(148 163 184 / 0.07);
+  --heat-1: rgb(148 163 184 / 0.24);
+  --heat-2: rgb(148 163 184 / 0.42);
+  --heat-3: rgb(203 213 225 / 0.66);
+  --heat-4: #e2e8f0;
+  --pr-dot: var(--good);
+}
+
+.l0 { background: var(--heat-0); } .l1 { background: var(--heat-1); } .l2 { background: var(--heat-2); }
+.l3 { background: var(--heat-3); } .l4 { background: var(--heat-4); }
+
+/* ---------- Season track: the season's progress, its milestones, today ---------------- */
+.track { margin: var(--s2) 0 var(--s7); }
+.track-marks { position: relative; height: 44px; }
+.mark { position: absolute; bottom: 6px; transform: translateX(-50%); display: grid; justify-items: center;
+        white-space: nowrap; line-height: 1.25; animation: row-in 360ms var(--ease-out) both;
+        animation-delay: 700ms; }
+.mark.alt { bottom: 6px; }
+.mark b { font-size: 12.5px; font-weight: 500; color: var(--ink-3); }
+.mark small { font: 11px var(--mono); color: var(--ink-4); }
+.mark.passed b { color: var(--ink-2); }
+.track-bar { position: relative; height: 10px; border-radius: var(--r-pill); background: var(--night-inset);
+             box-shadow: inset 0 0 0 1px var(--rule); }
+.track-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; transform-origin: left;
+              background: linear-gradient(90deg, rgb(148 163 184 / 0.22), rgb(203 213 225 / 0.55));
+              animation: fill 900ms var(--ease-out) both 120ms; }
+.tick { position: absolute; top: -6px; bottom: -2px; width: 2px; margin-left: -1px; border-radius: 1px;
+        background: var(--rule-strong); }
+.tick.passed { background: var(--ink-3); }
+.today { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+         background: var(--ink); box-shadow: 0 0 0 3px var(--night), 0 0 0 4px var(--rule-strong);
+         animation: pop 360ms var(--ease-out) both 900ms; }
+.today::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--ink-3);
+                animation: ring 2.6s var(--ease-out) infinite 1.4s; opacity: 0; }
+.track-weeks { display: flex; margin-top: var(--s2); font: 10.5px var(--mono); color: var(--ink-4); }
+.track-weeks span { min-width: 0; text-align: center; }
+.track-weeks .now { color: var(--ink); font-weight: 600; }
+.track.ghost { max-width: 18rem; margin: 0 auto; opacity: 0.6; }
+
+/* ---------- Season table: one row per member, one cell per week ------------------------ */
+.season-head .summary { max-width: none; }
+.season-table .weeks-head, .season-table .weeks-cell { width: 42%; min-width: 16rem; }
+.weeks-axis { display: flex; font: 10.5px var(--mono); letter-spacing: 0; text-transform: none; color: var(--ink-4); }
+.weeks-axis span { min-width: 0; padding-left: 1px; }
+.weeks { display: flex; gap: 3px; height: 24px; }
+.wk { position: relative; min-width: 0; border-radius: 3px; animation: cell-in 420ms var(--ease-out) both;
+      animation-delay: calc(min(var(--i, 0), 12) * 24ms + min(var(--d), 26) * 12ms + 100ms); }
+.wk.future { background: transparent; box-shadow: inset 0 0 0 1px var(--rule); }
+.wk[data-tip]:hover { outline: 1px solid var(--ink-3); outline-offset: 1px; }
+.pr-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--pr-dot);
+          box-shadow: 0 0 0 2px var(--night); }
+.wk .pr-dot { position: absolute; left: 50%; bottom: -3px; margin-left: -3px; }
+.merged-count { color: var(--good); font-weight: 600; }
+.season-key { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin-top: var(--s4);
+              font-size: 12.5px; color: var(--ink-4); }
+.season-key .caption { margin: 0; }
+.heat-key { display: inline-flex; align-items: center; gap: 3px; }
+.heat-key::before { content: none; }
+.hk { width: 11px; height: 11px; border-radius: 2px; }
+.hk:first-of-type { margin-left: 5px; } .hk:last-of-type { margin-right: 5px; }
+.key-pr { display: inline-flex; align-items: center; gap: 6px; margin-left: var(--s2); }
+
+/* ---------- Member page: Season so far -------------------------------------------------- */
+.season-card { scroll-margin-top: var(--s5); }
+.season-card .meta { margin: 2px 0 0; }
+.more { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; text-decoration: none; color: var(--ink-3); }
+.more:hover { color: var(--ink); }
+.more svg { transition: transform 150ms var(--ease-out); }
+.more:hover svg { transform: translateX(2px); }
+.season-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s5); margin: 0 0 var(--s6); }
+.season-stats div { display: grid; gap: var(--s1); align-content: start; }
+.season-stats dt { font-size: 12px; color: var(--ink-4); }
+.season-stats dd { margin: 0; font-size: 20px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em;
+                   font-variant-numeric: tabular-nums; }
+.change { display: block; font-size: 12.5px; font-weight: 500; color: var(--ink-3); letter-spacing: 0; margin-top: 2px; }
+
+/* Calendar: columns are season weeks, rows the 7 days in each */
+.cal-wrap { overflow-x: auto; padding-bottom: var(--s1); }
+.cal { --cols: repeat(var(--weeks), minmax(10px, 22px)); display: grid; grid-template-columns: 2.4rem auto;
+       gap: var(--s2); width: max-content; }
+.cal-days { display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; margin-top: 18px; margin-bottom: 20px;
+            font-size: 10.5px; color: var(--ink-4); align-items: center; }
+.cal-body { display: grid; gap: 6px; }
+.cal-marks, .cal-grid, .cal-weeks { display: grid; grid-template-columns: var(--cols); gap: 3px; }
+.cal-marks { height: 12px; }
+.cal-marks span { grid-row: 1; display: flex; justify-content: center; color: var(--ink-4); }
+.cal-marks span.passed { color: var(--ink-3); }
+.cal-marks i, .cal-legend i { width: 2px; height: 10px; border-radius: 1px; background: currentColor; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); margin: var(--s3) 0 0; font-size: 12.5px;
+              color: var(--ink-4); max-width: none; }
+.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-legend span.passed { color: var(--ink-3); }
+.cal-legend small { font: 11px var(--mono); color: var(--ink-4); }
+.cal-grid { grid-auto-flow: column; grid-template-rows: repeat(7, auto); }
+.cd { aspect-ratio: 1; border-radius: 3px; animation: cell-in 380ms var(--ease-out) both;
+      animation-delay: calc(min(var(--w), 30) * 16ms + 80ms); }
+.cd.future { background: transparent; box-shadow: inset 0 0 0 1px var(--rule); }
+.cd[data-tip]:hover { outline: 1px solid var(--ink-3); outline-offset: 1px; }
+.cal-weeks { font: 10.5px var(--mono); color: var(--ink-4); }
+.cal-weeks span { white-space: nowrap; overflow: visible; width: 0; }
+.cd, .wk, .week-chart .bar { transition: opacity 160ms var(--ease-out); }
+.linking .cd:not(.is-linked) { opacity: 0.28; }
+.cd.is-linked { outline: 1px solid rgb(203 213 225 / 0.35); outline-offset: 0; }
+
+/* Calendar and weekly bars side by side on wide screens */
+.season-viz { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s7); align-items: start; }
+.season-viz .sub { margin-top: 0; }
+
+/* Weekly bars */
+.sub { font-size: 14px; color: var(--ink-2); font-weight: 600; margin: var(--s6) 0 var(--s4); }
+.week-chart { height: 190px; }
+.week-chart .bars { gap: 4px; }
+.week-chart .bar-track { max-width: 28px; }
+.week-chart .bar-col.future .bar-track { border-bottom: 1px dashed var(--rule-strong); }
+.week-chart .bar-label { font: 10.5px var(--mono); color: var(--ink-4); display: grid; justify-items: center; gap: 3px; }
+.pr-dots { height: 6px; display: flex; }
+.week-chart .caption .key-pr { margin-left: var(--s3); }
+
+/* Long PR lists: cap the entrance stagger */
+.prs li { animation-delay: calc(min(var(--i), 10) * 30ms); }
+
+/* ---------- Motion ------------------------------------------------------------------------ */
+@keyframes fill { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes pop { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ring { 0% { transform: scale(0.8); opacity: 0.6; } 70%, 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes cell-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .track-fill, .today, .mark, .wk, .cd { animation: none; }
+  .today::after { display: none; }
+}
+
+/* ---------- Small screens -------------------------------------------------------------------- */
+@media (max-width: 860px) {
+  .season-table td.weeks-cell { grid-column: 1 / -1; grid-row: 2; width: auto; min-width: 0; }
+  .season-table td.total { grid-row: 3; grid-column: 2; }
+  .season-table td.last { grid-row: 3; grid-column: 1; align-self: end; }
+  .season-table td.num:not(.total) { display: none; }
+  .season-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .season-viz { grid-template-columns: minmax(0, 1fr); gap: var(--s6); }
+  .mark small { display: none; }
+  .mark b { font-size: 11px; }
+  .week-chart { height: 160px; }
+  .week-chart .bars { gap: 2px; }
+}

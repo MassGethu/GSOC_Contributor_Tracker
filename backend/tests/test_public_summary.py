@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 
 from core.intervals import IST
-from tracker.models import ActivityInterval, Student, TrackedRepo
+from tracker.models import ActivityInterval, PullRequest, Student, TrackedRepo
 
 pytestmark = pytest.mark.django_db
 URL = "/api/v1/public/summary/"
@@ -28,8 +28,11 @@ def make_student(name, repo, consented=True, prs=()):
     user = get_user_model().objects.create_user(username=name)
     student = Student.objects.create(user=user, github_username=name,
                                      consented_at=NOW if consented else None)
-    TrackedRepo.objects.create(student=student, full_name=repo, hackatime_project="p",
-                               recent_prs=list(prs))
+    tracked = TrackedRepo.objects.create(student=student, full_name=repo, hackatime_project="p")
+    for number, created, state, merged in prs:
+        PullRequest.objects.create(repo=tracked, number=number, title="t", state=state,
+                                   url=f"https://github.com/{repo}/pull/{number}",
+                                   created_at=created, merged_at=merged)
     return student
 
 
@@ -40,9 +43,7 @@ def add(student, source, start, minutes, kind="human", ref="r"):
 
 
 def pr(number, created, state="open", merged=None):
-    return {"number": number, "title": "t", "url": f"https://github.com/o/r/pull/{number}",
-            "state": state, "created_at": created.isoformat(),
-            "merged_at": merged.isoformat() if merged else None}
+    return number, created, state, merged
 
 
 def test_no_login_needed_and_shape_is_exact(client):

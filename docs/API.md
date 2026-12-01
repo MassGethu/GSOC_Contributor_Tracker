@@ -129,7 +129,7 @@ website's origin (set in `.env` as `CLUB_SITE_ORIGIN`).
 `active_members` = students with ≥ 30 min de-duplicated effort in the window.
 Hide any org with fewer than 2 members from `orgs` so nobody is identifiable.
 `prs_opened` / `prs_merged` = PRs on registered repos created / merged inside the window
-(from each repo's stored `recent_prs`, so at most 5 per member per repo). `orgs` is the
+(from the `PullRequest` table, filled hourly by `sync_github_prs`). `orgs` is the
 owner part of registered repo names, alphabetical. Response carries
 `Cache-Control: public, max-age=600`. The embeddable widget is documented in
 `docs/widget.md`.
@@ -198,12 +198,22 @@ class TrackedRepo(models.Model):
     student = models.ForeignKey(Student, related_name="repos", on_delete=models.CASCADE)
     full_name = models.CharField(max_length=140)              # "learningequality/kolibri"
     hackatime_project = models.CharField(max_length=140)      # usually the folder name
-    # B5: the student's latest PRs on this repo, from GitHub's public search API.
-    # Refreshed hourly by `sync_github_prs` (never fetched while a page loads).
-    recent_prs = models.JSONField(default=list, blank=True)  # [{number, title, url, state, created_at, merged_at}]
-    prs_checked_at = models.DateTimeField(null=True, blank=True)
+    prs_checked_at = models.DateTimeField(null=True, blank=True)   # last successful PR sync
     class Meta:
         unique_together = [("student", "full_name")]
+
+class PullRequest(models.Model):        # Season view: replaces B5's recent_prs JSON
+    # The student's PRs on this repo, from GitHub's public search API. Upserted hourly by
+    # `sync_github_prs` (up to 100 newest per repo); pages never call GitHub.
+    repo = models.ForeignKey(TrackedRepo, related_name="pull_requests", on_delete=models.CASCADE)
+    number = models.PositiveIntegerField()
+    title = models.CharField(max_length=200)
+    url = models.URLField()                                   # always https://github.com/...
+    state = models.CharField(max_length=6)                    # open | merged | closed
+    created_at = models.DateTimeField()
+    merged_at = models.DateTimeField(null=True, blank=True)
+    class Meta:
+        unique_together = [("repo", "number")]
 
 class ActivityInterval(models.Model):
     SOURCES = [(s, s) for s in ("hackatime", "chatgpt", "claude_web", "gemini",
@@ -219,7 +229,20 @@ class ActivityInterval(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(
             fields=["student", "source", "ref", "start"], name="uniq_interval")]
+
+class Season(models.Model):             # Season view: one GSoC season, set up by staff in admin
+    name = models.CharField(max_length=60)                    # "GSoC 2026"
+    starts_on = models.DateField()                            # IST dates, inclusive
+    ends_on = models.DateField()
+
+class Milestone(models.Model):          # marks on the season track: bonding, midterm, final…
+    season = models.ForeignKey(Season, related_name="milestones", on_delete=models.CASCADE)
+    name = models.CharField(max_length=60)
+    on = models.DateField()
 ```
+
+**Current season** = the season whose dates contain today (IST); if none does, the one that
+started most recently. No season set up → the season page says so and nothing else changes.
 
 ---
 
@@ -244,3 +267,19 @@ One table, last 7 days, **sorted alphabetically — never by hours.**
   page loads never call GitHub.
 - Footer note on the page: *"Self-reported engagement signals, not verified
   productive hours."*
+
+### Season view
+
+`/dashboard/season/` shows the current season (see §6 for how it's chosen):
+- the **season track**: progress, milestones and today
+- one row per member, alphabetical, with one cell per season week shaded by deduplicated
+  effort on a fixed scale (under 3 h, 3–8 h, 8–15 h, 15 h+), a dot on weeks with a merged
+  PR, season total, active weeks (≥ 30 min) and PRs merged
+
+Each member page gains a **Season so far** section:
+- a day-by-day calendar (fixed scale: under 30 min, 30–90 min, 1.5–3 h, 3 h+)
+- stacked weekly bars by source
+- the last 7 days compared with the 7 before
+- the season's PRs
+
+Same rules as everywhere: human intervals only, deduplicated, IST, never ranked.

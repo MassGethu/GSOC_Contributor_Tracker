@@ -11,6 +11,7 @@ import secrets
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -21,6 +22,7 @@ from tracker import hackatime
 from tracker.hackatime_sync import sync_student
 from tracker.models import Student, TrackedRepo
 
+from . import dashboard
 from .forms import RepoForm
 
 
@@ -242,3 +244,52 @@ def hackatime_disconnect(request):
         messages.success(request, "Hackatime disconnected. Time already synced stays; "
                                   "nothing new will be pulled.")
     return redirect("web:hackatime")
+
+
+# --- Members dashboard (B5) -------------------------------------------------------------------
+# Who may look (master context §12, Q2 is still open): any signed-in member who accepted
+# the privacy page, plus staff (mentors, faculty). Change `_can_view` to narrow it.
+
+def _can_view(request):
+    """None if the viewer may see the dashboard, else the response to send instead."""
+    if request.user.is_staff:
+        return None
+    student = _student(request)
+    if student is None:
+        return render(request, "web/no_profile.html", status=403)
+    if student.consented_at is None:
+        return redirect("web:privacy")
+    return None
+
+
+@login_required
+@require_http_methods(["GET"])
+def members(request):
+    if (denied := _can_view(request)) is not None:
+        return denied
+    rows, dates, scale = dashboard.members(timezone.now())
+    active = [row for row in rows if row.active_days]
+    return render(request, "web/members.html", {
+        "rows": rows, "dates": dates, "scale": scale,
+        "active_count": len(active),
+        "community_total": dashboard.union_total(rows),
+        "group_labels": dashboard.GROUP_LABELS,
+    })
+
+
+@login_required
+@require_http_methods(["GET"])
+def member(request, username):
+    if (denied := _can_view(request)) is not None:
+        return denied
+    student = (Student.objects.filter(github_username__iexact=username, consented_at__isnull=False)
+               .prefetch_related("repos").first())
+    if student is None:
+        raise Http404("No such member")
+    row, dates = dashboard.member(student, timezone.now())
+    top, gridlines = dashboard.chart_scale(max((day.total for day in row.days), default=None))
+    return render(request, "web/member.html", {
+        "row": row, "dates": dates, "scale": top, "gridlines": gridlines,
+        "group_labels": dashboard.GROUP_LABELS,
+        "is_me": student.user_id == request.user.id,
+    })

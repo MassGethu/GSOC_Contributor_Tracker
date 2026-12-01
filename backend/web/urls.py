@@ -18,6 +18,8 @@ from . import views
 app_name = "web"
 
 urlpatterns = [
+    path("", views.members, name="members"),
+    path("students/<str:username>/", views.member, name="member"),
     path("sign-in/", views.sign_in, name="sign-in"),
     path("start/", views.start, name="start"),
     path("privacy/", views.privacy, name="privacy"),

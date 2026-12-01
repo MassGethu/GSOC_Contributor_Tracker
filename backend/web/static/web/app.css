@@ -162,3 +162,53 @@ input[type=text]:focus, input[type=url]:focus { border-color: var(--forge); outl
             transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out); }
 .subnav a:hover { color: var(--ink); background: rgb(148 163 184 / 0.08); }
 .subnav a[aria-current="page"] { color: var(--ink); background: rgb(148 163 184 / 0.12); }
+
+/* Onboarding stepper: Sign in → Privacy → Your repo → Connect. Gone once set up. */
+.steps { margin: 0 0 var(--s6); }
+.steps ol { display: flex; gap: var(--s2); list-style: none; margin: 0; padding: 0; counter-reset: none; }
+.steps li { flex: 1; margin: 0; max-width: none; position: relative; padding-top: var(--s3);
+            border-top: 2px solid var(--rule-strong); transition: border-color 200ms var(--ease-out); }
+.steps li.done { border-top-color: var(--ink-3); }
+.steps li.current { border-top-color: var(--ink); }
+.steps a, .steps li > .dot { text-decoration: none; }
+.steps a, .steps li { display: flex; align-items: center; gap: var(--s2); color: var(--ink-4); font-size: 13px; }
+.steps li.done, .steps li.done a { color: var(--ink-3); }
+.steps li.current { color: var(--ink); font-weight: 500; }
+.steps a:hover { color: var(--ink); }
+.steps .dot { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+              font: 600 11px/1 var(--sans); border: 1px solid var(--rule-strong); color: var(--ink-4); }
+.steps li.done .dot { background: var(--ink-3); border-color: var(--ink-3); color: var(--night); }
+.steps li.current .dot { background: var(--ink); border-color: var(--ink); color: var(--night);
+                         box-shadow: 0 0 0 4px rgb(248 250 252 / 0.08); }
+@media (max-width: 560px) { .steps li:not(.current) .label { display: none; } }
+
+/* Token page: connect your tools, with what the server has really received */
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); margin-top: var(--s7); }
+.section-head h2 { margin: 0; }
+.refresh { font-size: 13px; color: var(--ink-3); text-decoration: none; }
+.refresh:hover { color: var(--ink); }
+.tools-list { list-style: none; padding: 0; margin: var(--s4) 0 0; display: grid; gap: var(--s2); }
+.tool { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s3) var(--s4); align-items: start;
+        max-width: none; margin: 0; padding: var(--s4); border-radius: var(--r-md); background: var(--night-raised);
+        box-shadow: 0 0 0 1px var(--rule); }
+.tool-main p { margin: 0; }
+.tool-name { color: var(--ink); font-weight: 600; }
+.tool-name .meta { font-weight: 400; margin-left: var(--s2); }
+.how { margin-top: var(--s1) !important; color: var(--ink-3); font-size: 13.5px; }
+.how a { margin-left: var(--s1); white-space: nowrap; }
+.tool-state { margin: 0; text-align: right; display: grid; gap: 2px; font-size: 13px; white-space: nowrap; }
+.tool-state b { color: var(--ink); font-weight: 600; }
+.tool-state span { color: var(--ink-4); }
+.state-dot { width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; border: 1px solid var(--ink-4); }
+.tool.working .state-dot { background: var(--good); border-color: var(--good); box-shadow: 0 0 0 4px rgb(74 222 128 / 0.14); }
+.tool.working .tool-state b { color: var(--good); }
+.tool.quiet .state-dot { background: var(--ink-4); }
+.tool.waiting .state-dot { border-color: var(--ink-3); animation: waiting 1.8s ease-in-out infinite; }
+.tool.off .state-dot { border-style: dashed; }
+.tool.off .tool-state b { color: var(--ink-3); font-weight: 500; }
+@keyframes waiting { 50% { box-shadow: 0 0 0 4px rgb(148 163 184 / 0.18); } }
+@media (prefers-reduced-motion: reduce) { .tool.waiting .state-dot { animation: none; } }
+@media (max-width: 560px) {
+  .tool { grid-template-columns: auto minmax(0, 1fr); }
+  .tool-state { grid-column: 2; text-align: left; display: flex; gap: var(--s2); }
+}

@@ -264,3 +264,53 @@ def test_students_without_token_or_repo_are_skipped(student, fake):
     student.repos.all().delete()
     assert sync_student(student, now=NOW).days == 0
     assert fake.calls == []
+
+
+# --- Management command -------------------------------------------------------------------
+
+def run_command(*args):
+    from io import StringIO
+
+    from django.core.management import call_command
+    out, err = StringIO(), StringIO()
+    call_command("sync_hackatime", *args, stdout=out, stderr=err)
+    return out.getvalue(), err.getvalue()
+
+
+def test_command_syncs_connected_students(student, fake):
+    fake.beats = [beat(datetime.now(IST).replace(microsecond=0) - timedelta(minutes=30))]
+    out, _ = run_command()
+    assert "asha: 7 days, 1 intervals" in out
+    assert "tok-123" not in out
+
+
+def test_command_skips_unconnected_and_unconsented(student, fake):
+    student.consented_at = None
+    student.save()
+    out, _ = run_command()
+    assert fake.calls == [] and "0 synced" in out
+
+
+def test_command_keeps_going_and_fails_loudly(student, fake, monkeypatch):
+    from django.core.management.base import CommandError
+    user = get_user_model().objects.create_user(username="bilal")
+    other = Student.objects.create(user=user, github_username="bilal", consented_at=NOW,
+                                   hackatime_access_token="tok-b")
+    TrackedRepo.objects.create(student=other, full_name="b/thing", hackatime_project="thing")
+
+    real_get = fake.get
+
+    def flaky(url, params=None, headers=None, timeout=None):
+        if headers["Authorization"] == "Bearer tok-123":
+            return FakeResponse(503, {})
+        return real_get(url, params, headers, timeout)
+    monkeypatch.setattr(hackatime.requests, "get", flaky)
+    with pytest.raises(CommandError):
+        run_command()
+    other.refresh_from_db()
+    assert other.hackatime_last_synced is not None      # bilal still synced
+
+
+def test_command_can_target_one_student(student, fake):
+    out, _ = run_command("nobody")
+    assert fake.calls == [] and "0 synced" in out

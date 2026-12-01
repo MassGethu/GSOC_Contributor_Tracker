@@ -46,6 +46,11 @@ and choose **Options**.
 
 The dot turns violet and the popup shows the time tracked today. Untagged chats are
 never timed. To stop, open the popup on that chat and click **Stop tracking this chat**.
+
+The **Today** line at the top of the popup adds up every tagged chat since midnight IST.
+**Dashboard** opens the tracker. To check that uploads really arrive, open
+**Settings → Token** on the website: each tool shows *Working* once the server has received
+data from it.
 Time already recorded is kept.
 
 ## Check it's working

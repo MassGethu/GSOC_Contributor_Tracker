@@ -69,12 +69,19 @@ def is_human(record: dict) -> bool:
 
 
 def parse(path: Path) -> Session | None:
-    """One session file -> Session, or None if it has no cwd (very old logs)."""
+    """One session file -> Session, or None if it has no cwd (very old logs).
+
+    A forked session's file starts with copies of its parent's history, and the copies
+    keep the parent's `sessionId`. The parent's own file holds them too, so only records
+    with this file's session ID count here; otherwise every fork re-uploads the parent.
+    """
     cwd = None
     human = []
     for record in read_records(path):
         if cwd is None and isinstance(record.get("cwd"), str) and record["cwd"]:
             cwd = record["cwd"]
+        if record.get("sessionId", path.stem) != path.stem:
+            continue
         if is_human(record):
             ts = parse_ts(record.get("timestamp"))
             if ts is not None:

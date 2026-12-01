@@ -39,7 +39,7 @@ def test_claude_code_skips_subagent_files():
     assert "cc-main.jsonl" in names
 
 
-@pytest.mark.parametrize("session_id", ["cc-main", "cc-legacy"])
+@pytest.mark.parametrize("session_id", ["cc-main", "cc-legacy", "cc-fork"])
 def test_claude_code_finds_only_typed_messages(session_id):
     session = parse_all(claude_code, CC_ROOT)[session_id]
     want = EXPECTED["claude_code"][session_id]

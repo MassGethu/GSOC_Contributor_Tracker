@@ -91,12 +91,25 @@ claude_legacy = [
      "sessionId": "cc-legacy"},
 ]
 claude_nocwd = [{k: v for k, v in cc_user("12:00:00", "hello", **HUMAN).items() if k != "cwd"}]
+# A forked (or branched) session: Claude Code copies the parent's history into the new
+# file, and the copies keep the parent's sessionId. The parent's own file still holds
+# them, so only records with this file's sessionId are this session's typing.
+claude_fork = [
+    {"type": "derived-from", "v": 1, "sessionId": "cc-fork", "sessions": ["cc-main"]},
+    cc_user("10:00:00", "Fix the failing login test", **HUMAN),         # copied from cc-main
+    cc_assistant("10:00:20"),
+    cc_user("10:03:00", "Also run the linter", **HUMAN),                # copied from cc-main
+    {**cc_user("13:00:00", "Try a different approach", **HUMAN), "sessionId": "cc-fork"},
+    {**cc_assistant("13:00:30"), "sessionId": "cc-fork"},
+    {**cc_user("13:04:00", "Looks good", **HUMAN), "sessionId": "cc-fork"},
+]
 
 PROJECT = ROOT / "claude_code" / "projects" / "-home-asha-code-kolibri"
 write_jsonl(PROJECT / "cc-main.jsonl", claude_main,
             bad_lines=('{"type": "user", "timestamp": "2026-12-02T10:', "not json at all"))
 write_jsonl(PROJECT / "cc-main" / "subagents" / "agent-a1.jsonl", claude_subagent)
 write_jsonl(PROJECT / "cc-legacy.jsonl", claude_legacy)
+write_jsonl(PROJECT / "cc-fork.jsonl", claude_fork)
 write_jsonl(ROOT / "claude_code" / "projects" / "-home-asha-old" / "cc-nocwd.jsonl", claude_nocwd)
 
 
@@ -207,6 +220,7 @@ expected = {
         "cc-main": {"cwd": REPO_CWD, "human": [ts("10:00:00"), ts("10:03:00"), ts("10:20:00"),
                                                ts("10:21:00")]},
         "cc-legacy": {"cwd": REPO_CWD, "human": [ts("11:00:00"), ts("11:02:00")]},
+        "cc-fork": {"cwd": REPO_CWD, "human": [ts("13:00:00"), ts("13:04:00")]},
         "skipped": ["subagents/agent-a1.jsonl (subagent)", "cc-nocwd (no cwd)"],
     },
     "codex": {

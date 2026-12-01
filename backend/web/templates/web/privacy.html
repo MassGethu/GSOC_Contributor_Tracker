@@ -1,0 +1,56 @@
+{% extends "web/base.html" %}
+{% block title %}Privacy — GSoC Tracker{% endblock %}
+{% block content %}
+<h1>What the GSoC Tracker collects, and what it never does</h1>
+<p>The tracker answers one question: <em>is each of us putting time into our GSoC repo, and how?</em>
+It does that with <strong>time intervals only</strong> — when you were active, never what you did.</p>
+
+<h2>What is sent</h2>
+<table>
+  <thead><tr><th scope="col">From</th><th scope="col">What</th><th scope="col">Only when</th></tr></thead>
+  <tbody>
+    <tr><td>Hackatime</td><td>Start and end times of editor activity</td><td>In the repo you registered</td></tr>
+    <tr><td>Browser extension</td><td>Start and end times on ChatGPT, Claude or Gemini</td><td>The chat is one <em>you tagged</em> as GSoC, the tab is active and you're not idle</td></tr>
+    <tr><td>Companion (CLI)</td><td>Start and end times of <em>your</em> messages in Codex / Claude Code</td><td>The session ran inside your registered repo (or your fork of it)</td></tr>
+  </tbody>
+</table>
+<p>Each interval carries a source name, a repo name, and a <strong>one-way hash</strong> of the
+chat or session ID — enough to group intervals by session, never enough to find the chat itself.</p>
+
+<h2>What is never sent, by anything, ever</h2>
+<p class="never">Message text, prompts, AI responses, file contents, file paths, chat titles, or real chat/session IDs.</p>
+<p>This isn't just a promise: the server <strong>rejects</strong> any upload containing a field it doesn't
+expect, so a client that tried to send more would fail instead of leaking. The companion's
+<code>gsoc-tracker sync --dry-run</code> prints exactly what it would send, so you can check.</p>
+
+<h2>Who sees it</h2>
+<ul>
+  <li>The <strong>public club website</strong> shows community totals only — no names.</li>
+  <li>The <strong>named table</strong> is behind login, sorted alphabetically, never ranked by hours.</li>
+  <li>Every number is a self-reported engagement signal, not proof of productive work.</li>
+</ul>
+
+<h2>Stopping and deleting</h2>
+<ul>
+  <li><strong>Pause:</strong> untag your chats, stop the companion, or disconnect Hackatime.</li>
+  <li><strong>Disconnect clients:</strong> regenerate your ingest token — the old one stops working immediately.</li>
+  <li><strong>Delete everything:</strong> “Delete my data” removes your account, repos, every interval and
+      your stored Hackatime token. It can't be undone.</li>
+</ul>
+
+{% if student %}
+  {% if student.consented_at %}
+  <div class="box">
+    <p>You accepted this on {{ student.consented_at|date:"j M Y" }}.</p>
+    <a class="button" href="{% url 'web:token' %}">Go to your ingest token</a>
+  </div>
+  {% else %}
+  <form method="post" class="box">
+    {% csrf_token %}
+    <label><input type="checkbox" name="understand" value="yes" required>
+      <span>I understand what the tracker collects and what it never collects.</span></label>
+    <button type="submit">Accept and get my ingest token</button>
+  </form>
+  {% endif %}
+{% endif %}
+{% endblock %}

@@ -18,7 +18,7 @@ ISSUES.md            v1 work plan; `scripts/create_issues.py` files it on GitHub
 CONTRIBUTING.md      How we work (PRs, review, privacy rule)
 backend/             Django app            (skeleton ready — B1–B6; see backend/README.md)
 extension/           Chrome MV3 extension  install: docs/extension.md
-companion/           Python CLI            (to be built — C1–C4)
+companion/           Python CLI            install: docs/companion.md · formats: docs/formats.md
 ```
 
 ## Quick start

@@ -17,7 +17,7 @@
         <a href="{{ repos_url }}"{% if request.path == repos_url %} aria-current="page"{% endif %}>Repo</a>
         <a href="{{ hackatime_url }}"{% if request.path == hackatime_url %} aria-current="page"{% endif %}>Hackatime</a>
         <a href="{{ token_url }}"{% if request.path == token_url %} aria-current="page"{% endif %}>Token</a>
-        <a href="{{ delete_url }}"{% if request.path == delete_url %} aria-current="page"{% endif %}>Delete my data</a>
+        <a href="{{ delete_url }}" aria-label="Delete my data"{% if request.path == delete_url %} aria-current="page"{% endif %}>Delete<span class="long"> my data</span></a>
       </nav>
       {% endif %}
     </div>

@@ -1,16 +1,42 @@
 {% extends "web/base.html" %}
-{% block title %}Ingest token — GSoC Tracker{% endblock %}
+{% block title %}Ingest token{% endblock %}
 {% block content %}
+<p class="eyebrow">Settings</p>
 <h1>Your ingest token</h1>
-<p>Paste this into the browser extension (Options) and the companion
-(<code>gsoc-tracker login &lt;token&gt;</code>). Treat it like a password: anyone with it can upload
-time as you.</p>
-<p class="token" aria-label="Ingest token">{{ token }}</p>
+<p class="lead">The extension and the companion use this to upload your intervals. Treat it like
+a password: anyone with it can upload time as you.</p>
+
+<div class="token-row">
+  <p class="token" id="token" aria-label="Ingest token">{{ token }}</p>
+  <button type="button" class="btn btn-secondary" id="copy" hidden>Copy</button>
+</div>
+
+<h2>Where to paste it</h2>
+<table>
+  <tbody>
+    <tr><td>Browser extension</td><td>Extension options → Ingest token</td></tr>
+    <tr><td>Companion</td><td><code>gsoc-tracker login &lt;token&gt;</code></td></tr>
+  </tbody>
+</table>
 
 <h2>Lost it, or shared it by mistake?</h2>
 <form method="post" action="{% url 'web:regenerate-token' %}">
   {% csrf_token %}
-  <p>Regenerating disconnects every client using the old token.</p>
-  <button type="submit" class="secondary">Regenerate token</button>
+  <p>Regenerating disconnects every client still using the old token.</p>
+  <button type="submit" class="btn btn-secondary">Regenerate token</button>
 </form>
+
+<script>
+  (function () {
+    var button = document.getElementById("copy");
+    if (!navigator.clipboard) return;
+    button.hidden = false;
+    button.addEventListener("click", function () {
+      navigator.clipboard.writeText(document.getElementById("token").textContent.trim()).then(function () {
+        button.textContent = "Copied";
+        setTimeout(function () { button.textContent = "Copy"; }, 1600);
+      });
+    });
+  })();
+</script>
 {% endblock %}

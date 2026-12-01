@@ -1,15 +1,19 @@
 {% extends "web/base.html" %}
-{% block title %}Delete my data — GSoC Tracker{% endblock %}
+{% block title %}Delete my data{% endblock %}
 {% block content %}
+<p class="eyebrow">Settings</p>
 <h1>Delete my data</h1>
-<p>This permanently deletes your account, your registered repos, <strong>every time interval</strong>
-from every source, your ingest token and your stored Hackatime token. It can't be undone.</p>
+<p class="lead">This permanently deletes your account, your registered repos, every time interval
+from every source, your ingest token and your stored Hackatime token.</p>
 {% with expected=student.github_username|default:user.get_username %}
-<form method="post" class="box">
+<form method="post" class="panel danger">
   {% csrf_token %}
-  <label for="confirm" style="display:block">Type <strong>{{ expected }}</strong> to confirm:</label>
-  <input type="text" id="confirm" name="confirm" autocomplete="off" required>
-  <p><button type="submit" class="danger">Delete everything</button></p>
+  <div class="field">
+    <label for="confirm">Type <span class="mono">{{ expected }}</span> to confirm</label>
+    <input type="text" id="confirm" name="confirm" autocomplete="off" spellcheck="false" required>
+    <p class="hint">This can't be undone.</p>
+  </div>
+  <button type="submit" class="btn btn-danger">Delete everything</button>
 </form>
 {% endwith %}
 {% endblock %}

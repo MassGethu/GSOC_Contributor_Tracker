@@ -1,0 +1,15 @@
+{% extends "web/base.html" %}
+{% load socialaccount %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<p class="eyebrow">GSoC Tracker</p>
+<h1>Sign in with GitHub</h1>
+<p class="lead">We use your GitHub account to know who you are. We ask GitHub for your public
+profile only: no email, no access to your repos.</p>
+<form method="post" action="{% provider_login_url 'github' %}" class="panel">
+  {% csrf_token %}
+  <p>Next, you'll read exactly what the tracker collects, then register your GSoC repo.</p>
+  <button type="submit" class="btn btn-primary">Continue with GitHub</button>
+</form>
+<p><a href="{% url 'web:privacy' %}">Read what we collect first</a></p>
+{% endblock %}

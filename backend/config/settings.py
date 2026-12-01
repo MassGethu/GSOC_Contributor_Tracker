@@ -60,6 +60,10 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework.authtoken",   # ingest tokens (API.md §2)
     "corsheaders",
+    "allauth",
+    "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.github",   # B3: sign in with GitHub
     # Ours — one app per area so the two backend builders rarely touch the same files
     "tracker",   # models, admin, management commands   (B1, B4)
     "api",       # DRF endpoints under /api/v1/          (B2, B6)
@@ -74,6 +78,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -141,7 +146,34 @@ STORAGES = {
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-LOGIN_URL = "admin:login"   # B3 replaces this with the GitHub sign-in page
+LOGIN_URL = "web:sign-in"
+LOGIN_REDIRECT_URL = "web:start"      # routes to the next onboarding step
+LOGOUT_REDIRECT_URL = "web:privacy"
+
+# --- Sign in with GitHub (django-allauth, B3) ------------------------------------------
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",            # admin login
+    "allauth.account.auth_backends.AuthenticationBackend",  # GitHub
+]
+SOCIALACCOUNT_PROVIDERS = {
+    "github": {
+        # No scopes: GitHub then shares only the public profile (login, name, avatar).
+        # We don't need email or any repo access.
+        "SCOPE": [],
+        "APPS": [{
+            "client_id": os.environ.get("GITHUB_OAUTH_CLIENT_ID", ""),
+            "secret": os.environ.get("GITHUB_OAUTH_CLIENT_SECRET", ""),
+        }],
+    },
+}
+ACCOUNT_ADAPTER = "web.adapters.NoPasswordSignupAdapter"    # GitHub is the only way in
+SOCIALACCOUNT_ADAPTER = "web.adapters.GitHubStudentAdapter" # creates the Student
+SOCIALACCOUNT_AUTO_SIGNUP = True
+SOCIALACCOUNT_LOGIN_ON_GET = False    # login starts with a POST (CSRF-protected)
+SOCIALACCOUNT_STORE_TOKENS = False    # we never call GitHub as the student
+ACCOUNT_EMAIL_VERIFICATION = "none"
+ACCOUNT_LOGIN_METHODS = {"username"}
+ACCOUNT_SIGNUP_FIELDS = ["username*"]
 
 # --- Django REST Framework (API.md §2) ------------------------------------------
 REST_FRAMEWORK = {

@@ -40,10 +40,23 @@ python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 - `DJANGO_SECRET_KEY` — Django's secret key.
 - `DJANGO_FIELD_ENCRYPTION_SALT` — with the secret key, encrypts stored Hackatime tokens.
 
-Use the same two values in Vercel and GitHub (steps 3 and 4). **Changing either later
+Use the same two values in Vercel and GitHub (steps 4 and 5). **Changing either later
 makes stored Hackatime tokens unreadable** (students would have to reconnect).
 
-## 3. Vercel: create the project
+## 3. GitHub: an OAuth app for "Sign in with GitHub"
+
+GitHub → **Settings → Developer settings → OAuth Apps → New OAuth App**:
+
+| Field | Value |
+|---|---|
+| Application name | `DevForge GSoC Tracker` |
+| Homepage URL | `https://<your-project>.vercel.app/dashboard/privacy/` |
+| Authorization callback URL | `https://<your-project>.vercel.app/accounts/github/login/callback/` |
+
+Copy the **Client ID**, then **Generate a new client secret** and copy it (GitHub shows it
+once). The tracker requests no scopes, so students only share their public profile.
+
+## 4. Vercel: create the project
 
 1. vercel.com → **Add New → Project** → import `MassGethu/GSOC_Contributor_Tracker`.
 2. **Root Directory: `backend`**. Vercel should detect Django from `manage.py`.
@@ -59,6 +72,8 @@ makes stored Hackatime tokens unreadable** (students would have to reconnect).
    | `DATABASE_URL` | Supabase **transaction pooler** string (port 6543) |
    | `DJANGO_ALLOWED_HOSTS` | `.vercel.app` (add `tracker.<club-domain>` later) |
    | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://*.vercel.app` |
+   | `GITHUB_OAUTH_CLIENT_ID` | from step 3 |
+   | `GITHUB_OAUTH_CLIENT_SECRET` | from step 3 |
    | `CLUB_SITE_ORIGIN` | club site URL, e.g. `https://devforge.example` (B6; can wait) |
 
 5. **Deploy**.
@@ -66,7 +81,7 @@ makes stored Hackatime tokens unreadable** (students would have to reconnect).
 Only `main` deploys (`git.deploymentEnabled` in `vercel.json`), so builders' branches
 don't create preview deployments that would fail without these secrets.
 
-## 4. GitHub: secrets for the workflows
+## 5. GitHub: secrets for the workflows
 
 From the repo folder (each command asks for the value; nothing is echoed):
 
@@ -83,7 +98,7 @@ gh secret set SUPABASE_SESSION_DATABASE_URL
 Use the **session pooler** string (port 5432). Until all three exist, the workflows skip
 with a notice instead of failing.
 
-## 5. Create the tables and an admin user
+## 6. Create the tables and an admin user
 
 ```bash
 gh workflow run "Migrate staging DB"
@@ -96,14 +111,14 @@ admin login, running Django on your laptop against Supabase (session pooler stri
 cd backend && DATABASE_URL='<session pooler string>' DJANGO_DEBUG=1 python manage.py createsuperuser
 ```
 
-## 6. Check it
+## 7. Check it
 
 ```bash
 curl https://<your-project>.vercel.app/healthz/
 ```
 
 `{"status": "ok"}` means Django and the shared `core/` both deployed. A 500 with
-`"core missing"` means step 3.3 is off. Then open `https://<your-project>.vercel.app/admin/`
+`"core missing"` means step 4.3 is off. Then open `https://<your-project>.vercel.app/admin/`
 and log in.
 
 Wednesday's gate (`curl` to staging ingest returns 201) needs B2 merged first.

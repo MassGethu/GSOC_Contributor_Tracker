@@ -6,6 +6,7 @@ from .views import healthz
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("accounts/", include("allauth.urls")),        # B3 — GitHub OAuth callback lives here
     path("healthz/", healthz, name="healthz"),          # host health checks / staging smoke test
     path("api/v1/", include("api.urls")),              # B2, B6 — API.md §3
     path("dashboard/", include("web.urls")),           # B3, B5, M2 — API.md §7

@@ -1,0 +1,41 @@
+{% extends "web/base.html" %}
+{% block title %}Your GSoC repo{% endblock %}
+{% block content %}
+<p class="eyebrow">Settings</p>
+<h1>Your GSoC repo</h1>
+<p class="lead">Only time spent in these repos counts. Work anywhere else is ignored on your own
+machine and never sent.</p>
+
+{% if repos %}
+<table>
+  <thead><tr><th scope="col">Repository</th><th scope="col">Hackatime project</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {% for repo in repos %}
+    <tr>
+      <td class="mono">{{ repo.full_name }}</td>
+      <td class="mono">{{ repo.hackatime_project }}</td>
+      <td style="text-align:right">
+        <form method="post" action="{% url 'web:remove-repo' repo.id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary">Remove</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>Add another repo</h2>
+{% endif %}
+
+<form method="post" class="panel">
+  {% csrf_token %}
+  {% for field in form %}
+  <div class="field">
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.errors %}{{ field.errors }}{% else %}<p class="hint">{{ field.help_text }}</p>{% endif %}
+  </div>
+  {% endfor %}
+  <button type="submit" class="btn btn-primary">Register repo</button>
+</form>
+{% endblock %}

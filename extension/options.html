@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GSoC Tracker settings</title>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header class="top"><div class="shell"><span class="brand">Dev<span>Forge</span></span> <span class="meta">GSoC Tracker extension</span></div></header>
+  <main class="shell">
+    <p class="eyebrow">Settings</p>
+    <h1>Connect the extension</h1>
+    <p class="lead">Paste the tracker address and your ingest token from the website's
+      <strong>Token</strong> page. They stay in this browser.</p>
+
+    <form id="connect" class="panel" novalidate>
+      <div class="field">
+        <label for="server">Tracker address</label>
+        <input id="server" type="url" placeholder="https://tracker.example.org" autocomplete="off" required>
+      </div>
+      <div class="field">
+        <label for="token">Ingest token</label>
+        <input id="token" class="mono" type="password" autocomplete="off" spellcheck="false" required>
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" type="submit" id="save">Save and test connection</button>
+        <p class="result" id="result" role="status" aria-live="polite"></p>
+      </div>
+    </form>
+
+    <section id="account" hidden>
+      <h2>Your registered repos</h2>
+      <p class="meta" id="who"></p>
+      <ul class="repos" id="repo-list"></ul>
+      <p class="meta">Added a repo on the website? <button class="btn-link" id="refresh" type="button">Refresh</button></p>
+    </section>
+
+    <section id="uploads" hidden>
+      <h2>Uploads</h2>
+      <dl class="facts">
+        <dt>Last upload</dt><dd id="last-upload">Never</dd>
+        <dt>Tagged chats</dt><dd id="tag-count">0</dd>
+      </dl>
+      <p class="error" id="upload-error" hidden></p>
+      <button class="btn btn-secondary" id="upload-now" type="button">Upload now</button>
+    </section>
+
+    <section>
+      <h2>What leaves this browser</h2>
+      <p>Every 15 minutes, start and end times of the time you spent on chats you tagged,
+        the repo you tagged them for, and a one-way hash of the chat's ID. Never the chat's
+        text, title or real ID. The extension has no access to page content at all.</p>
+    </section>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

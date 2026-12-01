@@ -249,9 +249,13 @@ def test_sync_uploads_then_skips_unchanged_files(server, capsys):
     assert cli.main(["sync"]) == 0
     sent = len(FakeTracker.posts)
     assert sent == 2
+    capsys.readouterr()
     assert cli.main(["sync"]) == 0
     assert len(FakeTracker.posts) == sent                 # nothing new to send
-    capsys.readouterr()
+    out = capsys.readouterr().out
+    # Not "0 session(s) in your GSoC repo": the guide says that means wrong remotes.
+    assert "Nothing new since the last sync" in out
+    assert "0 session(s) in your GSoC repo" not in out
     cli.main(["sync", "--dry-run", "--all"])               # --all shows everything again
     assert "# Request 1" in capsys.readouterr().out
 
@@ -298,3 +302,9 @@ def test_config_file_is_private(server, tmp_path):
 def test_sync_without_login(server, capsys):
     assert cli.main(["sync"]) == 2
     assert "Not logged in" in capsys.readouterr().err
+
+
+def test_no_agent_logs_at_all_says_where_it_looked():
+    # Empty or missing ~/.codex and ~/.claude: not "nothing new since the last sync".
+    text = cli._summary(sync.Plan(), dry_run=True)
+    assert "No recent Codex or Claude Code sessions" in text and "~/.codex" in text

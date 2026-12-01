@@ -68,6 +68,12 @@ def cmd_logout(args) -> int:
 
 def _summary(result, dry_run: bool) -> str:
     count = sum(len(p["intervals"]) for p in result.payloads)
+    if not result.payloads and not result.sessions and not result.unmatched:
+        # Say so plainly: "0 session(s) in your GSoC repo" reads like a setup problem.
+        if not result.unchanged:
+            return ("No recent Codex or Claude Code sessions found (looked in ~/.codex and "
+                    "~/.claude/projects). Nothing to send.")
+        return f"Nothing new since the last sync ({result.unchanged} file(s) unchanged)."
     lines = [f"{result.sessions} session(s) in your GSoC repo -> {count} interval(s) "
              f"in {len(result.payloads)} request(s)" + (" [dry run: nothing sent]" if dry_run else ""),
              f"{result.unmatched} session(s) in other folders: ignored, never sent",
@@ -126,8 +132,9 @@ def cmd_sync(args) -> int:
     new_files.update(result.done_files)
     storage.save_state({"repos_key": repos_key(registered, username), "files": new_files})
     print(_summary(result, dry_run=False))
-    print(f"Server: {totals['accepted']} new, {totals['updated']} extended, "
-          f"{totals['duplicates']} already there.")
+    if result.payloads:
+        print(f"Server: {totals['accepted']} new, {totals['updated']} extended, "
+              f"{totals['duplicates']} already there.")
     return 0
 
 

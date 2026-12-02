@@ -6,12 +6,10 @@
 {% block content %}
 <header class="dash-head">
   <div class="dash-title">
-    <h1>Who needs a look</h1>
-    <p class="summary">For mentors, {{ dates.0|date:"j M" }} – {{ dates|last|date:"j M" }} ·
-      <strong>{{ blocked_count }}</strong> blocked ·
-      <strong>{{ doc_count }}</strong> new doc{{ doc_count|pluralize }} ·
-      <strong>{{ merged_count }}</strong> PR{{ merged_count|pluralize }} merged, <strong>{{ opened_count }}</strong> opened ·
-      <strong>{{ quiet_count }}</strong> quiet for a week or more</p>
+    <h1>Who needs you</h1>
+    <p class="summary">{% if not entries %}No members {% if has_mine and not show_all %}linked to you{% else %}yet{% endif %}.
+      {% elif queue %}<strong>{{ queue|length }}</strong> of {{ entries|length }} need{{ queue|length|pluralize:"s," }} a look this week.
+      {% else %}Nobody needs you this week.{% endif %}</p>
   </div>
   {% if has_mine %}
   <nav class="seg" aria-label="Whose students">
@@ -21,70 +19,89 @@
   {% endif %}
 </header>
 
-{% if flagged %}
-<ol class="looks">
-  {% for look in flagged %}
-  {% url 'web:member' look.student.github_username as member_url %}
-  <li class="look card" style="--i: {{ forloop.counter0 }}">
-    <div class="look-head">
-      <img class="avatar" src="https://github.com/{{ look.student.github_username|urlencode }}.png?size=64" alt="" width="36" height="36" loading="lazy" decoding="async">
-      <span class="who-text">
-        <a class="name" href="{{ member_url }}">{{ look.student.github_username }}</a>
-        <span class="repo">{% for repo in look.repos %}{{ repo.full_name }}{% if not forloop.last %}, {% endif %}{% empty %}No repo yet{% endfor %}</span>
-      </span>
-      <ul class="flags" aria-label="Flags">
-        {% if look.blocker %}<li class="flag blocked">Blocked</li>{% endif %}
-        {% if look.quiet %}<li class="flag quiet">{% if look.last_active %}Quiet · last active {{ look.last_active|since }}{% else %}No activity yet{% endif %}</li>{% endif %}
-        {% if look.docs %}<li class="flag doc">{{ look.docs|length }} new doc{{ look.docs|length|pluralize }}</li>{% endif %}
-        {% if look.merged %}<li class="flag merged">{{ look.merged|length }} merged</li>{% endif %}
-        {% if look.opened %}<li class="flag">{{ look.opened|length }} opened</li>{% endif %}
+{% if queue %}
+<ol class="queue" aria-label="Needs a look, most first">
+  {% for e in queue %}
+  {% url 'web:mentor-student' e.student.github_username as file_url %}
+  <li class="ask" style="--i: {{ forloop.counter0 }}">
+    <div class="ask-head">
+      <img class="avatar" src="https://github.com/{{ e.student.github_username|urlencode }}.png?size=64" alt="" width="32" height="32" loading="lazy" decoding="async">
+      <a class="ask-name" href="{{ file_url }}">{{ e.student.github_username }}</a>
+      <ul class="reasons" aria-label="Why">
+        {% for r in e.reasons %}<li class="reason {{ r.kind }}">{{ r.label }}{% if r.kind == "dropping" %} · {{ e.this_week|hm }} vs {{ e.usual|hm }} usual{% elif r.detail %} · {{ r.detail }}{% endif %}</li>{% endfor %}
       </ul>
     </div>
-
-    {% if look.blocker %}
-    <div class="look-blocker">
-      <p class="look-blocker-label">What blocked {{ look.student.github_username }}
-        <span class="meta">· {% if look.blocker.week_of == this_week %}this week{% else %}last week, no note yet this week{% endif %}</span></p>
-      <p class="look-blocker-text">{{ look.blocker.blocked|linebreaksbr }}</p>
-      <a class="more-link" href="{{ member_url }}#notes">Their weekly notes</a>
+    {% if e.blocker %}
+    <div class="ask-blocker">
+      <p class="ask-blocker-text">{{ e.blocker.blocked|linebreaksbr }}</p>
+      <form method="post" action="{% url 'web:mentor-blocker' e.blocker.pk %}" class="ask-actions">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn btn-secondary btn-sm" name="action" value="handled">Mark handled</button>
+        <a class="quiet-link" href="{{ file_url }}#weekly-notes">{% if e.blocked_again %}See the earlier weeks{% else %}Their notes{% endif %}</a>
+      </form>
     </div>
-    {% endif %}
-
-    {% if look.docs %}
-    <ul class="look-docs">
-      {% for doc in look.docs %}
-      <li>
-        <a class="look-doc" href="{{ doc.url }}" target="_blank" rel="noopener noreferrer">{{ doc.title }}<svg aria-hidden="true" viewBox="0 0 16 16" width="11" height="11"><path d="M6 3.5h6.5V10M12.25 3.75 4 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <span class="meta">{% if doc.pull_request %}<span class="mono">{{ doc.pull_request.repo }}#{{ doc.pull_request.number }}</span>{% else %}General document{% endif %} · added {{ doc.added_at|date:"D j M" }}</span>
-        {% include "web/_doc_summary.html" %}
-        {% if doc.summary %}<a class="more-link" href="{{ member_url }}#documentation">Full summary on {{ look.student.github_username }}'s page</a>{% endif %}
-      </li>
-      {% endfor %}
-    </ul>
-    {% endif %}
-
-    {% if look.prs %}
-    <ul class="look-prs">
-      {% for pr in look.prs %}
-      <li><a class="pr-link" href="{{ pr.url }}" target="_blank" rel="noopener noreferrer"><span class="state {{ pr.state }}">{{ pr.state }}</span><span class="pr-title">#{{ pr.number }} {{ pr.title }}</span></a></li>
-      {% endfor %}
-    </ul>
     {% endif %}
   </li>
   {% endfor %}
 </ol>
-{% elif member_count %}
-<section class="panel empty-state"><h2>Nothing to flag this week</h2>
-  <p>Everyone has been active in the last 7 days, and there are no new docs or PRs to look at.</p></section>
+{% elif entries %}
+<section class="panel all-clear">
+  <h2>Nothing needs you right now</h2>
+  <p>No open blockers, nobody quiet for a week, no drop against their own usual week, and everyone has a recent PR. The table below has the details.</p>
+</section>
 {% else %}
-<section class="panel empty-state"><h2>No members yet</h2>
-  <p>Members show up here once they've signed in, accepted the privacy page and registered their repo.</p></section>
+<section class="panel empty-state"><h2>No members here yet</h2>
+  <p>{% if has_mine and not show_all %}Nobody is linked to you. <a href="?all=1">See everyone</a>.{% else %}Members show up once they've signed in, accepted the privacy page and registered their repo.{% endif %}</p></section>
 {% endif %}
 
-{% if calm and flagged %}
-<p class="calm"><span class="calm-label">Nothing to flag:</span>
-  {% for look in calm %}<a href="{% url 'web:member' look.student.github_username %}">{{ look.student.github_username }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+{% if new_docs %}
+<section class="card new-docs" aria-labelledby="docs-title">
+  <div class="card-head"><h2 id="docs-title">New documentation to read</h2><span class="meta">{{ new_docs|length }} in the last 7 days</span></div>
+  <ul class="doc-list">
+    {% for e, doc in new_docs %}
+    <li>
+      <a class="doc-title" href="{{ doc.url }}" target="_blank" rel="noopener noreferrer">{{ doc.title }}</a>
+      <span class="meta">{{ e.student.github_username }} · {% if doc.pull_request %}<span class="mono">{{ doc.pull_request.repo }}#{{ doc.pull_request.number }}</span>{% else %}general document{% endif %}</span>
+      {% include "web/_doc_summary.html" %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
 {% endif %}
-<p class="caption dash-note">Alphabetical, never ranked. The last 7 days, IST. Quiet means no recorded activity for 7 days or more,
-  which can mean a break, exams, or a source that isn't connected. Ask, don't assume.</p>
+
+{% if entries %}
+<section class="cohort" aria-labelledby="cohort-title">
+  <div class="card-head">
+    <h2 id="cohort-title">Everyone at a glance</h2>
+    <span class="meta">Alphabetical, never ranked</span>
+  </div>
+  <table class="cohort-table">
+    <thead><tr>
+      <th scope="col">Student</th>
+      <th scope="col" class="num">Last 7 days</th>
+      <th scope="col" class="num before">7 days before</th>
+      <th scope="col">Last 6 weeks</th>
+      <th scope="col">Last active</th>
+      <th scope="col" class="num">PRs open · merged</th>
+      <th scope="col">This week's note</th>
+    </tr></thead>
+    <tbody>
+      {% for e in entries %}
+      <tr>
+        <th scope="row" class="who"><a href="{% url 'web:mentor-student' e.student.github_username %}">{{ e.student.github_username }}</a></th>
+        <td class="num total" data-label="Last 7 days"><span class="v">{{ e.this_week|hm }} <span class="trend {{ e.trend }}" aria-label="{% if e.trend == 'up' %}up{% elif e.trend == 'down' %}down{% elif e.trend == 'new' %}up from nothing{% else %}about the same{% endif %}">{% if e.trend == "up" or e.trend == "new" %}<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M6 10V2.5M2.5 6 6 2.5 9.5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>{% elif e.trend == "down" %}<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M6 2v7.5M2.5 6 6 9.5 9.5 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>{% endif %}</span></span></td>
+        <td class="num before" data-label="7 days before">{{ e.last_week|hm }}</td>
+        <td data-label="Last 6 weeks"><span class="weeks" role="img" aria-label="Last 6 weeks: {% for w in e.weeks %}{{ w|hm }}{% if not forloop.last %}, {% endif %}{% endfor %}">{% for w in e.weeks %}<i style="height: {{ w|pct:e.peak }}%"></i>{% endfor %}</span></td>
+        <td data-label="Last active"{% if e.last_active|quiet:7 %} class="muted"{% endif %}>{{ e.last_active|since }}</td>
+        <td class="num" data-label="PRs open · merged">{{ e.open_prs }} · {{ e.merged_prs }}</td>
+        <td data-label="This week's note"><span class="note-status {{ e.note_status }}">{% if e.note_status == "none" %}None yet{% elif e.note_status == "written" %}Written{% elif e.note_status == "blocked" %}Blocked{% else %}Blocker handled{% endif %}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="caption">Weeks are 7 days ending today (IST), like the members table. Effort is self-reported and each minute counts once.
+    Quiet can mean exams, a break or a source that isn't connected: ask, don't assume.</p>
+</section>
+{% endif %}
 {% endblock %}

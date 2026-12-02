@@ -39,7 +39,11 @@ def note_save(request):
             messages.error(request, "Write what you did, what blocked you, or both.")
         return redirect(page)
 
+    fields = {"did": did, "blocked": blocked}
+    before = WeeklyNote.objects.filter(student=student, week_of=week).first()
+    if before is not None and before.blocked != blocked:
+        fields.update(handled_at=None, handled_by=None)    # a new blocker needs a new look (D3)
     _, created = WeeklyNote.objects.update_or_create(student=student, week_of=week,
-                                                     defaults={"did": did, "blocked": blocked})
+                                                     defaults=fields)
     messages.success(request, "Saved this week's note." if created else "Updated this week's note.")
     return redirect(page)

@@ -4,7 +4,7 @@ the privacy page, which anyone can read before signing up.
     ""                   named table, alphabetical        B5
     students/<name>/     7-day chart by source            B5
     season/              the whole season, week by week   Season view
-    mentor/              who needs a look this week       M1
+    mentor/…             mentors only: who needs me, the cohort, student files  A1–D3
     sign-in/             sign in with GitHub              B3
     start/               next onboarding step             B3
     privacy/             what we collect + consent        M2
@@ -27,7 +27,13 @@ urlpatterns = [
     path("", views.members, name="members"),
     path("students/<str:username>/", views.member, name="member"),
     path("season/", views.season, name="season"),
-    path("mentor/", mentor_views.mentor_view, name="mentor"),
+    path("mentor/", mentor_views.home, name="mentor"),
+    path("mentor/students/<str:username>/", mentor_views.student_file, name="mentor-student"),
+    path("mentor/students/<str:username>/notes/add/", mentor_views.note_add,
+         name="mentor-note-add"),
+    path("mentor/notes/<int:note_id>/delete/", mentor_views.note_delete,
+         name="mentor-note-delete"),
+    path("mentor/blockers/<int:note_id>/", mentor_views.blocker, name="mentor-blocker"),
     path("sign-in/", views.sign_in, name="sign-in"),
     path("start/", views.start, name="start"),
     path("privacy/", views.privacy, name="privacy"),

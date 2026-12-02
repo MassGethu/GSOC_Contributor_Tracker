@@ -12,6 +12,7 @@ python-dotenv>=1.2,<2             # loads backend/.env
 django-fernet-encrypted-fields>=0.4,<0.5  # encrypts the stored Hackatime token (B1)
 django-allauth[socialaccount]>=65.23,<66  # sign in with GitHub (B3)
 requests>=2.32,<3                 # Hackatime OAuth + heartbeat sync (B4)
+pypdf>=6,<7                      # checks uploaded documentation is a real PDF, counts pages (D1)
 whitenoise>=6.12,<7               # serves admin CSS/JS on staging
 gunicorn>=23                      # production server on staging
 pytest-django>=4.14,<5

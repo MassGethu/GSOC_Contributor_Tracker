@@ -183,6 +183,17 @@ HACKATIME_BASE_URL = os.environ.get("HACKATIME_BASE_URL", "https://hackatime.hac
 HACKATIME_OAUTH_CLIENT_ID = os.environ.get("HACKATIME_OAUTH_CLIENT_ID", "")
 HACKATIME_OAUTH_CLIENT_SECRET = os.environ.get("HACKATIME_OAUTH_CLIENT_SECRET", "")
 
+# --- PR documentation (D1) ---------------------------------------------------------
+# PDFs go to a private Supabase Storage bucket when these are set (staging), else to
+# MEDIA_ROOT on disk (local development only: Vercel's disk is read-only, so with
+# DEBUG off and no Supabase, uploads say they aren't set up yet). The service role
+# key stays on the server; browsers only ever get short-lived signed URLs.
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
+SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+SUPABASE_DOCS_BUCKET = os.environ.get("SUPABASE_DOCS_BUCKET", "docs")
+MEDIA_ROOT = BASE_DIR / "media"
+DOCS_MAX_BYTES = 10 * 1024 * 1024
+
 # --- Django REST Framework (API.md §2) ------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [

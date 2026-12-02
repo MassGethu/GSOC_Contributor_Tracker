@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.html import format_html
 
 from .models import (ActivityInterval, Document, Milestone, PullRequest, Season, Student,
                      TrackedRepo)
@@ -82,18 +83,17 @@ class PullRequestAdmin(admin.ModelAdmin):
 
 @admin.register(Document)
 class DocumentAdmin(admin.ModelAdmin):
-    """Read-only: students upload and delete their own documentation from the member page,
-    which also removes the file from storage. Deleting a row here would leave the file behind."""
-    list_display = ["title", "student", "pull_request", "pages", "size", "status", "uploaded_at"]
-    list_filter = ["status"]
+    """Read-only: students add and remove their own documentation links on the member page."""
+    list_display = ["title", "student", "pull_request", "added_at", "link"]
     search_fields = ["title", "student__github_username"]
     list_select_related = ["student", "pull_request__repo"]
+
+    @admin.display(description="Google Doc")
+    def link(self, obj):
+        return format_html('<a href="{}" target="_blank" rel="noopener noreferrer">Open</a>', obj.url)
 
     def has_add_permission(self, request):
         return False
 
     def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
         return False

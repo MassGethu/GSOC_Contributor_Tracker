@@ -66,30 +66,27 @@ class PullRequest(models.Model):
 
 
 class Document(models.Model):
-    """A PDF a student wrote to document a PR, or a general document (weekly report,
-    proposal draft) when `pull_request` is empty. D1: the file itself lives in storage
-    (Supabase on staging, disk locally) under `key`; this row only describes it.
-    A row is `pending` from the moment the upload is requested until the server has
-    checked the stored file (a real PDF, within the size limit); only `ready` rows show."""
-    PENDING, READY = "pending", "ready"
-
+    """A Google Doc a student wrote to document a PR, or a general document (weekly report,
+    proposal draft) when `pull_request` is empty (D1). We store only the link: the doc stays
+    in the student's Google Drive, and they must share it as "anyone with the link can view"
+    so mentors can open it and the AI summary (D2) can read its text."""
     student = models.ForeignKey(Student, related_name="documents", on_delete=models.CASCADE)
     # Removing a repo deletes its PRs; their documents stay, as general documents.
     pull_request = models.ForeignKey(PullRequest, related_name="documents", null=True,
                                      blank=True, on_delete=models.SET_NULL)
     title = models.CharField(max_length=120)
-    key = models.CharField(max_length=200, unique=True)    # "<student id>/<uuid>.pdf"
-    size = models.PositiveIntegerField()                   # bytes
-    pages = models.PositiveIntegerField(null=True, blank=True)
-    status = models.CharField(max_length=7, default=PENDING,
-                              choices=[(PENDING, PENDING), (READY, READY)])
-    uploaded_at = models.DateTimeField(auto_now_add=True)
+    google_id = models.CharField(max_length=100)          # the <id> in docs.google.com/document/d/<id>
+    added_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-uploaded_at"]
+        ordering = ["-added_at"]
 
     def __str__(self):
         return f"{self.student}: {self.title}"
+
+    @property
+    def url(self) -> str:
+        return f"https://docs.google.com/document/d/{self.google_id}/edit"
 
 
 class ActivityInterval(models.Model):

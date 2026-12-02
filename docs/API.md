@@ -215,6 +215,16 @@ class PullRequest(models.Model):        # Season view: replaces B5's recent_prs 
     class Meta:
         unique_together = [("repo", "number")]
 
+class Document(models.Model):           # D1: PR documentation PDFs
+    student = models.ForeignKey(Student, related_name="documents", on_delete=models.CASCADE)
+    pull_request = models.ForeignKey(PullRequest, null=True, on_delete=models.SET_NULL)  # NULL = general document
+    title = models.CharField(max_length=120)
+    key = models.CharField(max_length=200, unique=True)      # storage key "<student id>/<uuid>.pdf"
+    size = models.PositiveIntegerField()                      # bytes, ≤ 10 MB
+    pages = models.PositiveIntegerField(null=True)
+    status = models.CharField(max_length=7)                   # pending (upload requested) | ready (checked)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
 class ActivityInterval(models.Model):
     SOURCES = [(s, s) for s in ("hackatime", "chatgpt", "claude_web", "gemini",
                                 "codex", "claude_code", "antigravity")]
@@ -283,3 +293,27 @@ Each member page gains a **Season so far** section:
 - the season's PRs
 
 Same rules as everywhere: human intervals only, deduplicated, IST, never ranked.
+
+### PR documentation (D1)
+
+Each member page has a **Documentation** card: the student's PDFs, one per PR (a new
+upload for the same PR replaces the old one) plus any number of general documents
+(weekly reports, proposal drafts). PRs with a document show *Documented* in the PR list.
+
+- Who can open them: the same people who can see the dashboard (`_can_view`). Only the
+  student can upload, replace or delete their own.
+- Files live in a **private** Supabase Storage bucket (`docs`) on staging, and under
+  `backend/media/docs/` locally. Opening one checks permission, then redirects to a
+  signed link that expires after 60 s.
+- Upload, in three requests (Vercel rejects bodies over 4.5 MB, so the file never passes
+  through Django):
+
+  | Step | Request | Answer |
+  |---|---|---|
+  | 1 | `POST /dashboard/documents/new/` with `title`, `pr` (id or empty), `size` | `{"upload": {"url", "method", "headers"}, "confirm": url}` |
+  | 2 | `PUT` the file to `upload.url` | storage's answer |
+  | 3 | `POST` the confirm URL | `{"redirect": member page}` once the server has read the stored file back and checked it: starts with `%PDF-`, ≤ 10 MB, opens without a password |
+
+  Errors are `{"error": "<message for the student>"}` with status 400, 403, 502 or 503.
+- *Delete my data* deletes the files first and stops (deleting nothing) if storage is down.
+

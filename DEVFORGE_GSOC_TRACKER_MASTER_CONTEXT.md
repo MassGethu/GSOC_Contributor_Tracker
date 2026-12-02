@@ -168,6 +168,8 @@ itself Django.
 `Student(user, github_username, hackatime_access_token [encrypted], hackatime_last_synced, consented_at)`
 `TrackedRepo(student, full_name, hackatime_project)` — unique `(student, full_name)`
 `ActivityInterval(student, repo, source, kind, start, end, ref, received_at)` — unique `(student, source, ref, start)`
+`PullRequest(repo, number, title, url, state, created_at, merged_at)` — unique `(repo, number)`
+`Document(student, pull_request?, title, key, size, pages, status, uploaded_at)` — PR documentation PDFs (D1)
 
 Full field definitions: `docs/API.md` §6.
 
@@ -278,3 +280,5 @@ asks Claude Code to review it against this checklist. Report findings to the mai
 | 1 Dec | Stay on Django for v1; revisit TypeScript / Cloudflare after the demo | Skeleton is merged; rewriting admin, auth and validation costs days we don't have. API.md is unchanged either way |
 | 1 Dec | Extension uploads every 15 min, not 5 | Fewer requests against free-tier hosting; totals unaffected |
 | 1 Dec | Staging on Vercel Hobby (Django, Mumbai `bom1`) + Supabase free Postgres (Mumbai) + GitHub Actions for migrations and the hourly Hackatime sync; Railway is the paid fallback | Free; Vercel's free cron is daily only, so the hourly job runs in Actions. Supabase over Neon: no compute-hours cap (the risk at ~40 students) and a Mumbai region. Cloudflare can't host Django — DNS/caching only |
+| 2 Dec | v2 begins: PR documentation PDFs (D1) and AI summaries for mentors (D2), then the member journey (J1–J4); issues #39–#44 | The teacher wants every PR documented; the data for a student's whole journey is already stored but not shown |
+| 2 Dec | Documentation PDFs live in a private Supabase Storage bucket, uploaded straight from the browser with signed URLs; any signed-in member can read them | Vercel rejects request bodies over 4.5 MB; Supabase is already our database host (free 1 GB). Visibility matches the dashboard (Q2) |

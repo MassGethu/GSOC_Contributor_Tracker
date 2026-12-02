@@ -25,7 +25,7 @@ from tracker import hackatime
 from tracker.hackatime_sync import sync_student
 from tracker.models import ActivityInterval, PullRequest, Student, TrackedRepo
 
-from . import dashboard, journey
+from . import dashboard, journey, periods
 from . import season as seasons
 from .forms import RepoForm
 from .setup import check as setup_check
@@ -306,10 +306,11 @@ def member(request, username):
     if student is None:
         raise Http404("No such member")
     now = timezone.now()
-    row, dates = dashboard.member(student, now)
+    period = periods.parse(request.GET, now)
+    row, dates = dashboard.member(student, now, period)
     top, gridlines = dashboard.chart_scale(max((day.total for day in row.days), default=None))
     context = {
-        "row": row, "dates": dates, "scale": top, "gridlines": gridlines,
+        "row": row, "dates": dates, "scale": top, "gridlines": gridlines, "period": period,
         "group_labels": dashboard.GROUP_LABELS,
         "is_me": student.user_id == request.user.id,
     }

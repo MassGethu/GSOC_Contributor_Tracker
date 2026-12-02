@@ -20,16 +20,43 @@
     <strong>{% if row.last_active %}<time datetime="{{ row.last_active|date:'c' }}" title="{{ row.last_active|date:'j M Y, H:i' }}">{{ row.last_active|since }}</time>{% else %}not yet{% endif %}</strong></p>
 </header>
 
-<section class="hero" aria-label="Last 7 days">
+{% with base=request.path %}
+<nav class="period-nav" id="days" aria-label="Choose which days to show">
+  <div class="period-step">
+    <a class="step" href="{{ base }}{{ period.prev_query }}#days" aria-label="Previous {% if period.kind == 'month' %}month{% else %}week{% endif %}" rel="prev"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <h2 class="period-heading" aria-live="polite">{{ period.heading }}</h2>
+    {% if period.next_query is not None %}<a class="step" href="{{ base }}{{ period.next_query }}#days" aria-label="Next {% if period.kind == 'month' %}month{% else %}week{% endif %}" rel="next"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="m6 3.5 4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>{% else %}<span class="step" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="m6 3.5 4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>{% endif %}
+    {% if period.kind != "last7" %}<a class="period-now" href="{{ base }}#days">Back to now</a>{% endif %}
+  </div>
+  <div class="period-tools">
+    <div class="seg" role="group" aria-label="Range">
+      <a href="{{ base }}{{ period.week_query }}#days"{% if period.kind != "month" %} aria-current="true"{% endif %}>7 days</a>
+      <a href="{{ base }}{{ period.month_query }}#days"{% if period.kind == "month" %} aria-current="true"{% endif %}>Month</a>
+    </div>
+    <form method="get" class="period-jump" action="{{ base }}#days">
+      {% if period.kind == "month" %}
+      <label class="sr-only" for="jump-month">Show month</label>
+      <input type="month" id="jump-month" name="month" value="{{ period.first|date:'Y-m' }}" max="{{ period.today|date:'Y-m' }}" min="2020-01" required>
+      {% else %}
+      <label class="sr-only" for="jump-week">Show the 7 days starting</label>
+      <input type="date" id="jump-week" name="week" value="{{ period.first|date:'Y-m-d' }}" max="{{ period.today|date:'Y-m-d' }}" min="2020-01-01" required>
+      {% endif %}
+      <button type="submit" class="btn btn-secondary btn-sm">Go</button>
+    </form>
+  </div>
+</nav>
+{% endwith %}
+
+<section class="hero" aria-label="{{ period.heading }}">
   <div class="hero-figure">
     <span class="figure" data-countup="{{ row.total|minutes }}">{{ row.total|hm }}</span>
-    <span class="figure-cap">of effort in the last 7 days, each minute counted once</span>
+    <span class="figure-cap">of effort in {{ period.phrase }}, each minute counted once</span>
   </div>
   <dl class="split">
     <div><dt><span class="key editor"></span>{{ group_labels.editor }}</dt><dd>{{ row.by_group.editor|hm }}</dd></div>
     <div><dt><span class="key chat"></span>{{ group_labels.chat }}</dt><dd>{{ row.by_group.chat|hm }}</dd></div>
     <div><dt><span class="key agent"></span>{{ group_labels.agent }}</dt><dd>{{ row.by_group.agent|hm }}</dd></div>
-    <div><dt>Active days</dt><dd>{{ row.active_days }}<span class="of"> of 7</span></dd></div>
+    <div><dt>Active days</dt><dd>{{ row.active_days }}<span class="of"> of {{ period.elapsed }}</span></dd></div>
   </dl>
 </section>
 
@@ -39,24 +66,28 @@
     <div class="legend"><span class="editor">{{ group_labels.editor }}</span><span class="chat">{{ group_labels.chat }}</span><span class="agent">{{ group_labels.agent }}</span></div>
   </div>
 
-  <div class="chart" role="group" aria-label="Effort per day, last 7 days">
+  <div class="chart{% if period.kind == 'month' %} month{% endif %}" role="group" aria-label="Effort per day, {{ period.phrase }}">
     <div class="grid" aria-hidden="true">{% for hours, at in gridlines %}<span style="bottom: {{ at }}%">{{ hours }} h</span>{% endfor %}</div>
-    <div class="bars">
+    <div class="bars" style="--n: {{ row.days|length }}">
       {% for day in row.days %}
+      {% if day.future %}
+      <div class="bar-col future" aria-hidden="true"><div class="bar-track"></div><span class="bar-label"><span>{{ day.date|date:"D"|slice:":1" }}</span>{{ day.date|date:"j" }}</span></div>
+      {% else %}
       <div class="bar-col{% if day.active %} has{% endif %}" data-link="d{{ forloop.counter0 }}" tabindex="0" role="img" style="--d: {{ forloop.counter0 }}"
            aria-label="{{ day.date|date:'l j M' }}: {{ day.total|hm }}"
            data-tip="{{ day.date|date:'D j M' }}" data-tip-total="{{ day.total|hm }}"
            data-tip-editor="{{ day.by_group.editor|hm }}" data-tip-chat="{{ day.by_group.chat|hm }}" data-tip-agent="{{ day.by_group.agent|hm }}">
         <div class="bar-track"><span class="bar" style="height: {{ day.total|pct:scale }}%">{% for group, share in day.stack %}<i class="{{ group }}" style="flex-basis: {{ share }}%"></i>{% endfor %}</span></div>
-        <span class="bar-label"><span>{{ day.date|date:"D" }}</span>{{ day.date|date:"j" }}</span>
+        <span class="bar-label"><span>{% if period.kind == "month" %}{{ day.date|date:"D"|slice:":1" }}{% else %}{{ day.date|date:"D" }}{% endif %}</span>{{ day.date|date:"j" }}</span>
       </div>
+      {% endif %}
       {% endfor %}
     </div>
   </div>
 
   <div class="strips" aria-label="When, hour by hour">
     <div class="strips-axis" aria-hidden="true"><span></span><div><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div><span></span></div>
-    {% for day in row.days %}
+    {% for day in row.days %}{% if not day.future %}{% if day.segments or period.kind != "month" %}
     <div class="strip-row{% if not day.active %} idle{% endif %}" data-link="d{{ forloop.counter0 }}" style="--d: {{ forloop.counter0 }}">
       <span class="strip-day">{{ day.date|date:"D j" }}</span>
       <div class="strip day-strip" role="img" aria-label="{{ day.date|date:'l' }}: {% if day.segments %}{{ day.segments|length }} block{{ day.segments|length|pluralize }}, {{ day.total|hm }}{% else %}no activity{% endif %}">
@@ -64,7 +95,8 @@
       </div>
       <span class="strip-total">{{ day.total|hm }}</span>
     </div>
-    {% endfor %}
+    {% endif %}{% endif %}{% endfor %}
+    {% if period.kind == "month" %}<p class="meta strips-note">Days with no recorded time are left out here.</p>{% endif %}
     <p class="caption">Times are IST. Each source has its own lane, so overlap shows: lanes can add up to more than the day's total.</p>
   </div>
 </section>

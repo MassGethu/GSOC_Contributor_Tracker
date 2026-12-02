@@ -1,0 +1,39 @@
+{% comment %}The member page's Journey card (J1, #41). Needs `journey_past`, `journey_next`,
+`journey_day` (or none, before consent). Dates are IST days, from web/journey.py.{% endcomment %}
+<section class="card journey-card" id="journey" aria-labelledby="journey-title">
+  <div class="card-head">
+    <div>
+      <h2 id="journey-title">Journey</h2>
+      <p class="meta">{% if journey_day %}Day {{ journey_day }} since joining{% else %}The firsts along the way{% endif %}</p>
+    </div>
+  </div>
+
+  {% if journey_past or journey_next %}
+  <ol class="journey">
+    {% for e in journey_past %}
+    <li class="j-{{ e.kind }}" style="--i: {{ forloop.counter0 }}">
+      <span class="j-dot" aria-hidden="true"></span>
+      <time class="j-date" datetime="{{ e.on|date:'Y-m-d' }}">{{ e.on|date:"j M Y" }}</time>
+      <span class="j-main">
+        {% if e.url %}<a class="j-title" href="{{ e.url }}" target="_blank" rel="noopener noreferrer">{{ e.title }}</a>{% else %}<span class="j-title">{{ e.title }}</span>{% endif %}
+        {% if e.detail %}<span class="meta">{{ e.detail }}</span>{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+    <li class="j-now" aria-label="Today">
+      <span class="j-dot" aria-hidden="true"></span>
+      <span class="j-date">Today</span>
+      <span class="j-main"><span class="meta">{% if journey_next %}Still ahead in the season:{% else %}You are here.{% endif %}</span></span>
+    </li>
+    {% for e in journey_next %}
+    <li class="j-{{ e.kind }} upcoming">
+      <span class="j-dot" aria-hidden="true"></span>
+      <time class="j-date" datetime="{{ e.on|date:'Y-m-d' }}">{{ e.on|date:"j M Y" }}</time>
+      <span class="j-main"><span class="j-title">{{ e.title }}</span></span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="empty-line">Nothing yet: the journey starts when they accept the privacy page.</p>
+  {% endif %}
+</section>

@@ -258,7 +258,7 @@ asks Claude Code to review it against this checklist. Report findings to the mai
 | # | Question | Blocks |
 |---|---|---|
 | 1 | What is the club website built with, and who deploys it? Can we get a `tracker.` subdomain? **Partly answered:** TypeScript, so B6's widget can be a TS component there (API unchanged). Still need: framework, where it's hosted, who controls DNS. | B6, M1 |
-| 2 | Who may see the named dashboard: all club members, or only mentors + faculty? | B5 |
+| 2 | ~~Who may see the named dashboard?~~ **Decided 2 Dec:** stays visible to consented members; the mentor area is mentors only. | — |
 | 3 | ~~Where do we host Django?~~ **Decided 1 Dec:** Vercel Hobby + Supabase + GitHub Actions (see decision log, `backend/DEPLOY.md`). | — |
 | 4 | Is "DevForge" the name to use publicly on the site and the extension? | E4, M2 |
 | 5 | Who are the 4 builders, and which lane does each take? | Mon night |
@@ -284,3 +284,4 @@ asks Claude Code to review it against this checklist. Report findings to the mai
 | 2 Dec | v2 begins: PR documentation PDFs (D1) and AI summaries for mentors (D2), then the member journey (J1–J4); issues #39–#44 | The teacher wants every PR documented; the data for a student's whole journey is already stored but not shown |
 | 2 Dec | Documentation is a link to the student's Google Doc (shared “anyone with the link”), not an uploaded PDF | Easiest for students, no storage limits or costs, and the server can read a shared doc's text for D2 without any Google sign-in. Trade-off: docs can change after review, so D2 records when it read them |
 | 3 Dec | AI summaries (D2) use Groq's free tier (`openai/gpt-oss-20b`), run from GitHub Actions every 15 min, re-summarise only when a doc's text changes, and say which version they describe | Free; no Vercel time limits; the free tier (8K tokens/min, 200K/day) covers ~40 docs a day if we skip unchanged ones. Docs are editable, so a summary must name its version |
+| 2 Dec | Mentors are staff accounts plus GitHub accounts listed in admin; `/dashboard/mentor/` is mentors only; a mentor with no linked students sees everyone | One teacher mentors the whole group this year; links matter only once seniors mentor juniors, so they must never be a required chore |

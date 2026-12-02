@@ -33,6 +33,10 @@ def pr(student, number, created, merged=None):
                                       created_at=created, merged_at=merged)
 
 
+def teacher():
+    return get_user_model().objects.create_user(username="teacher", is_staff=True)
+
+
 @pytest.fixture
 def group():
     asha, bilal, chen, dev = make("asha"), make("bilal"), make("chen"), make("dev")
@@ -65,7 +69,7 @@ def test_who_needs_a_look(group):
 
 def test_the_page(client, monkeypatch, group):
     monkeypatch.setattr("web.mentor_views.timezone.now", lambda: NOW)
-    client.force_login(group[2].user)
+    client.force_login(teacher())
     html = client.get("/dashboard/mentor/").content.decode()
     assert "Who needs a look" in html and "<strong>1</strong> new doc" in html
     assert "<strong>2</strong> quiet" in html
@@ -78,11 +82,13 @@ def test_the_page(client, monkeypatch, group):
     assert ">hidden<" not in html
 
 
-def test_access_matches_the_dashboard(client, group):
+def test_mentors_only(client, group):
     assert client.get("/dashboard/mentor/").status_code == 302           # sign in first
     pending = make("pending", consented=False)
     client.force_login(pending.user)
-    assert client.get("/dashboard/mentor/").status_code == 302           # to the privacy page
+    assert client.get("/dashboard/mentor/").status_code == 403
+    client.force_login(group[0].user)                                     # a consented student
+    assert client.get("/dashboard/mentor/").status_code == 403
     staff = get_user_model().objects.create_user(username="mentor", is_staff=True)
     client.force_login(staff)
     assert client.get("/dashboard/mentor/").status_code == 200
@@ -113,7 +119,7 @@ def test_the_page_shows_blockers_first(client, monkeypatch, group):
     monkeypatch.setattr("web.mentor_views.timezone.now", lambda: NOW)
     WeeklyNote.objects.create(student=group[2], week_of=date(2026, 11, 23), did="x",
                               blocked="No <b>access</b> to CI")
-    client.force_login(group[2].user)
+    client.force_login(teacher())
     html = client.get("/dashboard/mentor/").content.decode()
     assert "<strong>1</strong> blocked" in html and "last week, no note yet this week" in html
     assert "No &lt;b&gt;access&lt;/b&gt; to CI" in html

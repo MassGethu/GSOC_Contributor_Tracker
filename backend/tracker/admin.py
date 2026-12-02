@@ -1,8 +1,8 @@
 from django.contrib import admin
 from django.utils.html import format_html
 
-from .models import (ActivityInterval, Document, Milestone, PullRequest, Season, Student,
-                     TrackedRepo, WeeklyNote)
+from .models import (ActivityInterval, Document, Mentor, Milestone, PullRequest, Season,
+                     Student, TrackedRepo, WeeklyNote)
 
 
 class TrackedRepoInline(admin.TabularInline):
@@ -111,3 +111,16 @@ class WeeklyNoteAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(Mentor)
+class MentorAdmin(admin.ModelAdmin):
+    """A1/A3: who may open the mentor area, and which members they look after. Faculty with a
+    staff account are mentors already and need no row here."""
+    list_display = ["github_username", "student_count", "added_at"]
+    search_fields = ["github_username"]
+    filter_horizontal = ["students"]
+
+    @admin.display(description="Students")
+    def student_count(self, obj):
+        return obj.students.count() or "everyone"

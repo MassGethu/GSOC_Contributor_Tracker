@@ -1,6 +1,6 @@
 {% extends "web/base.html" %}
 {% load static tracker_format %}
-{% block title %}This week{% endblock %}
+{% block title %}Mentor{% endblock %}
 {% block shell_class %} wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'web/dashboard.css' %}"><link rel="stylesheet" href="{% static 'web/mentor.css' %}">{% endblock %}
 {% block content %}
@@ -13,6 +13,12 @@
       <strong>{{ merged_count }}</strong> PR{{ merged_count|pluralize }} merged, <strong>{{ opened_count }}</strong> opened ·
       <strong>{{ quiet_count }}</strong> quiet for a week or more</p>
   </div>
+  {% if has_mine %}
+  <nav class="seg" aria-label="Whose students">
+    <a href="{{ request.path }}"{% if not show_all %} aria-current="true"{% endif %}>My students</a>
+    <a href="{{ request.path }}?all=1"{% if show_all %} aria-current="true"{% endif %}>Everyone</a>
+  </nav>
+  {% endif %}
 </header>
 
 {% if flagged %}

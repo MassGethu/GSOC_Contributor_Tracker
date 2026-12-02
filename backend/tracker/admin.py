@@ -1,6 +1,8 @@
 from django.contrib import admin
+from django.utils.html import format_html
 
-from .models import ActivityInterval, Milestone, PullRequest, Season, Student, TrackedRepo
+from .models import (ActivityInterval, Document, Milestone, PullRequest, Season, Student,
+                     TrackedRepo)
 
 
 class TrackedRepoInline(admin.TabularInline):
@@ -71,6 +73,24 @@ class PullRequestAdmin(admin.ModelAdmin):
     list_filter = ["state"]
     search_fields = ["title", "repo__full_name", "repo__student__github_username"]
     list_select_related = ["repo"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Document)
+class DocumentAdmin(admin.ModelAdmin):
+    """Read-only: students add and remove their own documentation links on the member page."""
+    list_display = ["title", "student", "pull_request", "added_at", "link"]
+    search_fields = ["title", "student__github_username"]
+    list_select_related = ["student", "pull_request__repo"]
+
+    @admin.display(description="Google Doc")
+    def link(self, obj):
+        return format_html('<a href="{}" target="_blank" rel="noopener noreferrer">Open</a>', obj.url)
 
     def has_add_permission(self, request):
         return False

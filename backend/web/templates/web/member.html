@@ -134,5 +134,7 @@
   {% if season %}{% with prs=srow.prs title="Pull requests this season" %}{% include "web/_pr_list.html" %}{% endwith %}
   {% else %}{% with prs=row.prs|slice:":5" title="Pull requests" %}{% include "web/_pr_list.html" %}{% endwith %}{% endif %}
 </section>
+
+{% include "web/_documents.html" %}
 {% endblock %}
-{% block scripts %}<script src="{% static 'web/dashboard.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'web/dashboard.js' %}" defer></script>{% if is_me %}<script src="{% static 'web/documents.js' %}" defer></script>{% endif %}{% endblock %}

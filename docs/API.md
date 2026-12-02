@@ -215,30 +215,12 @@ class PullRequest(models.Model):        # Season view: replaces B5's recent_prs 
     class Meta:
         unique_together = [("repo", "number")]
 
-class ActivityInterval(models.Model):
-    SOURCES = [(s, s) for s in ("hackatime", "chatgpt", "claude_web", "gemini",
-                                "codex", "claude_code", "antigravity")]
-    student = models.ForeignKey(Student, on_delete=models.CASCADE)
-    repo = models.ForeignKey(TrackedRepo, on_delete=models.CASCADE)
-    source = models.CharField(max_length=20, choices=SOURCES)
-    kind = models.CharField(max_length=10, choices=[("human", "human"), ("agent", "agent")])
-    start = models.DateTimeField(db_index=True)
-    end = models.DateTimeField()
-    ref = models.CharField(max_length=64)
-    received_at = models.DateTimeField(auto_now_add=True)
-    class Meta:
-        constraints = [models.UniqueConstraint(
-            fields=["student", "source", "ref", "start"], name="uniq_interval")]
-
-class Season(models.Model):             # Season view: one GSoC season, set up by staff in admin
-    name = models.CharField(max_length=60)                    # "GSoC 2026"
-    starts_on = models.DateField()                            # IST dates, inclusive
-    ends_on = models.DateField()
-
-class Milestone(models.Model):          # marks on the season track: bonding, midterm, final…
-    season = models.ForeignKey(Season, related_name="milestones", on_delete=models.CASCADE)
-    name = models.CharField(max_length=60)
-    on = models.DateField()
+class Document(models.Model):           # D1: PR documentation as Google Doc links
+    student = models.ForeignKey(Student, related_name="documents", on_delete=models.CASCADE)
+    pull_request = models.ForeignKey(PullRequest, null=True, on_delete=models.SET_NULL)  # NULL = general document
+    title = models.CharField(max_length=120)
+    google_id = models.CharField(max_length=100)   # docs.google.com/document/d/<google_id>; we rebuild the URL
+    added_at = models.DateTimeField(auto_now_add=True)
 ```
 
 **Current season** = the season whose dates contain today (IST); if none does, the one that
@@ -283,3 +265,23 @@ Each member page gains a **Season so far** section:
 - the season's PRs
 
 Same rules as everywhere: human intervals only, deduplicated, IST, never ranked.
+
+### PR documentation (D1)
+
+Each member page has a **Documentation** card: links to the student's Google Docs, one per
+PR (adding another link for the same PR replaces it) plus any number of general documents
+(weekly reports, proposal drafts). PRs with a document show *Documented* in the PR list.
+
+- Only the student adds or removes their links (`POST /dashboard/documents/add/` with
+  `pr` (id or empty), `title`, `link`; `POST /dashboard/documents/<id>/delete/`). Everyone
+  who can see the dashboard (`_can_view`) sees them.
+- Accepted: `docs.google.com/document/d/<id>/…` links only. Drive files, “Publish to the
+  web” links, Sheets and Slides are refused with a message saying what to do. We keep the
+  id and rebuild the URL, so a stored link can only point at Google Docs.
+- When a link is added, the server fetches `…/document/d/<id>/export?format=txt` without
+  signing in. It must answer `200 text/plain`, i.e. the doc is shared as “anyone with the
+  link can view”; otherwise the student is told how to share it. That text is also what
+  the AI summary (D2) will read.
+- With `Accept: application/json` the add endpoint answers `{"redirect": ...}` or
+  `{"error": "<message for the student>"}` (400) instead of redirecting.
+- *Delete my data* removes the links; the docs stay in the student's Drive.

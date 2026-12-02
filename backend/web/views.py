@@ -21,7 +21,7 @@ from rest_framework.authtoken.models import Token
 
 from tracker import hackatime
 from tracker.hackatime_sync import sync_student
-from tracker.models import ActivityInterval, Student, TrackedRepo
+from tracker.models import ActivityInterval, PullRequest, Student, TrackedRepo
 
 from . import dashboard
 from . import season as seasons
@@ -96,8 +96,8 @@ def delete_my_data(request):
         if student and student.hackatime_access_token:
             hackatime.revoke(student.hackatime_access_token)   # best effort
         logout(request)
-        # Cascades to Student, TrackedRepo, ActivityInterval, the ingest token and the
-        # stored Hackatime token (tests/test_web.py checks each).
+        # Cascades to Student, TrackedRepo, ActivityInterval, Document links, the ingest token
+        # and the stored Hackatime token (tests/test_web.py checks each).
         user.delete()
         messages.success(request, "Your account and all your data have been deleted.")
         return redirect("web:privacy")
@@ -105,6 +105,7 @@ def delete_my_data(request):
     if student is not None:
         counts = {"intervals": ActivityInterval.objects.filter(student=student).count(),
                   "repos": student.repos.count(),
+                  "documents": student.documents.count(),
                   "hackatime": student.hackatime_connected}
     return render(request, "web/delete.html", {"student": student, "counts": counts})
 
@@ -310,11 +311,24 @@ def member(request, username):
         "group_labels": dashboard.GROUP_LABELS,
         "is_me": student.user_id == request.user.id,
     }
+    context.update(_documentation(student, context["is_me"]))
     if (season := seasons.current(now)) is not None:
         frame, srow = seasons.member(season, student, now)
         week_top, week_grid = seasons.week_scale(srow.peak_week)
         context.update(season=frame, srow=srow, week_scale=week_top, week_grid=week_grid)
     return render(request, "web/member.html", context)
+
+
+def _documentation(student: Student, is_me: bool) -> dict:
+    """The member page's Documentation card (D1): their Google Doc links, which PRs have one,
+    and, on your own page, the PRs you can attach a new link to."""
+    docs = list(student.documents.select_related("pull_request__repo"))
+    context = {"documents": docs,
+               "documented": {d.pull_request_id for d in docs if d.pull_request_id}}
+    if is_me:
+        context["my_prs"] = list(PullRequest.objects.filter(repo__student=student)
+                                 .select_related("repo"))
+    return context
 
 
 @login_required

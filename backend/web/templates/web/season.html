@@ -16,9 +16,8 @@
 {% with s=season.season %}
 <header class="dash-head season-head">
   <div class="dash-title">
-    <p class="eyebrow">Season · {{ s.starts_on|date:"j M" }} – {{ s.ends_on|date:"j M Y" }}</p>
     <h1>{{ s.name }}</h1>
-    <p class="summary">
+    <p class="summary">{{ s.starts_on|date:"j M" }} – {{ s.ends_on|date:"j M Y" }} ·
       {% if season.status == "live" %}<strong>Week {{ season.current_week }} of {{ season.weeks|length }}</strong> · {{ season.days_left }} day{{ season.days_left|pluralize }} left
       {% elif season.status == "upcoming" %}Starts <strong>{{ s.starts_on|date:"j M" }}</strong>, in {{ season.days_to_start }} day{{ season.days_to_start|pluralize }}
       {% else %}Ended <strong>{{ s.ends_on|date:"j M Y" }}</strong>{% endif %}

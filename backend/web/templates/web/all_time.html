@@ -7,9 +7,8 @@
 {% include "web/_season_picker.html" %}
 <header class="dash-head season-head">
   <div class="dash-title">
-    <p class="eyebrow">Every season and the time between</p>
     <h1>All time</h1>
-    <p class="summary"><strong>{{ total|hm }}</strong> of effort ·
+    <p class="summary">Every season and the time between · <strong>{{ total|hm }}</strong> of effort ·
       <strong>{{ opened }}</strong> PR{{ opened|pluralize }} opened · <strong>{{ merged }}</strong> merged</p>
   </div>
   {% if rows %}
@@ -30,9 +29,9 @@
     <tr>
       <th scope="col">Member</th>
       <th scope="col" class="num">Total</th>
-      <th scope="col" class="num"><span class="key editor"></span>Editor</th>
-      <th scope="col" class="num"><span class="key chat"></span>AI chat</th>
-      <th scope="col" class="num"><span class="key agent"></span>Agents</th>
+      <th scope="col" class="num src"><span class="key editor"></span>Editor</th>
+      <th scope="col" class="num src"><span class="key chat"></span>AI chat</th>
+      <th scope="col" class="num src"><span class="key agent"></span>Agents</th>
       <th scope="col" class="num">Active weeks</th>
       <th scope="col" class="num">PRs opened</th>
       <th scope="col" class="num">Merged</th>
@@ -51,9 +50,9 @@
         </span>
       </td>
       <td class="num total" data-label="Total">{{ row.total|hm }}</td>
-      <td class="num" data-label="Editor">{{ row.by_group.editor|hm }}</td>
-      <td class="num" data-label="AI chat">{{ row.by_group.chat|hm }}</td>
-      <td class="num" data-label="Agents">{{ row.by_group.agent|hm }}</td>
+      <td class="num src" data-label="Editor">{{ row.by_group.editor|hm }}</td>
+      <td class="num src" data-label="AI chat">{{ row.by_group.chat|hm }}</td>
+      <td class="num src" data-label="Agents">{{ row.by_group.agent|hm }}</td>
       <td class="num" data-label="Active weeks"><span class="days">{{ row.active_weeks }}{% if row.weeks %}<span class="of">/{{ row.weeks }}</span>{% endif %}</span></td>
       <td class="num" data-label="PRs opened">{% if row.opened %}{{ row.opened }}{% else %}<span class="none">0</span>{% endif %}</td>
       <td class="num" data-label="Merged">{% if row.merged %}<span class="merged-count">{{ row.merged }}</span>{% else %}<span class="none">0</span>{% endif %}</td>

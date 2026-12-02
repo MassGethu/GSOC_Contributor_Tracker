@@ -9,8 +9,7 @@
 <header class="member-head">
   <img class="avatar lg" src="https://github.com/{{ row.student.github_username|urlencode }}.png?size=128" alt="" width="64" height="64" decoding="async">
   <div class="member-id">
-    <p class="eyebrow">Member{% if is_me %} · you{% endif %}</p>
-    <h1>{{ row.student.github_username }}</h1>
+    <h1>{{ row.student.github_username }}{% if is_me %} <span class="you-tag">You</span>{% endif %}</h1>
     <p class="member-links">
       {% for repo in row.repos %}<a class="mono" href="https://github.com/{{ repo.full_name }}" target="_blank" rel="noopener noreferrer">{{ repo.full_name }}</a>{% if not forloop.last %}<span class="sep">·</span>{% endif %}{% endfor %}
       <span class="sep">·</span><a href="https://github.com/{{ row.student.github_username|urlencode }}" target="_blank" rel="noopener noreferrer">GitHub profile</a>

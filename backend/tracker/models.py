@@ -65,6 +65,33 @@ class PullRequest(models.Model):
         return f"{self.repo}#{self.number}"
 
 
+class Document(models.Model):
+    """A PDF a student wrote to document a PR, or a general document (weekly report,
+    proposal draft) when `pull_request` is empty. D1: the file itself lives in storage
+    (Supabase on staging, disk locally) under `key`; this row only describes it.
+    A row is `pending` from the moment the upload is requested until the server has
+    checked the stored file (a real PDF, within the size limit); only `ready` rows show."""
+    PENDING, READY = "pending", "ready"
+
+    student = models.ForeignKey(Student, related_name="documents", on_delete=models.CASCADE)
+    # Removing a repo deletes its PRs; their documents stay, as general documents.
+    pull_request = models.ForeignKey(PullRequest, related_name="documents", null=True,
+                                     blank=True, on_delete=models.SET_NULL)
+    title = models.CharField(max_length=120)
+    key = models.CharField(max_length=200, unique=True)    # "<student id>/<uuid>.pdf"
+    size = models.PositiveIntegerField()                   # bytes
+    pages = models.PositiveIntegerField(null=True, blank=True)
+    status = models.CharField(max_length=7, default=PENDING,
+                              choices=[(PENDING, PENDING), (READY, READY)])
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-uploaded_at"]
+
+    def __str__(self):
+        return f"{self.student}: {self.title}"
+
+
 class ActivityInterval(models.Model):
     SOURCES = [(s, s) for s in SOURCES]
 

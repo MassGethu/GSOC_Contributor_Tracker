@@ -110,7 +110,8 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/club.devforge.gsoc-track
 
 It runs once straight away. To check it, run
 `launchctl print gui/$(id -u)/club.devforge.gsoc-tracker | grep -E "runs|last exit code"`:
-you want `last exit code = 0`, and `~/.gsoc-tracker/sync.log` shows what it did.
+you want `last exit code = 0`, and `~/.gsoc-tracker/sync.log` shows what it did. Each
+run there starts with a line like `--- 2026-12-02 10:00 +0530 gsoc-tracker sync`.
 
 If `bootstrap` says `Bootstrap failed: 5: Input/output error`, the schedule is already
 on; you don't need to run it again (and you don't need root).

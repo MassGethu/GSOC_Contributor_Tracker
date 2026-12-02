@@ -183,6 +183,12 @@ HACKATIME_BASE_URL = os.environ.get("HACKATIME_BASE_URL", "https://hackatime.hac
 HACKATIME_OAUTH_CLIENT_ID = os.environ.get("HACKATIME_OAUTH_CLIENT_ID", "")
 HACKATIME_OAUTH_CLIENT_SECRET = os.environ.get("HACKATIME_OAUTH_CLIENT_SECRET", "")
 
+# --- AI summaries of documentation (D2) -----------------------------------------------
+# Only `manage.py summarise_documents` (GitHub Actions) uses these; the web app never calls
+# the AI provider. No key = no summaries, and the command says so.
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
+
 # --- Django REST Framework (API.md §2) ------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [

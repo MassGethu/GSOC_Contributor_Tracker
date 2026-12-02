@@ -192,6 +192,7 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 SUPABASE_DOCS_BUCKET = os.environ.get("SUPABASE_DOCS_BUCKET", "docs")
 MEDIA_ROOT = BASE_DIR / "media"
+DOCS_LOCAL_STORAGE = DEBUG           # tests switch it on with the `settings` fixture
 DOCS_MAX_BYTES = 10 * 1024 * 1024
 
 # --- Django REST Framework (API.md §2) ------------------------------------------

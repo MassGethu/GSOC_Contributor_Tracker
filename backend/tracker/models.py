@@ -124,6 +124,32 @@ class WeeklyNote(models.Model):
     def __str__(self):
         return f"{self.student}: week of {self.week_of}"
 
+class Mentor(models.Model):
+    """A GitHub account that may open the mentor area (A1). Added by staff in admin, keyed
+    on the GitHub username so it can be set before the mentor's first sign-in. Staff
+    accounts (faculty) are mentors without a row.
+
+    `students` are the members this mentor looks after (A3). Empty means "everyone": with one
+    teacher for the whole group, nobody has to link anyone for the mentor area to work."""
+    github_username = models.CharField(max_length=39, unique=True,
+                                       help_text="Their GitHub login, e.g. octocat. Case doesn't matter.")
+    students = models.ManyToManyField(Student, related_name="mentors", blank=True,
+                                      help_text="Leave empty to see everyone by default.")
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["github_username"]
+
+    def __str__(self):
+        return self.github_username
+
+    def clean(self):
+        self.github_username = self.github_username.strip().lstrip("@")
+        if (Mentor.objects.filter(github_username__iexact=self.github_username)
+                .exclude(pk=self.pk).exists()):
+            raise ValidationError({"github_username": "That account is already a mentor."})
+
+
 class ActivityInterval(models.Model):
     SOURCES = [(s, s) for s in SOURCES]
 

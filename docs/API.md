@@ -237,6 +237,11 @@ class WeeklyNote(models.Model):         # J4: what I did, what blocked me
     blocked = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+class Mentor(models.Model):             # A1/A3: who may open /dashboard/mentor/, set in admin
+    github_username = models.CharField(max_length=39, unique=True)   # matched case-insensitively
+    students = models.ManyToManyField(Student, related_name="mentors", blank=True)  # empty = everyone
+    added_at = models.DateTimeField(auto_now_add=True)
 ```
 
 **Current season** = the season whose dates contain today (IST); if none does, the one that
@@ -259,8 +264,9 @@ One table, last 7 days, **sorted alphabetically — never by hours.**
 - Clicking a name opens a per-student page with a 7-day bar chart split by source.
   Under it, one 24 h strip per day shows *when* (IST), one lane per source, and the
   student's 5 most recent PRs on their registered repos.
-- Who can see it: signed-in members who accepted the privacy page, and staff. One
-  function (`_can_view` in `web/views.py`) decides, so narrowing it later is one change.
+- Who can see it: signed-in members who accepted the privacy page, and mentors (open
+  question 2, decided 2 Dec: it stays visible to students). One function (`_can_view` in
+  `web/views.py`) decides, so narrowing it later is one change.
 - PRs are fetched by the hourly workflow (`sync_github_prs`) and stored on the repo row;
   page loads never call GitHub.
 - Footer note on the page: *"Self-reported engagement signals, not verified
@@ -312,9 +318,22 @@ PR (adding another link for the same PR replaces it) plus any number of general 
   `{"error": "<message for the student>"}` (400) instead of redirecting.
 - *Delete my data* removes the links; the docs stay in the student's Drive.
 
+### Mentors (A1–A3)
+
+- **Who is a mentor** (`web/roles.py`): any staff account (faculty, admins), plus each GitHub
+  account listed under *Mentors* in Django admin. Sign-in stays GitHub; the match is on the
+  GitHub login, case-insensitive, so a mentor can be added before their first sign-in.
+  Mentors don't need to accept the student privacy page to use the mentor area.
+- **Mentors only:** every page under `/dashboard/mentor/` answers **403** to anyone else,
+  students included. The nav shows *Mentor* only to mentors.
+- **Assigned students:** a Mentor row may list students. With some listed, mentor pages
+  show *My students* by default and `?all=1` shows everyone; with none listed (and for staff
+  without a row) they show everyone and there is no switch.
+- `/dashboard/start/` sends a mentor who isn't also a set-up student to the mentor area.
+
 ### Mentor view (M1)
 
-`/dashboard/mentor/` ("This week" in the nav) answers *who needs a look this week?* over the
+`/dashboard/mentor/` ("Mentor" in the nav) answers *who needs a look this week?* over the
 last 7 IST days (`web/mentor.py`). One card per member with something to flag, alphabetical:
 
 - **Quiet:** no human activity for 7 days or more, or none yet
@@ -325,7 +344,7 @@ Everyone else is listed after the cards in one line. No hours on the page and no
 - **Blocked:** *what blocked me* from this week's note, or last week's when there's no note
   yet this week (a note this week with no blocker clears it)
 
-Same access as the other dashboard pages until open question 2 is decided.
+Mentors only (see above).
 
 ### AI summaries of documentation (D2)
 

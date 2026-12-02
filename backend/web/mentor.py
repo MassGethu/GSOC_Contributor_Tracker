@@ -48,11 +48,14 @@ class Look:
         return bool(self.blocker or self.quiet or self.docs or self.opened or self.merged)
 
 
-def looks(now: datetime) -> tuple[list[Look], list, datetime]:
-    """(every member's Look, alphabetical; the window's dates; its start)."""
+def looks(now: datetime, ids: set[int] | None = None) -> tuple[list[Look], list, datetime]:
+    """(every member's Look, alphabetical; the window's dates; its start). `ids` narrows it
+    to one mentor's students (web/roles.scope); None is everyone."""
     dates, start, _ = window(now)
-    students = list(Student.objects.filter(consented_at__isnull=False)
-                    .prefetch_related("repos__pull_requests").order_by("github_username"))
+    members = Student.objects.filter(consented_at__isnull=False)
+    if ids is not None:
+        members = members.filter(id__in=ids)
+    students = list(members.prefetch_related("repos__pull_requests").order_by("github_username"))
     ids = [s.id for s in students]
     last = dict(ActivityInterval.objects.filter(student_id__in=ids, kind="human")
                 .values("student_id").annotate(last=Max("end"))

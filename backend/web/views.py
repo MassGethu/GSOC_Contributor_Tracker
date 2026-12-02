@@ -30,6 +30,7 @@ from . import season as seasons
 from . import lifetime
 from .forms import RepoForm
 from .notes import note_context
+from .roles import is_mentor
 from .setup import check as setup_check
 
 
@@ -124,11 +125,11 @@ def sign_in(request):
 @login_required
 def start(request):
     """Send a signed-in user to their next onboarding step, or home once they're set up
-    (anything uploaded yet). Staff without a student profile are mentors: straight home."""
+    (anything uploaded yet). Mentors who aren't also set-up students go to the mentor area."""
     student = _student(request)
+    if is_mentor(request.user) and (student is None or student.consented_at is None):
+        return redirect("web:mentor")
     if student is None:
-        if request.user.is_staff:
-            return redirect("web:members")
         return render(request, "web/no_profile.html", status=403)
     if student.consented_at is None:
         return redirect("web:privacy")
@@ -269,12 +270,12 @@ def hackatime_disconnect(request):
 
 
 # --- Members dashboard (B5) -------------------------------------------------------------------
-# Who may look (master context §12, Q2 is still open): any signed-in member who accepted
-# the privacy page, plus staff (mentors, faculty). Change `_can_view` to narrow it.
+# Who may look (master context §12, Q2 decided 2 Dec: stays open to students): any signed-in
+# member who accepted the privacy page, plus mentors (web/roles.py: staff and Mentor rows).
 
 def _can_view(request):
     """None if the viewer may see the dashboard, else the response to send instead."""
-    if request.user.is_staff:
+    if is_mentor(request.user):
         return None
     student = _student(request)
     if student is None:

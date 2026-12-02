@@ -126,9 +126,9 @@ def test_start_sends_student_with_uploads_home(client):
     assert client.get(START).url == "/dashboard/"
 
 
-def test_start_sends_staff_without_profile_home(client):
+def test_start_sends_staff_without_profile_to_the_mentor_area(client):
     client.force_login(get_user_model().objects.create_user(username="mentor", is_staff=True))
-    assert client.get(START).url == "/dashboard/"
+    assert client.get(START).url == "/dashboard/mentor/"
 
 
 def test_start_without_student_profile_is_403(client):

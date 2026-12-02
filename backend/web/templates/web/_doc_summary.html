@@ -1,0 +1,16 @@
+{% comment %}One document's AI summary (D2, #40). Needs `doc`. The summary is model output from
+a student's text: always escaped (linebreaksbr escapes), always labelled.{% endcomment %}
+<div class="doc-summary{% if doc.summary_state != 'ok' %} muted{% endif %}">
+  {% if doc.summary %}
+  <p class="doc-summary-label"><span class="ai-tag">AI summary</span>
+    of the version from <time datetime="{{ doc.text_read_at|date:'c' }}">{{ doc.text_read_at|date:"j M, H:i" }}</time>{% if doc.summary_trimmed %} · first part of a long doc only{% endif %} · check the doc before relying on it</p>
+  {% if doc.summary_state == "unreadable" %}<p class="doc-summary-note">We can't read this doc any more (its sharing may have changed), so this summary may be out of date.</p>{% endif %}
+  <p class="doc-summary-text">{{ doc.summary|linebreaksbr }}</p>
+  {% elif doc.summary_state == "unreadable" %}
+  <p class="doc-summary-note">No AI summary: we can't read this doc (its sharing may have changed).</p>
+  {% elif doc.summary_state == "empty" %}
+  <p class="doc-summary-note">No AI summary: the doc has no text yet.</p>
+  {% else %}
+  <p class="doc-summary-note">No AI summary yet.</p>
+  {% endif %}
+</div>

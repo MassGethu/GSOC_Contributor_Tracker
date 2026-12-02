@@ -221,6 +221,14 @@ class Document(models.Model):           # D1: PR documentation as Google Doc lin
     title = models.CharField(max_length=120)
     google_id = models.CharField(max_length=100)   # docs.google.com/document/d/<google_id>; we rebuild the URL
     added_at = models.DateTimeField(auto_now_add=True)
+    # D2 AI summary, written only by `manage.py summarise_documents`:
+    summary = models.TextField(blank=True)
+    summary_state = models.CharField(max_length=10, blank=True)   # "" (not yet) | ok | unreadable | empty
+    summary_model = models.CharField(max_length=80, blank=True)
+    summary_trimmed = models.BooleanField(default=False)          # only the start of a long doc was read
+    text_sha256 = models.CharField(max_length=64, blank=True)     # of the text summarised
+    text_read_at = models.DateTimeField(null=True)                # the version the summary describes
+    checked_at = models.DateTimeField(null=True)                  # last fetch from Google
 ```
 
 **Current season** = the season whose dates contain today (IST); if none does, the one that
@@ -285,3 +293,21 @@ PR (adding another link for the same PR replaces it) plus any number of general 
 - With `Accept: application/json` the add endpoint answers `{"redirect": ...}` or
   `{"error": "<message for the student>"}` (400) instead of redirecting.
 - *Delete my data* removes the links; the docs stay in the student's Drive.
+
+### AI summaries of documentation (D2)
+
+Under each linked doc, the member page shows a short **AI summary** for mentors: what the
+PR does, the changes, how it was tested, open questions. It is labelled as AI and says which
+version of the doc it describes ("of the version from 3 Dec, 10:00").
+
+- Written by `manage.py summarise_documents`, run by `.github/workflows/summaries.yml`
+  every 15 minutes. Pages never call the AI provider.
+- Each run takes up to 8 due documents: never summarised first, then any not checked for
+  24 hours. It fetches the doc's text (first 16,000 characters) and calls the AI only if the
+  text's SHA-256 changed. It stops at the provider's rate limit; the next run carries on.
+- A doc that stops being readable keeps its old summary, marked out of date. An empty doc
+  gets no summary. The doc text is treated as untrusted input: the prompt says to describe
+  it and never follow instructions in it, and the summary is rendered escaped.
+- Provider: Groq (`GROQ_API_KEY`, model `GROQ_MODEL`, default `openai/gpt-oss-20b`). With no
+  key the command says so and does nothing; pages show "No AI summary yet."
+

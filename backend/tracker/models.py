@@ -78,6 +78,19 @@ class Document(models.Model):
     google_id = models.CharField(max_length=100)          # the <id> in docs.google.com/document/d/<id>
     added_at = models.DateTimeField(auto_now_add=True)
 
+    # AI summary (D2), written only by `manage.py summarise_documents`. Docs can change
+    # after they're linked, so we keep a hash of the text we summarised and when we read it.
+    SUMMARY_OK, SUMMARY_UNREADABLE, SUMMARY_EMPTY = "ok", "unreadable", "empty"
+    summary = models.TextField(blank=True)
+    summary_state = models.CharField(max_length=10, blank=True, choices=[
+        (SUMMARY_OK, "summarised"), (SUMMARY_UNREADABLE, "can't read the doc"),
+        (SUMMARY_EMPTY, "the doc has no text")])                 # "" = not looked at yet
+    summary_model = models.CharField(max_length=80, blank=True)
+    summary_trimmed = models.BooleanField(default=False)     # only the start of a long doc was read
+    text_sha256 = models.CharField(max_length=64, blank=True)
+    text_read_at = models.DateTimeField(null=True, blank=True)    # the version the summary describes
+    checked_at = models.DateTimeField(null=True, blank=True)      # last time we fetched the doc
+
     class Meta:
         ordering = ["-added_at"]
 

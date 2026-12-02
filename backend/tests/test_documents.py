@@ -1,32 +1,46 @@
-"""D1 (#39): PR documentation PDFs: checks, the three-step upload, who may open and
-delete them, and Delete my data. Uses LocalStorage in a temp folder; the Supabase
-backend is tested against a faked `requests`, never the network."""
-import io
+"""D1 (#39): PR documentation as Google Doc links: parsing, the sharing check, adding,
+replacing, removing, who sees what, and Delete my data. Google is faked; no network."""
 from datetime import UTC, datetime
-from pathlib import Path
-from urllib.parse import urlsplit
 
 import pytest
+import requests
 from django.contrib.auth import get_user_model
-from pypdf import PdfWriter
 
 from tracker.models import Document, PullRequest, Student, TrackedRepo
 from web import documents
 
 pytestmark = pytest.mark.django_db
-NEW, DELETE_ME = "/dashboard/documents/new/", "/dashboard/settings/delete/"
+ADD, DELETE_ME = "/dashboard/documents/add/", "/dashboard/settings/delete/"
 WHEN = datetime(2026, 11, 20, tzinfo=UTC)
+DOC_ID = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-xyz"
+LINK = f"https://docs.google.com/document/d/{DOC_ID}/edit?usp=sharing"
 
 
-def pdf(pages=2, password=None) -> bytes:
-    writer = PdfWriter()
-    for _ in range(pages):
-        writer.add_blank_page(width=200, height=200)
-    if password:
-        writer.encrypt(password)
-    out = io.BytesIO()
-    writer.write(out)
-    return out.getvalue()
+class FakeGoogle:
+    """Stands in for requests.get against the export URL."""
+    def __init__(self, status=200, content_type="text/plain; charset=utf-8", error=None):
+        self.status_code, self.error = status, error
+        self.headers = {"content-type": content_type}
+        self.urls = []
+
+    def __call__(self, url, **kwargs):
+        self.urls.append(url)
+        if self.error:
+            raise self.error
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+@pytest.fixture
+def google(monkeypatch):
+    fake = FakeGoogle()
+    monkeypatch.setattr(documents.requests, "get", fake)
+    return fake
 
 
 def make_student(username, consented=True):
@@ -41,14 +55,6 @@ def make_student(username, consented=True):
     return student
 
 
-@pytest.fixture(autouse=True)
-def local_storage(settings, tmp_path):
-    settings.SUPABASE_URL = ""
-    settings.DOCS_LOCAL_STORAGE = True
-    settings.MEDIA_ROOT = tmp_path
-    return tmp_path
-
-
 @pytest.fixture
 def asha(client):
     student = make_student("asha")
@@ -56,249 +62,152 @@ def asha(client):
     return student
 
 
-def stored(tmp_path) -> list[Path]:
-    return [p for p in (tmp_path / "docs").rglob("*.pdf")] if (tmp_path / "docs").exists() else []
-
-
-def upload(client, student, data: bytes, title="My PR notes", pr="mine"):
-    """The browser's three steps. Returns the confirm response."""
+def add(client, student, link=LINK, title="My PR notes", pr="mine", json=False):
     if pr == "mine":
         pr = PullRequest.objects.get(repo__student=student).pk
-    slot = client.post(NEW, {"title": title, "pr": pr or "", "size": len(data)})
-    assert slot.status_code == 200, slot.json()
-    target = slot.json()["upload"]
-    put = client.generic("PUT", target["url"], data, content_type="application/pdf")
-    assert put.status_code == 200
-    return client.post(slot.json()["confirm"])
+    headers = {"HTTP_ACCEPT": "application/json"} if json else {}
+    return client.post(ADD, {"title": title, "pr": pr or "", "link": link}, **headers)
 
 
-# --- The checks -----------------------------------------------------------------------
+# --- Parsing links --------------------------------------------------------------------
 
-def test_inspect_pdf_counts_pages():
-    assert documents.inspect_pdf(pdf(3)) == 3
-
-
-@pytest.mark.parametrize("data, says", [
-    (b"PK\x03\x04 a word file", "isn't a PDF"),
-    (b"%PDF-1.7 then garbage", "damaged"),
-    (pdf(1, password="secret"), "password-protected"),
+@pytest.mark.parametrize("link", [
+    LINK,
+    f"https://docs.google.com/document/d/{DOC_ID}",
+    f"https://docs.google.com/document/u/1/d/{DOC_ID}/edit#heading=h.1",
+    f"docs.google.com/document/d/{DOC_ID}/view",
+    f"  {LINK}  ",
 ])
-def test_inspect_pdf_refuses(data, says):
-    with pytest.raises(documents.InvalidDocument, match=says):
-        documents.inspect_pdf(data)
+def test_google_id_from_normal_links(link):
+    assert documents.google_id(link) == DOC_ID
 
 
-def test_inspect_pdf_refuses_big_files(settings):
-    settings.DOCS_MAX_BYTES = 100
-    with pytest.raises(documents.InvalidDocument, match="bigger than"):
-        documents.inspect_pdf(pdf(1))
+@pytest.mark.parametrize("link, says", [
+    ("", "Paste the link"),
+    (f"https://drive.google.com/file/d/{DOC_ID}/view", "Save as Google Docs"),
+    (f"https://docs.google.com/document/d/e/{DOC_ID}/pub", "Publish to the web"),
+    (f"https://docs.google.com/spreadsheets/d/{DOC_ID}/edit", "Sheets and Slides"),
+    (f"https://evil.example/document/d/{DOC_ID}/edit", "Only Google Docs"),
+    (f"https://docs.google.com.evil.example/document/d/{DOC_ID}", "Only Google Docs"),
+    ("https://docs.google.com/document/d/short/edit", "isn't a Google Docs document"),
+    ("javascript:alert(1)", "Only Google Docs"),
+])
+def test_google_id_refuses(link, says):
+    with pytest.raises(documents.InvalidLink, match=says):
+        documents.google_id(link)
 
 
-# --- Upload ---------------------------------------------------------------------------
+# --- The sharing check ----------------------------------------------------------------
 
-def test_upload_end_to_end(client, asha, local_storage):
-    response = upload(client, asha, pdf(4))
-    assert response.status_code == 200
-    assert response.json()["redirect"] == "/dashboard/students/asha/#documentation"
+def test_shared_doc_passes_and_only_google_is_asked(google):
+    documents.check_shared(DOC_ID)
+    assert google.urls == [f"https://docs.google.com/document/d/{DOC_ID}/export?format=txt"]
+
+
+@pytest.mark.parametrize("fake, says", [
+    (FakeGoogle(200, "text/html"), "isn't shared yet"),        # Google's sign-in page
+    (FakeGoogle(401), "isn't shared yet"),
+    (FakeGoogle(404, "text/html"), "doesn't exist"),
+    (FakeGoogle(error=requests.ConnectionError()), "didn't answer"),
+])
+def test_unreadable_docs_are_refused(monkeypatch, fake, says):
+    monkeypatch.setattr(documents.requests, "get", fake)
+    with pytest.raises(documents.InvalidLink, match=says):
+        documents.check_shared(DOC_ID)
+
+
+# --- Adding ---------------------------------------------------------------------------
+
+def test_add_link_to_a_pr(client, asha, google):
+    response = add(client, asha)
+    assert response.status_code == 302 and response.url == "/dashboard/students/asha/#documentation"
     doc = Document.objects.get()
-    assert (doc.status, doc.pages, doc.title) == ("ready", 4, "My PR notes")
-    assert doc.key.startswith(f"{asha.pk}/") and len(stored(local_storage)) == 1
+    assert (doc.title, doc.google_id) == ("My PR notes", DOC_ID)
+    assert doc.url == f"https://docs.google.com/document/d/{DOC_ID}/edit"
 
     html = client.get("/dashboard/students/asha/").content.decode()
-    assert "My PR notes" in html and "Documented" in html and "4 pages" in html
+    assert "My PR notes" in html and "Documented" in html and doc.url in html
     assert "Needs `documents`" not in html                   # template comment never leaks
 
 
-def test_general_document_has_no_pr(client, asha):
-    upload(client, asha, pdf(1), title="Week 3 report", pr=None)
+def test_add_answers_json_for_the_page_script(client, asha, google):
+    assert add(client, asha, json=True).json() == {"redirect": "/dashboard/students/asha/#documentation"}
+    google.status_code = 403
+    response = add(client, asha, json=True)
+    assert response.status_code == 400 and "isn't shared yet" in response.json()["error"]
+
+
+def test_general_document_has_no_pr(client, asha, google):
+    add(client, asha, title="Week 3 report", pr=None)
     assert Document.objects.get().pull_request is None
     assert "General document" in client.get("/dashboard/students/asha/").content.decode()
 
 
-def test_new_upload_for_same_pr_replaces_the_old_one(client, asha, local_storage):
-    upload(client, asha, pdf(1), title="First draft")
-    upload(client, asha, pdf(2), title="Final")
+def test_new_link_for_same_pr_replaces_the_old_one(client, asha, google):
+    add(client, asha, title="First draft")
+    add(client, asha, title="Final")
     assert list(Document.objects.values_list("title", flat=True)) == ["Final"]
-    assert len(stored(local_storage)) == 1
 
 
-def test_not_a_pdf_is_deleted_after_the_check(client, asha, local_storage):
-    response = upload(client, asha, b"PK\x03\x04 not a pdf")
-    assert response.status_code == 400 and "isn't a PDF" in response.json()["error"]
-    assert not Document.objects.exists() and stored(local_storage) == []
+def test_private_doc_is_refused_with_sharing_steps(client, asha, google):
+    google.headers["content-type"] = "text/html"
+    response = add(client, asha)
+    assert response.status_code == 302 and not Document.objects.exists()
+    html = client.get(response.url).content.decode()
+    assert "Anyone with the link" in html
 
 
 @pytest.mark.parametrize("fields, says", [
-    ({"title": "", "size": 10}, "title"),
-    ({"title": "x", "size": 0}, "empty"),
-    ({"title": "x", "size": 11 * 2**20}, "bigger than 10 MB"),
-    ({"title": "x"}, "Choose a PDF"),
+    ({"title": "", "link": LINK}, "title"),
+    ({"title": "x", "link": "https://example.com/doc"}, "Only Google Docs"),
 ])
-def test_new_rejects_bad_fields(client, asha, fields, says):
-    response = client.post(NEW, fields)
+def test_add_rejects_bad_fields(client, asha, google, fields, says):
+    response = client.post(ADD, fields, HTTP_ACCEPT="application/json")
     assert response.status_code == 400 and says in response.json()["error"]
     assert not Document.objects.exists()
 
 
-def test_cannot_attach_to_someone_elses_pr(client, asha):
+def test_cannot_attach_to_someone_elses_pr(client, asha, google):
     other = make_student("bilal")
     pr = PullRequest.objects.get(repo__student=other)
-    response = client.post(NEW, {"title": "x", "size": 10, "pr": pr.pk})
+    response = client.post(ADD, {"title": "x", "link": LINK, "pr": pr.pk},
+                           HTTP_ACCEPT="application/json")
     assert response.status_code == 400 and "isn't one of yours" in response.json()["error"]
 
 
-def test_upload_needs_consent(client):
-    student = make_student("chen", consented=False)
-    client.force_login(student.user)
-    assert client.post(NEW, {"title": "x", "size": 10}).status_code == 403
-
-
-def test_upload_says_when_storage_is_not_set_up(client, asha, settings):
-    settings.DOCS_LOCAL_STORAGE = False
-    response = client.post(NEW, {"title": "x", "size": 10})
-    assert response.status_code == 503 and "isn't set up" in response.json()["error"]
-    assert "isn't set up on this server" in client.get("/dashboard/students/asha/").content.decode()
-
-
-def test_local_upload_needs_the_signed_token(client, asha):
-    slot = client.post(NEW, {"title": "x", "size": 10}).json()
-    url = urlsplit(slot["upload"]["url"]).path
-    assert client.generic("PUT", url + "?token=forged", b"%PDF-").status_code == 403
-
-
-def test_cannot_confirm_someone_elses_upload(client, asha):
-    slot = client.post(NEW, {"title": "x", "size": 10}).json()
-    other = make_student("bilal")
-    client.force_login(other.user)
-    assert client.post(slot["confirm"]).status_code == 404
-
-
-# --- Open and delete ------------------------------------------------------------------
-
-def test_other_members_can_open_a_document(client, asha):
-    upload(client, asha, pdf(1))
-    doc = Document.objects.get()
-    reader = make_student("bilal")
-    client.force_login(reader.user)
-    response = client.get(f"/dashboard/documents/{doc.pk}/")
-    assert response.status_code == 200 and response["Content-Type"] == "application/pdf"
-    assert b"".join(response.streaming_content).startswith(b"%PDF-")
-    page = client.get("/dashboard/students/asha/").content.decode()
-    assert "My PR notes" in page and "data-docs-upload" not in page and "Delete" not in page
-
-
-def test_opening_needs_sign_in_and_consent(client, asha):
-    upload(client, asha, pdf(1))
-    url = f"/dashboard/documents/{Document.objects.get().pk}/"
-    client.logout()
-    assert client.get(url).status_code == 302                          # to sign in
+def test_adding_needs_sign_in_and_consent(client, google):
+    assert client.post(ADD, {"title": "x", "link": LINK}).status_code == 302   # to sign in
     client.force_login(make_student("chen", consented=False).user)
-    assert client.get(url).url == "/dashboard/privacy/"
+    assert client.post(ADD, {"title": "x", "link": LINK}).status_code == 404
+    assert not Document.objects.exists()
 
 
-def test_pending_documents_cannot_be_opened(client, asha):
-    slot = client.post(NEW, {"title": "x", "size": 10})
-    assert slot.status_code == 200
-    assert client.get(f"/dashboard/documents/{Document.objects.get().pk}/").status_code == 404
+# --- Who sees what, removing ----------------------------------------------------------
+
+def test_other_members_see_the_link_but_no_form(client, asha, google):
+    add(client, asha)
+    client.force_login(make_student("bilal").user)
+    page = client.get("/dashboard/students/asha/").content.decode()
+    assert "My PR notes" in page and DOC_ID in page
+    assert "data-docs-add" not in page and "Remove" not in page
 
 
-def test_delete_own_document(client, asha, local_storage):
-    upload(client, asha, pdf(1))
-    doc = Document.objects.get()
-    response = client.post(f"/dashboard/documents/{doc.pk}/delete/")
+def test_remove_own_link(client, asha, google):
+    add(client, asha)
+    response = client.post(f"/dashboard/documents/{Document.objects.get().pk}/delete/")
     assert response.status_code == 302 and response.url.endswith("#documentation")
-    assert not Document.objects.exists() and stored(local_storage) == []
+    assert not Document.objects.exists()
 
 
-def test_cannot_delete_someone_elses_document(client, asha):
-    upload(client, asha, pdf(1))
+def test_cannot_remove_someone_elses_link(client, asha, google):
+    add(client, asha)
     client.force_login(make_student("bilal").user)
     assert client.post(f"/dashboard/documents/{Document.objects.get().pk}/delete/").status_code == 404
     assert Document.objects.count() == 1
 
 
-# --- Delete my data -------------------------------------------------------------------
-
-def test_delete_my_data_removes_the_files(client, asha, local_storage):
-    upload(client, asha, pdf(1))
-    assert "1</b> documentation PDF" in client.get(DELETE_ME).content.decode()
+def test_delete_my_data_removes_the_links(client, asha, google):
+    add(client, asha)
+    assert "1</b> documentation link" in client.get(DELETE_ME).content.decode()
     client.post(DELETE_ME, {"confirm": "asha"})
-    assert not Document.objects.exists() and stored(local_storage) == []
-
-
-def test_delete_my_data_stops_if_storage_is_down(client, asha, monkeypatch):
-    upload(client, asha, pdf(1))
-
-    def down(self, keys):
-        raise documents.StorageError("down")
-    monkeypatch.setattr(documents.LocalStorage, "delete", down)
-    response = client.post(DELETE_ME, {"confirm": "asha"})
-    assert response.url == DELETE_ME
-    assert Student.objects.filter(pk=asha.pk).exists() and Document.objects.count() == 1
-
-
-# --- Supabase backend (faked HTTP) ----------------------------------------------------
-
-class FakeResponse:
-    def __init__(self, status=200, payload=None, body=b""):
-        self.status_code, self._payload, self._body = status, payload, body
-
-    def json(self):
-        return self._payload
-
-    def iter_content(self, size):
-        yield self._body
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        return False
-
-
-def test_supabase_backend_speaks_the_storage_api(monkeypatch):
-    calls = []
-
-    def post(url, json, headers, timeout):
-        calls.append(("POST", url, json))
-        if "/upload/sign/" in url:
-            return FakeResponse(payload={"url": "/object/upload/sign/docs/1/a.pdf?token=up"})
-        return FakeResponse(payload={"signedURL": "/object/sign/docs/1/a.pdf?token=down"})
-
-    def get(url, headers, timeout, stream):
-        calls.append(("GET", url, None))
-        return FakeResponse(body=b"%PDF-1.7") if url.endswith("a.pdf") else FakeResponse(400)
-
-    def delete(url, json, headers, timeout):
-        calls.append(("DELETE", url, json))
-        return FakeResponse()
-
-    monkeypatch.setattr(documents.requests, "post", post)
-    monkeypatch.setattr(documents.requests, "get", get)
-    monkeypatch.setattr(documents.requests, "delete", delete)
-    store = documents.SupabaseStorage("https://abc.supabase.co", "service", "docs")
-    doc = Document(pk=1, key="1/a.pdf", title="t")
-
-    target = store.upload_target(doc)
-    assert target.url == "https://abc.supabase.co/storage/v1/object/upload/sign/docs/1/a.pdf?token=up"
-    assert target.method == "PUT" and target.headers["content-type"] == "application/pdf"
-    assert store.read("1/a.pdf") == b"%PDF-1.7"
-    assert store.read("1/missing.pdf") is None
-    store.delete(["1/a.pdf"])
-    redirect = store.open_response(doc)
-    assert redirect.url == "https://abc.supabase.co/storage/v1/object/sign/docs/1/a.pdf?token=down"
-    assert ("DELETE", "https://abc.supabase.co/storage/v1/object/docs", {"prefixes": ["1/a.pdf"]}) in calls
-    assert ("POST", "https://abc.supabase.co/storage/v1/object/sign/docs/1/a.pdf",
-            {"expiresIn": 60}) in calls
-
-
-def test_supabase_errors_become_storage_errors(monkeypatch):
-    monkeypatch.setattr(documents.requests, "post", lambda *a, **k: FakeResponse(500))
-    store = documents.SupabaseStorage("https://abc.supabase.co", "service", "docs")
-    with pytest.raises(documents.StorageError, match="HTTP 500"):
-        store.upload_target(Document(pk=1, key="1/a.pdf", title="t"))
-
-
-def test_supabase_is_used_when_configured(settings):
-    settings.SUPABASE_URL, settings.SUPABASE_SERVICE_ROLE_KEY = "https://abc.supabase.co", "k"
-    assert isinstance(documents.storage(), documents.SupabaseStorage)
+    assert not Document.objects.exists()

@@ -10,6 +10,7 @@
   <li><b>{{ counts.intervals }}</b> time interval{{ counts.intervals|pluralize }}, from every source</li>
   <li><b>{{ counts.repos }}</b> registered repo{{ counts.repos|pluralize }} and {{ counts.repos|pluralize:"its,their" }} pull request history</li>
   {% if counts.documents %}<li><b>{{ counts.documents }}</b> documentation link{{ counts.documents|pluralize }} (your Google Docs themselves stay in your Drive)</li>{% endif %}
+  {% if counts.notes %}<li><b>{{ counts.notes }}</b> weekly note{{ counts.notes|pluralize }}</li>{% endif %}
   <li>Your ingest token: the extension and companion stop uploading</li>
   {% if counts.hackatime %}<li>Your Hackatime connection: we revoke our access too</li>{% endif %}
   <li>Your sign-in. Signing in again later starts from scratch.</li>

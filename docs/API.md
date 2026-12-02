@@ -229,6 +229,14 @@ class Document(models.Model):           # D1: PR documentation as Google Doc lin
     text_sha256 = models.CharField(max_length=64, blank=True)     # of the text summarised
     text_read_at = models.DateTimeField(null=True)                # the version the summary describes
     checked_at = models.DateTimeField(null=True)                  # last fetch from Google
+
+class WeeklyNote(models.Model):         # J4: what I did, what blocked me
+    student = models.ForeignKey(Student, related_name="notes", on_delete=models.CASCADE)
+    week_of = models.DateField()        # the week's Monday (IST); unique with student
+    did = models.TextField(blank=True)          # at most 1000 characters each
+    blocked = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 ```
 
 **Current season** = the season whose dates contain today (IST); if none does, the one that
@@ -273,6 +281,16 @@ Each member page gains a **Season so far** section:
 - the season's PRs
 
 Same rules as everywhere: human intervals only, deduplicated, IST, never ranked.
+
+### Weekly notes (J4)
+
+Each member page has a **Weekly notes** card. On your own page, this week's note is a form
+with two boxes, *What I did* and *What blocked me* (either may be empty, not both; 1000
+characters each). `POST /dashboard/notes/save/` always writes the **current** IST week
+(Monday–Sunday) for the signed-in student, so earlier weeks are read-only by construction;
+saving both boxes empty removes this week's note. Everyone who can see the member page reads
+every note, newest first, with blockers marked. Notes are stored as typed, shown escaped, and
+deleted with *Delete my data*.
 
 ### PR documentation (D1)
 

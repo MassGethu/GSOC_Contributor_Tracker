@@ -102,6 +102,28 @@ class Document(models.Model):
         return f"https://docs.google.com/document/d/{self.google_id}/edit"
 
 
+
+class WeeklyNote(models.Model):
+    """What a student did in one week and what blocked them (J4). Written by the student on
+    their member page and read by everyone who can see that page. Only the current week's
+    note can be written or changed; earlier weeks are read-only. Weeks run Monday to Sunday,
+    IST, so a note sits under the same week as the rest of the dashboard."""
+    LIMIT = 1000                                      # characters per field
+    student = models.ForeignKey(Student, related_name="notes", on_delete=models.CASCADE)
+    week_of = models.DateField()                      # the week's Monday (IST)
+    did = models.TextField(blank=True)
+    blocked = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-week_of"]
+        constraints = [models.UniqueConstraint(fields=["student", "week_of"],
+                                               name="one_note_per_student_week")]
+
+    def __str__(self):
+        return f"{self.student}: week of {self.week_of}"
+
 class ActivityInterval(models.Model):
     SOURCES = [(s, s) for s in SOURCES]
 

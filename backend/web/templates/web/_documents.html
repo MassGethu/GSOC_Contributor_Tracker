@@ -1,5 +1,5 @@
-{% comment %}The member page's Documentation card (D1, #39). Needs `documents`, `is_me`, `row`;
-on your own page also `my_prs`, `documented`, `docs_enabled`, `docs_max_mb`.{% endcomment %}
+{% comment %}The member page's Documentation card (D1, #39): Google Doc links. Needs `documents`,
+`is_me`; on your own page also `my_prs` and `documented`.{% endcomment %}
 <section class="card docs-card" id="documentation" aria-labelledby="docs-title">
   <div class="card-head">
     <div>
@@ -12,61 +12,55 @@ on your own page also `my_prs`, `documented`, `docs_enabled`, `docs_max_mb`.{% e
   <ul class="docs">
     {% for doc in documents %}
     <li style="--i: {{ forloop.counter0 }}">
-      <a class="doc-open" href="{% url 'web:document' doc.pk %}" target="_blank" rel="noopener">
-        <svg class="doc-icon" aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M5 2.75h6.5L15.25 6.5v10.75H5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M11.25 2.75V6.75h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      <a class="doc-open" href="{{ doc.url }}" target="_blank" rel="noopener noreferrer">
+        <svg class="doc-icon" aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M5 2.75h6.5L15.25 6.5v10.75H5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M11.25 2.75V6.75h4M7.75 10h4.5M7.75 13h4.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
         <span class="doc-main">
           <span class="doc-title">{{ doc.title }}</span>
           <span class="meta">{% if doc.pull_request %}<span class="mono">{{ doc.pull_request.repo }}#{{ doc.pull_request.number }}</span> · {{ doc.pull_request.title|truncatechars:60 }}{% else %}General document{% endif %}</span>
         </span>
-        <span class="meta doc-facts"><span>{{ doc.pages }} page{{ doc.pages|pluralize }}</span><time datetime="{{ doc.uploaded_at|date:'c' }}">{{ doc.uploaded_at|date:"j M Y" }}</time></span>
+        <span class="meta doc-facts"><span>Google Doc <svg aria-hidden="true" viewBox="0 0 16 16" width="11" height="11"><path d="M6 3.5h6.5V10M12.25 3.75 4 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><time datetime="{{ doc.added_at|date:'c' }}">added {{ doc.added_at|date:"j M Y" }}</time></span>
       </a>
       {% if is_me %}
-      <form method="post" action="{% url 'web:document-delete' doc.pk %}" class="doc-delete" data-confirm="Delete “{{ doc.title }}”? This can't be undone.">
+      <form method="post" action="{% url 'web:document-delete' doc.pk %}" class="doc-delete" data-confirm="Remove the link to “{{ doc.title }}”? Your Google Doc itself isn't touched.">
         {% csrf_token %}
-        <button type="submit" class="link-btn" aria-label="Delete {{ doc.title }}">Delete</button>
+        <button type="submit" class="link-btn" aria-label="Remove {{ doc.title }}">Remove</button>
       </form>
       {% endif %}
     </li>
     {% endfor %}
   </ul>
   {% elif not is_me %}
-  <p class="empty-line">No documentation uploaded yet.</p>
+  <p class="empty-line">No documentation added yet.</p>
   {% endif %}
 
   {% if is_me %}
-    {% if docs_enabled %}
-    <form class="doc-upload" method="post" action="{% url 'web:document-new' %}" data-docs-upload data-max-mb="{{ docs_max_mb }}" novalidate>
-      {% csrf_token %}
-      <h3 class="sub">Upload documentation</h3>
-      <div class="doc-fields">
-        <div class="field">
-          <label for="doc-pr">For</label>
-          <select id="doc-pr" name="pr">
-            {% for pr in my_prs %}<option value="{{ pr.pk }}" data-title="{{ pr.title }}">#{{ pr.number }} {{ pr.title|truncatechars:70 }}{% if pr.pk in documented %} (replaces current){% endif %}</option>{% endfor %}
-            <option value="">General document (weekly report, proposal…)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="doc-title">Title</label>
-          <input type="text" id="doc-title" name="title" maxlength="120" required autocomplete="off" aria-describedby="doc-error">
-        </div>
+  <form class="doc-add" method="post" action="{% url 'web:document-add' %}" data-docs-add>
+    {% csrf_token %}
+    <h3 class="sub">Add documentation</h3>
+    <div class="doc-fields">
+      <div class="field">
+        <label for="doc-pr">For</label>
+        <select id="doc-pr" name="pr">
+          {% for pr in my_prs %}<option value="{{ pr.pk }}" data-title="{{ pr.title }}">#{{ pr.number }} {{ pr.title|truncatechars:70 }}{% if pr.pk in documented %} (replaces current){% endif %}</option>{% endfor %}
+          <option value="">General document (weekly report, proposal…)</option>
+        </select>
       </div>
-      <label class="dropzone" for="doc-file">
-        <input type="file" id="doc-file" accept="application/pdf,.pdf" required aria-describedby="doc-file-hint doc-error">
-        <span class="dz-main"><b>Choose a PDF</b> or drop it here</span>
-        <span class="dz-file" aria-live="polite"></span>
-        <span class="hint" id="doc-file-hint">PDF only, up to {{ docs_max_mb }} MB. Anyone signed in to the tracker can read it.</span>
-      </label>
-      <p class="field-error" id="doc-error" role="alert" hidden></p>
-      <div class="doc-actions">
-        <button type="submit" class="btn btn-primary">Upload</button>
-        <progress class="doc-progress" max="100" value="0" hidden aria-label="Upload progress"></progress>
-        <span class="meta doc-status" aria-live="polite"></span>
+      <div class="field">
+        <label for="doc-title">Title</label>
+        <input type="text" id="doc-title" name="title" maxlength="120" required autocomplete="off">
       </div>
-      <noscript><p class="hint">Uploading needs JavaScript.</p></noscript>
-    </form>
-    {% else %}
-    <p class="empty-line">Uploading documentation isn't set up on this server yet.</p>
-    {% endif %}
+    </div>
+    <div class="field">
+      <label for="doc-link">Google Doc link</label>
+      <input type="url" id="doc-link" name="link" required inputmode="url" autocomplete="off" spellcheck="false"
+             placeholder="https://docs.google.com/document/d/…" aria-describedby="doc-link-hint doc-error">
+      <p class="hint" id="doc-link-hint">In the doc, click <b>Share</b> → General access → <b>Anyone with the link</b> (Viewer), then copy the link. Anyone signed in to the tracker can open it.</p>
+    </div>
+    <p class="field-error" id="doc-error" role="alert" hidden></p>
+    <div class="doc-actions">
+      <button type="submit" class="btn btn-primary">Add</button>
+      <span class="meta doc-status" aria-live="polite"></span>
+    </div>
+  </form>
   {% endif %}
 </section>

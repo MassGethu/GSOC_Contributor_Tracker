@@ -19,8 +19,6 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 from rest_framework.authtoken.models import Token
 
-from core.intervals import IST
-
 from tracker import hackatime
 from tracker.hackatime_sync import sync_student
 from tracker.models import ActivityInterval, PullRequest, Student, TrackedRepo
@@ -101,7 +99,8 @@ def delete_my_data(request):
         if student and student.hackatime_access_token:
             hackatime.revoke(student.hackatime_access_token)   # best effort
         logout(request)
-        # Cascades to Student, TrackedRepo, ActivityInterval, Document links, weekly notes, the ingest token
+        # Cascades to Student, TrackedRepo, ActivityInterval, Document links, weekly notes,
+        # private mentor notes about them (D1), the mentor links (A3), the ingest token
         # and the stored Hackatime token (tests/test_web.py checks each).
         user.delete()
         messages.success(request, "Your account and all your data have been deleted.")
@@ -321,12 +320,7 @@ def member(request, username):
     context.update(note_context(student, now, context["is_me"]))
     context.update(_documentation(student, context["is_me"]))
     season = seasons.chosen(request.GET.get("season"), now)
-    timeline = journey.events(student, now, seasons.current(now))
-    context["journey_past"] = [e for e in timeline if not e.upcoming]
-    context["journey_next"] = [e for e in timeline if e.upcoming]
-    if student.consented_at:
-        context["journey_day"] = (now.astimezone(IST).date()
-                                  - student.consented_at.astimezone(IST).date()).days + 1
+    context.update(journey.context(student, now, seasons.current(now)))
     if season is not None:
         frame, srow = seasons.member(season, student, now)
         week_top, week_grid = seasons.week_scale(srow.peak_week)

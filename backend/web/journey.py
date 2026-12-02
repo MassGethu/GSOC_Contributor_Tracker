@@ -98,3 +98,13 @@ def events(student: Student, now: datetime, season: Season | None = None) -> lis
 
     found.sort(key=lambda e: e.sort_key)
     return [e for e in found if not e.upcoming] + [e for e in found if e.upcoming]
+
+
+def context(student: Student, now: datetime, season: Season | None = None) -> dict:
+    """What `_journey.html` needs: the past, what's next, and which day of theirs it is."""
+    timeline = events(student, now, season)
+    out = {"journey_past": [e for e in timeline if not e.upcoming],
+           "journey_next": [e for e in timeline if e.upcoming]}
+    if student.consented_at:
+        out["journey_day"] = (_day(now) - _day(student.consented_at)).days + 1
+    return out

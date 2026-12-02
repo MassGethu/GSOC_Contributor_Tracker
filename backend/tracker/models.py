@@ -115,6 +115,11 @@ class WeeklyNote(models.Model):
     blocked = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    # D3: a mentor marked the blocker handled; it leaves the mentor queue. Changing the
+    # blocker's text clears this (web/note_views.py), so a new problem shows up again.
+    handled_at = models.DateTimeField(null=True, blank=True)
+    handled_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   related_name="+", on_delete=models.SET_NULL)
 
     class Meta:
         ordering = ["-week_of"]
@@ -148,6 +153,23 @@ class Mentor(models.Model):
         if (Mentor.objects.filter(github_username__iexact=self.github_username)
                 .exclude(pk=self.pk).exists()):
             raise ValidationError({"github_username": "That account is already a mentor."})
+
+
+class MentorNote(models.Model):
+    """A private note a mentor keeps on a student (D1): only mentors see it, the student
+    included. Deleted with the student's data; kept, unsigned, if its author leaves."""
+    LIMIT = 2000
+    student = models.ForeignKey(Student, related_name="mentor_notes", on_delete=models.CASCADE)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, related_name="+",
+                               on_delete=models.SET_NULL)
+    text = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Mentor note on {self.student}"
 
 
 class ActivityInterval(models.Model):

@@ -237,6 +237,14 @@ class WeeklyNote(models.Model):         # J4: what I did, what blocked me
     blocked = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    handled_at = models.DateTimeField(null=True)                      # D3: a mentor handled the blocker
+    handled_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+
+class MentorNote(models.Model):         # D1: private, mentors only
+    student = models.ForeignKey(Student, related_name="mentor_notes", on_delete=models.CASCADE)
+    author = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+    text = models.TextField()           # at most 2000 characters
+    created_at = models.DateTimeField(auto_now_add=True)
 
 class Mentor(models.Model):             # A1/A3: who may open /dashboard/mentor/, set in admin
     github_username = models.CharField(max_length=39, unique=True)   # matched case-insensitively
@@ -331,20 +339,46 @@ PR (adding another link for the same PR replaces it) plus any number of general 
   without a row) they show everyone and there is no switch.
 - `/dashboard/start/` sends a mentor who isn't also a set-up student to the mentor area.
 
-### Mentor view (M1)
+### Mentor dashboard (B1, B2, C1, C2, D1, D3)
 
-`/dashboard/mentor/` ("Mentor" in the nav) answers *who needs a look this week?* over the
-last 7 IST days (`web/mentor.py`). One card per member with something to flag, alphabetical:
+Mentors only (see above). Built only from data we already store (`web/mentor.py`); nothing
+new is asked of students. A *week* here is 7 IST days ending today, the members table's
+window, so a Monday morning doesn't read as a drop.
 
-- **Quiet:** no human activity for 7 days or more, or none yet
-- **New documentation:** docs linked in the window, with the first lines of their AI summary
-- **PRs:** opened or merged in the window, each once
+**`/dashboard/mentor/`: who needs you.** One ranked list, then the cohort table.
 
-Everyone else is listed after the cards in one line. No hours on the page and no ranking.
-- **Blocked:** *what blocked me* from this week's note, or last week's when there's no note
-  yet this week (a note this week with no blocker clears it)
+| Reason | When | Weight |
+|---|---|---|
+| **Blocked** | *what blocked me* from this week's note, else last week's (a note this week with no blocker clears it), not marked handled. *Blocked again* when it echoes an earlier week's blocker | 8 (+1 again) |
+| **Quiet** | no human activity for 7 days or more, or none yet | 4 |
+| **Effort down** | last 7 days under half their own usual week (median of the 3 weeks before), when that usual week is at least 2 h. Never shown with *Quiet* | 2 |
+| **No PR in 3 weeks** | no PR opened in 21 days, once they joined 21+ days ago | 1 |
 
-Mentors only (see above).
+The queue is sorted by the sum of weights, ties alphabetical: by need, never by hours. Each
+student is compared only with their own weeks. With nobody in it, the page says *Nobody needs
+you this week.* New documentation from the last 7 days (with its AI summary) follows.
+
+The **cohort table** is alphabetical: last 7 days and the 7 before (deduplicated human time),
+a trend arrow (±25 %), six weekly bars scaled to that student's own best week, last active,
+PRs open · merged, and this week's note (none / written / blocked / blocker handled).
+
+**`/dashboard/mentor/students/<username>/`: the student file.** Any mentor, any consented
+student (404 otherwise). Reasons, six weekly totals, the last 7 days by source (`web/dashboard.py`),
+private notes, every weekly note newest first with repeated blockers marked *Again, like the week
+of …* (two shared keywords after light stemming, or every keyword of a short blocker),
+PRs with their documentation and AI summaries, and the journey (`web/journey.py`).
+
+**Mark a blocker handled (D3).** `POST /dashboard/mentor/blockers/<note_id>/` with
+`action=handled` (default) or `action=reopen`, optional same-host `next`. Sets or clears
+`WeeklyNote.handled_at` / `handled_by` without touching the note's `updated_at`; a handled
+blocker leaves the queue. Only the blocker the queue counts offers the button. If the student
+later changes the blocker's text, *handled* is cleared so the new problem shows up.
+
+**Private mentor notes (D1).** `POST /dashboard/mentor/students/<username>/notes/add/` with
+`text` (1–2000 characters, stored as typed, shown escaped);
+`POST /dashboard/mentor/notes/<id>/delete/` by its author or staff. Only mentors see them,
+the student included. *Delete my data* deletes the notes about you; a mentor who deletes their
+own account leaves their notes in place, unsigned. Both are on the privacy page.
 
 ### AI summaries of documentation (D2)
 

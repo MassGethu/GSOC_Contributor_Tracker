@@ -9,12 +9,14 @@
   <li><b>{{ counts.intervals }}</b> time interval{{ counts.intervals|pluralize }}, from every source</li>
   <li><b>{{ counts.repos }}</b> registered repo{{ counts.repos|pluralize }} and {{ counts.repos|pluralize:"its,their" }} pull request history</li>
   {% if counts.documents %}<li><b>{{ counts.documents }}</b> documentation link{{ counts.documents|pluralize }} (your Google Docs themselves stay in your Drive)</li>{% endif %}
-  {% if counts.notes %}<li><b>{{ counts.notes }}</b> weekly note{{ counts.notes|pluralize }}</li>{% endif %}
+  {% if counts.notes %}<li><b>{{ counts.notes }}</b> weekly note{{ counts.notes|pluralize }}, and which mentor marked a blocker handled</li>{% endif %}
+  <li>Any private notes mentors kept about you</li>
   <li>Your ingest token: the extension and companion stop uploading</li>
   {% if counts.hackatime %}<li>Your Hackatime connection: we revoke our access too</li>{% endif %}
   <li>Your sign-in. Signing in again later starts from scratch.</li>
 </ul>
 {% endif %}
+{% if is_mentor %}<p class="hint">Private notes you wrote as a mentor stay on each student's file, without your name.</p>{% endif %}
 {% with expected=student.github_username|default:user.get_username %}
 <form method="post" class="panel danger">
   {% csrf_token %}

@@ -1,0 +1,152 @@
+{% extends "web/base.html" %}
+{% load static tracker_format %}
+{% block title %}{{ entry.student.github_username }} · Mentor{% endblock %}
+{% block shell_class %} wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'web/dashboard.css' %}"><link rel="stylesheet" href="{% static 'web/mentor.css' %}">{% endblock %}
+{% block content %}
+{% with who=entry.student.github_username %}
+<a class="back" href="{% url 'web:mentor' %}"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Who needs you</a>
+
+<header class="member-head file-head">
+  <img class="avatar lg" src="https://github.com/{{ who|urlencode }}.png?size=128" alt="" width="64" height="64" decoding="async">
+  <div class="member-id">
+    <h1>{{ who }}</h1>
+    <p class="member-links">
+      {% for repo in entry.repos %}<a class="mono" href="https://github.com/{{ repo.full_name }}" target="_blank" rel="noopener noreferrer">{{ repo.full_name }}</a><span class="sep">·</span>{% endfor %}
+      <a href="{% url 'web:member' who %}">Member page</a>
+    </p>
+  </div>
+  <p class="member-last{% if entry.last_active|quiet:7 %} quiet{% endif %}">Last active<br>
+    <strong>{% if entry.last_active %}<time datetime="{{ entry.last_active|date:'c' }}" title="{{ entry.last_active|date:'j M Y, H:i' }}">{{ entry.last_active|since }}</time>{% else %}not yet{% endif %}</strong></p>
+</header>
+
+{% if entry.reasons %}
+<ul class="reasons file-reasons" aria-label="Why they need a look">
+  {% for r in entry.reasons %}<li class="reason {{ r.kind }}">{{ r.label }}{% if r.kind == "dropping" %} · {{ entry.this_week|hm }} vs {{ entry.usual|hm }} usual{% elif r.detail %} · {{ r.detail }}{% endif %}</li>{% endfor %}
+</ul>
+{% else %}
+<p class="file-calm">Nothing needs a look right now.</p>
+{% endif %}
+
+<div class="file-grid">
+  <section class="card" aria-labelledby="effort-title">
+    <div class="card-head"><h2 id="effort-title">Effort</h2><span class="meta">Each minute counted once</span></div>
+    <ol class="week-bars" aria-label="Effort per week, oldest first">
+      {% for bounds, total in weeks %}
+      <li{% if forloop.last %} class="now"{% endif %}>
+        <span class="wb-track"><span class="wb-bar" style="height: {{ total|pct:entry.peak }}%"></span></span>
+        <span class="wb-value">{{ total|hm }}</span>
+        <span class="wb-label">{% if forloop.last %}Last 7 days{% else %}{{ bounds.0|date:"j M" }}{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ol>
+    <h3 class="sub">Last 7 days by source</h3>
+    <dl class="split">
+      <div><dt><span class="key editor"></span>{{ group_labels.editor }}</dt><dd>{{ row.by_group.editor|hm }}</dd></div>
+      <div><dt><span class="key chat"></span>{{ group_labels.chat }}</dt><dd>{{ row.by_group.chat|hm }}</dd></div>
+      <div><dt><span class="key agent"></span>{{ group_labels.agent }}</dt><dd>{{ row.by_group.agent|hm }}</dd></div>
+      <div><dt>Active days</dt><dd>{{ row.active_days }}<span class="of"> of 7</span></dd></div>
+    </dl>
+    <p class="caption">Sources overlap, so they can add up to more than the total. Agent time counts only when they wrote to the agent.</p>
+  </section>
+
+  <section class="card" id="mentor-notes" aria-labelledby="mnotes-title">
+    <div class="card-head"><h2 id="mnotes-title">Private notes</h2><span class="meta">Mentors only. {{ who }} never sees these.</span></div>
+    <form class="mnote-form" method="post" action="{% url 'web:mentor-note-add' who %}">
+      {% csrf_token %}
+      <label class="sr-only" for="mnote">New private note about {{ who }}</label>
+      <textarea id="mnote" name="text" rows="3" maxlength="{{ mentor_note_limit }}" placeholder="Talked after class; pairing with Asha on the fixtures on Friday." required></textarea>
+      <button type="submit" class="btn btn-secondary btn-sm">Save note</button>
+    </form>
+    {% if mentor_notes %}
+    <ol class="mnotes">
+      {% for n in mentor_notes %}
+      <li>
+        <p class="mnote-text">{{ n.text|linebreaksbr }}</p>
+        <p class="meta">{% if n.author %}{{ n.author.get_username }}{% else %}A former mentor{% endif %} · <time datetime="{{ n.created_at|date:'c' }}">{{ n.created_at|date:"j M Y" }}</time>
+          {% if n.author_id == user.id or user.is_staff %}
+          <form method="post" action="{% url 'web:mentor-note-delete' n.pk %}" class="inline-form" data-confirm="Delete this note? There's no undo.">
+            {% csrf_token %}<button type="submit" class="link-btn">Delete</button>
+          </form>
+          {% endif %}</p>
+      </li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card notes-card" id="weekly-notes" aria-labelledby="wnotes-title">
+  <div class="card-head"><h2 id="wnotes-title">Weekly notes</h2><span class="meta">What they did, what blocked them. Newest first.</span></div>
+  {% if history %}
+  <ol class="notes history">
+    {% for note in history %}
+    {% with earlier=repeats|get:note.pk %}
+    <li>
+      <h3 class="note-head">{% if note.week_of == this_week %}<span class="note-now">This week</span>{% else %}Week of{% endif %}
+        <time datetime="{{ note.week_of|date:'Y-m-d' }}">{{ note.week_of|date:"j M Y" }}</time></h3>
+      <dl class="note-body">
+        {% if note.did %}<div><dt>Did</dt><dd>{{ note.did|linebreaksbr }}</dd></div>{% endif %}
+        {% if note.blocked %}
+        <div class="blocked{% if earlier %} repeat{% endif %}">
+          <dt>Blocked{% if earlier %}<span class="again">Again, like the week of {{ earlier.week_of|date:"j M" }}</span>{% endif %}</dt>
+          <dd>{{ note.blocked|linebreaksbr }}</dd>
+          {% if note.handled_at or note.pk == entry.blocker.pk %}
+          <dd class="handled-line">
+            <form method="post" action="{% url 'web:mentor-blocker' note.pk %}" class="inline-form">
+              {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#weekly-notes">
+              {% if note.handled_at %}
+              <span class="meta">Handled by {% if note.handled_by %}{{ note.handled_by.get_username }}{% else %}a former mentor{% endif %} · {{ note.handled_at|date:"j M, H:i" }}</span>
+              <button type="submit" class="link-btn" name="action" value="reopen">Reopen</button>
+              {% else %}
+              <button type="submit" class="btn btn-secondary btn-sm" name="action" value="handled">Mark handled</button>
+              {% endif %}
+            </form>
+          </dd>
+          {% endif %}
+        </div>
+        {% endif %}
+      </dl>
+    </li>
+    {% endwith %}
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="empty-line">No weekly notes yet. Notes are optional for students.</p>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="prs-title">
+  <div class="card-head"><h2 id="prs-title">Pull requests and documentation</h2><span class="meta">{{ entry.open_prs }} open · {{ entry.merged_prs }} merged</span></div>
+  {% with prs=entry.prs %}
+  {% if prs %}
+  <ul class="file-prs">
+    {% for pr in prs %}
+    <li>
+      <a class="pr-row" href="{{ pr.url }}" target="_blank" rel="noopener noreferrer">
+        <span class="state {{ pr.state }}">{{ pr.state }}</span>
+        <span class="pr-main"><span class="pr-title">{{ pr.title }}</span><span class="meta"><span class="mono">{{ pr.repo }}#{{ pr.number }}</span>&nbsp;·&nbsp;{{ pr.created_at|date:"j M Y" }}</span></span>
+      </a>
+      {% for doc in docs_by_pr|get:pr.pk %}
+      <div class="pr-doc"><a href="{{ doc.url }}" target="_blank" rel="noopener noreferrer">{{ doc.title }}</a>{% include "web/_doc_summary.html" %}</div>
+      {% empty %}<p class="meta pr-nodoc">No documentation linked</p>
+      {% endfor %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty-line">No pull requests yet.</p>
+  {% endif %}
+  {% endwith %}
+  {% with general=docs_by_pr|get:None %}{% if general %}
+  <h3 class="sub">General documents</h3>
+  <ul class="file-prs">
+    {% for doc in general %}<li><div class="pr-doc"><a href="{{ doc.url }}" target="_blank" rel="noopener noreferrer">{{ doc.title }}</a>{% include "web/_doc_summary.html" %}</div></li>{% endfor %}
+  </ul>
+  {% endif %}{% endwith %}
+</section>
+
+{% include "web/_journey.html" %}
+{% endwith %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'web/documents.js' %}" defer></script>{% endblock %}

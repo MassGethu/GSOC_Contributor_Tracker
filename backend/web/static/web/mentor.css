@@ -1,37 +1,140 @@
-/* Mentor view (M1, #51): one card per member with something to look at. */
-.looks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s4); }
-.look { max-width: none; padding: var(--s5); animation: row-in 280ms var(--ease-out) both; animation-delay: calc(min(var(--i), 8) * 30ms); }
-.look-head { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
-.look-head .who-text { display: grid; min-width: 0; margin-right: auto; }
-.look-head .name { color: var(--ink); font-weight: 600; text-decoration: none; }
-.look-head .name:hover { text-decoration: underline; }
-.look-head .repo { font: 400 12px var(--mono); color: var(--ink-4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.flags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
-.flag { max-width: none; font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: var(--r-pill); color: var(--ink-3);
-        box-shadow: inset 0 0 0 1px var(--rule-strong); white-space: nowrap; }
-.flag.quiet { color: var(--ink-2); box-shadow: none; border: 1px dashed var(--rule-strong); padding: 2px 9px; }
-.flag.doc { color: var(--forge); box-shadow: inset 0 0 0 1px rgb(34 211 238 / 0.35); background: var(--forge-wash); }
-.flag.merged { color: var(--good); box-shadow: inset 0 0 0 1px rgb(74 222 128 / 0.35); background: rgb(74 222 128 / 0.08); }
-.look-docs, .look-prs { list-style: none; margin: var(--s4) 0 0; padding: var(--s4) 0 0; border-top: 1px solid var(--rule); display: grid; gap: var(--s4); }
-.look-prs { gap: var(--s2); }
-.look-docs li, .look-prs li { max-width: none; min-width: 0; }
-.look-doc { color: var(--ink); font-weight: 500; text-decoration: none; }
-.look-doc:hover { text-decoration: underline; }
-.look-docs .meta { display: block; margin: 2px 0 var(--s2); }
-.look-docs .doc-summary { margin-left: 0; }
-.calm { margin: var(--s5) 0 0; color: var(--ink-3); font-size: 14px; max-width: none; }
-.calm-label { color: var(--ink-4); margin-right: var(--s1); }
-.calm a { color: var(--ink-2); }
-@media (prefers-reduced-motion: reduce) { .look { animation: none; } }
-/* Skim, don't read: four lines of each summary here; the member page has the rest. */
-.look-docs .doc-summary-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
-.more-link { display: inline-block; margin-top: var(--s2); font-size: 13px; color: var(--ink-3); }
-.more-link:hover { color: var(--ink); }
-.look-doc svg { margin-left: 6px; vertical-align: 1px; }
-.flag.blocked { color: #fbbf24; box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.45); background: rgb(251 191 36 / 0.12); font-weight: 600; }
-.look-blocker { margin: var(--s4) 0 0; padding: var(--s3) var(--s4); border-radius: var(--r-sm);
-                background: rgb(251 191 36 / 0.07); box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.3); }
-.look-blocker-label { margin: 0 0 var(--s1); font-size: 12px; font-weight: 600; color: #fbbf24; }
-.look-blocker-label .meta { font-weight: 400; color: var(--ink-4); }
-.look-blocker-text { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
-.look-blocker .more-link { margin-top: var(--s2); }
+/* Mentor area (B1, B2, C1, C2, D1, D3). Builds on app.css + dashboard.css tokens.
+   Colour means one thing here: amber = an open blocker (as on the weekly notes). Every other
+   reason is neutral; the order of the queue already says what matters most. */
+:root { --blocked: #fbbf24; --blocked-wash: rgb(251 191 36 / 0.08); --blocked-rule: rgb(251 191 36 / 0.32); }
+
+/* ---------- Reasons (chips) ------------------------------------------------------------ */
+.reasons { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.reason { max-width: none; font-size: 12px; font-weight: 500; line-height: 1.4; padding: 3px 10px; border-radius: var(--r-pill);
+          color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--rule-strong); font-variant-numeric: tabular-nums; }
+.reason.blocked { color: var(--blocked); background: var(--blocked-wash); box-shadow: inset 0 0 0 1px var(--blocked-rule); font-weight: 600; }
+.reason.quiet { box-shadow: none; outline: 1px dashed var(--rule-strong); outline-offset: -1px; }
+
+/* ---------- Queue ----------------------------------------------------------------------- */
+.queue { list-style: none; margin: 0 0 var(--s7); padding: 0; display: grid; gap: var(--s3); }
+.ask { max-width: none; background: var(--night-raised); border-radius: var(--r-md); box-shadow: 0 0 0 1px var(--rule);
+       padding: var(--s4) var(--s5); animation: row-in 280ms var(--ease-out) both; animation-delay: calc(min(var(--i), 6) * 30ms); }
+.ask-head { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.ask-name { color: var(--ink); font-weight: 600; text-decoration: none; margin-right: auto; overflow-wrap: anywhere; }
+.ask-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ask-blocker { margin: var(--s3) 0 0; padding: var(--s3) var(--s4); border-radius: var(--r-sm);
+               background: var(--blocked-wash); box-shadow: inset 0 0 0 1px var(--blocked-rule); }
+.ask-blocker-text { margin: 0; color: var(--ink); line-height: 1.55; overflow-wrap: anywhere; max-width: 70ch; }
+.ask-actions { display: flex; align-items: center; gap: var(--s4); margin-top: var(--s3); flex-wrap: wrap; }
+.quiet-link { font-size: 13px; color: var(--ink-3); text-underline-offset: 3px; }
+.quiet-link:hover { color: var(--ink); }
+
+.all-clear { margin-top: 0; margin-bottom: var(--s7); }
+.all-clear h2 { margin: 0 0 var(--s2); }
+.all-clear p { margin: 0; color: var(--ink-3); max-width: 65ch; }
+
+/* ---------- New docs -------------------------------------------------------------------- */
+.doc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s5); }
+.doc-list li { max-width: none; min-width: 0; }
+.doc-list .doc-title { color: var(--ink); font-weight: 500; text-underline-offset: 3px; }
+.doc-list .meta { display: block; margin: 2px 0 var(--s2); }
+.doc-list .doc-summary { margin-left: 0; }
+.doc-list .doc-summary-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+
+/* ---------- Cohort table ---------------------------------------------------------------- */
+.cohort { margin-top: var(--s7); }
+.cohort-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--t-body); }
+.cohort-table thead th { text-align: left; font-size: 12px; font-weight: 500; color: var(--ink-4); white-space: nowrap;
+                         padding: 0 var(--s3) var(--s3); border-bottom: 1px solid var(--rule-strong); }
+.cohort-table td, .cohort-table tbody th { padding: var(--s3); border-bottom: 1px solid var(--rule); vertical-align: middle; text-align: left; font-weight: 400; }
+.cohort-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-3); }
+.cohort-table td.total { color: var(--ink); font-weight: 600; }
+.cohort-table tbody th.who { font-size: var(--t-body); letter-spacing: normal; text-transform: none; color: var(--ink); white-space: nowrap; }
+.cohort-table .who a { color: var(--ink); font-weight: 500; text-decoration: none; }
+.cohort-table .who a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cohort-table tbody tr > * { transition: background-color 120ms var(--ease-out); }
+.cohort-table tbody tr:hover > * { background: var(--row-hover); }
+.cohort-table .muted { color: var(--ink-4); }
+.trend { display: inline-block; width: 11px; margin-left: 2px; vertical-align: -1px; }
+.trend.up, .trend.new { color: var(--good); }
+.trend.down { color: var(--ink-3); }
+/* Six weekly bars, scaled to that student's own best week (compared only with themselves). */
+.weeks { display: inline-flex; align-items: flex-end; gap: 3px; height: 22px; vertical-align: middle; }
+.weeks i { width: 7px; min-height: 2px; border-radius: 2px 2px 0 0; background: var(--ink-4); opacity: 0.55; }
+.weeks i:last-child { background: var(--forge); opacity: 1; }
+.note-status { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+.note-status.none { color: var(--ink-4); }
+.note-status.blocked { color: var(--blocked); font-weight: 600; }
+
+/* ---------- Student file ---------------------------------------------------------------- */
+.file-head { margin-bottom: var(--s4); }
+.file-reasons { margin: 0 0 var(--s5); }
+.file-calm { margin: 0 0 var(--s5); color: var(--ink-3); }
+.file-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.file-grid .card { margin-bottom: 0; }
+.file-grid + .card { margin-top: var(--s5); }
+.card .sub { font-size: 14px; color: var(--ink-2); font-weight: 600; margin: var(--s5) 0 var(--s3); }
+
+.week-bars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s2); }
+.week-bars li { max-width: none; display: grid; justify-items: center; gap: var(--s1); min-width: 0; }
+.wb-track { display: flex; align-items: flex-end; width: 100%; max-width: 40px; height: 96px; border-bottom: 1px solid var(--rule-strong); }
+.wb-bar { width: 100%; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--ink-4); opacity: 0.6;
+          transform-origin: bottom; animation: grow 420ms var(--ease-out) both; }
+.week-bars .now .wb-bar { background: var(--forge); opacity: 1; }
+.wb-value { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wb-label { font-size: 11px; color: var(--ink-4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.week-bars .now .wb-label { color: var(--ink-2); }
+
+.mnote-form { display: grid; gap: var(--s3); justify-items: start; margin-bottom: var(--s4); }
+.mnote-form textarea { font: 400 14px/1.5 var(--sans); color: var(--ink); background: var(--night-inset); resize: vertical; width: 100%;
+                       border: 1px solid var(--rule-strong); border-radius: var(--r-sm); padding: 10px var(--s3); min-height: 5rem; }
+.mnote-form textarea:focus { border-color: var(--forge); outline: none; box-shadow: 0 0 0 3px var(--forge-wash); }
+.mnote-form textarea::placeholder { color: var(--ink-4); }
+.mnotes { list-style: none; margin: 0; padding: 0; display: grid; }
+.mnotes li { max-width: none; padding: var(--s3) 0; border-top: 1px solid var(--rule); }
+.mnote-text { margin: 0 0 var(--s1); color: var(--ink); line-height: 1.55; overflow-wrap: anywhere; }
+.mnotes .link-btn { padding: var(--s1) 0; }
+.mnotes .meta { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--s2); }
+.inline-form { display: inline-flex; align-items: center; gap: var(--s2); margin: 0; flex-wrap: wrap; }
+
+.history .blocked.repeat dd:first-of-type { color: var(--ink); }
+.again { display: inline-block; margin-left: var(--s2); padding: 1px 8px; border-radius: var(--r-pill); font-weight: 600;
+         color: var(--night); background: var(--blocked); font-size: 11px; }
+.handled-line { margin-top: var(--s2) !important; }
+.handled-line .link-btn:hover { color: var(--ink); }
+
+.file-prs { list-style: none; margin: 0; padding: 0; display: grid; }
+.file-prs > li { max-width: none; min-width: 0; padding: var(--s3) 0; border-top: 1px solid var(--rule); }
+.file-prs > li:first-child { border-top: 0; padding-top: 0; }
+.pr-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s3); align-items: center; text-decoration: none; color: inherit; }
+.pr-row .pr-title { color: var(--ink); }
+.pr-row:hover .pr-title { text-decoration: underline; text-underline-offset: 3px; }
+.pr-doc, .pr-nodoc { margin: var(--s2) 0 0 calc(4.6rem + var(--s3)); }
+.pr-doc > a { color: var(--ink); font-weight: 500; text-underline-offset: 3px; }
+.pr-doc .doc-summary { margin-top: var(--s2); }
+
+@media (prefers-reduced-motion: reduce) { .ask, .wb-bar { animation: none; } }
+
+/* Laptops: drop "7 days before" (the arrow and the six weeks already show the change). */
+@media (min-width: 861px) and (max-width: 1100px) { .cohort-table .before { display: none; } }
+
+@media (max-width: 860px) {
+  .file-grid { grid-template-columns: 1fr; }
+  .cohort-table thead { display: none; }
+  .cohort-table, .cohort-table tbody { display: block; }
+  .cohort-table tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3) var(--s4); padding: var(--s4) 0;
+                           border-bottom: 1px solid var(--rule); }
+  .cohort-table tbody tr:hover > * { background: none; }
+  .cohort-table td, .cohort-table tbody th { display: grid; align-content: start; gap: 2px; padding: 0; border: 0; text-align: left; font-size: 13px; }
+  .cohort-table tbody th.who { grid-column: 1; font-size: 15px; align-self: center; }
+  .cohort-table td.total { grid-column: 2; grid-row: 1; justify-items: end; align-self: center; font-size: 16px; }
+  .cohort-table td.num:not(.total) { text-align: left; justify-items: start; }
+  .cohort-table td:not(.total)::before { content: attr(data-label); color: var(--ink-4); font-size: 12px; font-weight: 400; }
+  .ask { padding: var(--s4); }
+  .pr-doc, .pr-nodoc { margin-left: 0; }
+}
+@media (max-width: 480px) {
+  .week-bars { gap: var(--s1); }
+  .wb-track { height: 72px; }
+  .wb-value, .wb-label { white-space: normal; text-align: center; line-height: 1.25; overflow: visible; }
+}
+/* Touch: the actions mentors use most get full-size targets (Fitts). */
+@media (pointer: coarse) {
+  .ask .btn-sm, .handled-line .btn-sm, .mnote-form .btn-sm { min-height: 44px; padding: 0 var(--s4); }
+  .handled-line .link-btn, .mnotes .link-btn { min-height: 44px; padding: 0 var(--s2); }
+}

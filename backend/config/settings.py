@@ -187,7 +187,7 @@ HACKATIME_OAUTH_CLIENT_SECRET = os.environ.get("HACKATIME_OAUTH_CLIENT_SECRET", 
 # Only `manage.py summarise_documents` (GitHub Actions) uses these; the web app never calls
 # the AI provider. No key = no summaries, and the command says so.
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
-GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
+GROQ_MODEL = os.environ.get("GROQ_MODEL") or "openai/gpt-oss-20b"   # "" from Actions = default
 
 # --- Django REST Framework (API.md §2) ------------------------------------------
 REST_FRAMEWORK = {

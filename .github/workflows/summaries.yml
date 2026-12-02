@@ -1,0 +1,51 @@
+name: Documentation summaries
+
+# D2 (#40): AI summaries of students' linked Google Docs, for mentors. Every 15 minutes
+# `summarise_documents` looks at a few new or changed docs and asks Groq for a short
+# summary. Runs here, not on Vercel, so a slow answer never holds up a page.
+# Skips (green, with a notice) until GROQ_API_KEY and the database secrets are set.
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"   # every 15 min, off the busy :00 (and off the hourly sync at :17)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: summaries
+  cancel-in-progress: false
+
+jobs:
+  summarise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.SUPABASE_SESSION_DATABASE_URL }}
+      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+      DJANGO_FIELD_ENCRYPTION_SALT: ${{ secrets.DJANGO_FIELD_ENCRYPTION_SALT }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_MODEL: ${{ vars.GROQ_MODEL }}           # optional repo variable; empty = default model
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip until the secrets are set
+        id: gate
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$DJANGO_SECRET_KEY" ] || [ -z "$GROQ_API_KEY" ]; then
+            echo "::notice::GROQ_API_KEY / database secrets not set yet; skipping (see backend/DEPLOY.md)"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - if: steps.gate.outputs.run == 'true'
+        run: python -m pip install -r requirements.txt
+      - if: steps.gate.outputs.run == 'true'
+        run: python manage.py summarise_documents

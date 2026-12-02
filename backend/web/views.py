@@ -19,11 +19,13 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 from rest_framework.authtoken.models import Token
 
+from core.intervals import IST
+
 from tracker import hackatime
 from tracker.hackatime_sync import sync_student
 from tracker.models import ActivityInterval, PullRequest, Student, TrackedRepo
 
-from . import dashboard
+from . import dashboard, journey
 from . import season as seasons
 from .forms import RepoForm
 from .setup import check as setup_check
@@ -312,7 +314,14 @@ def member(request, username):
         "is_me": student.user_id == request.user.id,
     }
     context.update(_documentation(student, context["is_me"]))
-    if (season := seasons.current(now)) is not None:
+    season = seasons.current(now)
+    timeline = journey.events(student, now, season)
+    context["journey_past"] = [e for e in timeline if not e.upcoming]
+    context["journey_next"] = [e for e in timeline if e.upcoming]
+    if student.consented_at:
+        context["journey_day"] = (now.astimezone(IST).date()
+                                  - student.consented_at.astimezone(IST).date()).days + 1
+    if season is not None:
         frame, srow = seasons.member(season, student, now)
         week_top, week_grid = seasons.week_scale(srow.peak_week)
         context.update(season=frame, srow=srow, week_scale=week_top, week_grid=week_grid)

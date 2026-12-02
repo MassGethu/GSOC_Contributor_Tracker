@@ -311,3 +311,17 @@ version of the doc it describes ("of the version from 3 Dec, 10:00").
 - Provider: Groq (`GROQ_API_KEY`, model `GROQ_MODEL`, default `openai/gpt-oss-20b`). With no
   key the command says so and does nothing; pages show "No AI summary yet."
 
+### Journey (J1)
+
+Each member page has a **Journey** card: the firsts of their season in date order (IST days),
+a *Today* line, then the season marks still ahead. Built from stored data only
+(`web/journey.py`), a handful of aggregate queries:
+
+| Event | From |
+|---|---|
+| Joined the tracker | `Student.consented_at` |
+| First editor / AI chat / coding-agent time | earliest **human** interval per source group |
+| First pull request, first merged pull request | `PullRequest.created_at` / `merged_at` (links to the PR) |
+| First documentation | `Document.added_at` (links to the doc) |
+| Season began, milestones, season ends | the current `Season` and its `Milestone`s |
+

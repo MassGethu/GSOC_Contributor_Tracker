@@ -106,6 +106,7 @@ def test_upload_end_to_end(client, asha, local_storage):
 
     html = client.get("/dashboard/students/asha/").content.decode()
     assert "My PR notes" in html and "Documented" in html and "4 pages" in html
+    assert "Needs `documents`" not in html                   # template comment never leaks
 
 
 def test_general_document_has_no_pr(client, asha):
@@ -182,6 +183,8 @@ def test_other_members_can_open_a_document(client, asha):
     response = client.get(f"/dashboard/documents/{doc.pk}/")
     assert response.status_code == 200 and response["Content-Type"] == "application/pdf"
     assert b"".join(response.streaming_content).startswith(b"%PDF-")
+    page = client.get("/dashboard/students/asha/").content.decode()
+    assert "My PR notes" in page and "data-docs-upload" not in page and "Delete" not in page
 
 
 def test_opening_needs_sign_in_and_consent(client, asha):

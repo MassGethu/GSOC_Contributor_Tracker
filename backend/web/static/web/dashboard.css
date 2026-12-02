@@ -240,8 +240,9 @@
 .doc-badge { margin-left: var(--s2); padding: 2px 7px; border-radius: var(--r-pill); font: 500 11px/1.4 var(--sans);
              color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--rule-strong); }
 .docs { list-style: none; padding: 0; margin: 0; display: grid; }
-.docs li { max-width: none; display: flex; align-items: center; gap: var(--s3); border-top: 1px solid var(--rule);
+.docs li { max-width: none; border-top: 1px solid var(--rule); padding-bottom: var(--s3);
            animation: row-in 320ms var(--ease-out) both; animation-delay: calc(var(--i) * 30ms); }
+.doc-row { display: flex; align-items: center; gap: var(--s3); }
 .docs li:first-child { border-top: 0; }
 .doc-open { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s3);
             padding: var(--s3) var(--s2); margin: 0 calc(var(--s2) * -1); text-decoration: none; border-radius: var(--r-sm);
@@ -272,10 +273,23 @@
 .doc-add .field-error[hidden] { display: none; }
 .doc-actions { display: flex; align-items: center; gap: var(--s3); }
 .doc-facts svg { vertical-align: -1px; }
+
+/* AI summary under each document (D2): quiet, indented under the title, always labelled */
+.doc-summary { margin: 0 0 0 calc(20px + var(--s3)); padding: var(--s3) var(--s4); border-radius: var(--r-sm);
+               background: var(--night-inset); box-shadow: inset 0 0 0 1px var(--rule); max-width: 46rem; }
+.doc-summary.muted { background: none; box-shadow: none; padding: 0; }
+.doc-summary p { margin: 0; max-width: none; }
+.doc-summary-label { font-size: var(--t-meta); color: var(--ink-4); margin-bottom: var(--s2) !important; }
+.ai-tag { font: 600 11px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3);
+          padding: 3px 6px; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--rule-strong); margin-right: var(--s1); }
+.doc-summary-text { color: var(--ink-2); line-height: 1.55; }
+.doc-summary-note { font-size: var(--t-meta); color: var(--ink-4); }
+.doc-summary:not(.muted) .doc-summary-note { color: var(--ink-3); margin-bottom: var(--s2) !important; }
 @media (max-width: 640px) {
   .doc-fields { grid-template-columns: 1fr; }
   .doc-open { grid-template-columns: auto 1fr; }
   .doc-title { white-space: normal; }
+  .doc-summary { margin-left: 0; }
   .doc-facts { grid-column: 2; justify-items: start; grid-auto-flow: column; justify-content: start; gap: var(--s2); }
 }
 @media (prefers-reduced-motion: reduce) { .docs li { animation: none; } }

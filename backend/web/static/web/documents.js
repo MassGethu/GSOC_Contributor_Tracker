@@ -31,7 +31,8 @@
   let chosen = null;
   let autoTitle = "";
 
-  const mb = (n) => `${(n / 1024 / 1024).toFixed(n < 1024 * 1024 ? 2 : 1)} MB`;
+  const mb = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB`
+                                        : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
   function suggestTitle() {
     const option = pr.selectedOptions[0];

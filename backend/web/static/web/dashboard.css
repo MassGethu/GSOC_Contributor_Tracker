@@ -280,6 +280,7 @@
 .dropzone.has-file { border-style: solid; }
 .dropzone .hint { color: var(--ink-4); font-size: 13px; margin: 0; }
 .doc-upload .field-error { margin-top: var(--s3); }
+.doc-upload .field-error[hidden] { display: none; }
 .doc-actions { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s4); flex-wrap: wrap; }
 .doc-progress { width: 10rem; height: 4px; appearance: none; border: 0; border-radius: var(--r-pill); overflow: hidden;
                 background: var(--rule-strong); }
@@ -289,6 +290,7 @@
 @media (max-width: 640px) {
   .doc-fields { grid-template-columns: 1fr; }
   .doc-open { grid-template-columns: auto 1fr; }
+  .doc-title { white-space: normal; }
   .doc-facts { grid-column: 2; justify-items: start; grid-auto-flow: column; justify-content: start; gap: var(--s2); }
 }
 @media (prefers-reduced-motion: reduce) { .docs li { animation: none; } }

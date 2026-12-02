@@ -4,6 +4,7 @@ the privacy page, which anyone can read before signing up.
     ""                   named table, alphabetical        B5
     students/<name>/     7-day chart by source            B5
     season/              the whole season, week by week   Season view
+    mentor/              who needs a look this week       M1
     sign-in/             sign in with GitHub              B3
     start/               next onboarding step             B3
     privacy/             what we collect + consent        M2
@@ -18,7 +19,7 @@ the privacy page, which anyone can read before signing up.
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import document_views, note_views, views
+from . import document_views, mentor_views, note_views, views
 
 app_name = "web"
 
@@ -26,6 +27,7 @@ urlpatterns = [
     path("", views.members, name="members"),
     path("students/<str:username>/", views.member, name="member"),
     path("season/", views.season, name="season"),
+    path("mentor/", mentor_views.mentor_view, name="mentor"),
     path("sign-in/", views.sign_in, name="sign-in"),
     path("start/", views.start, name="start"),
     path("privacy/", views.privacy, name="privacy"),

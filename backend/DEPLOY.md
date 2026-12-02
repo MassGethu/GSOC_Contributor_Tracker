@@ -94,7 +94,12 @@ their Slack. Until these are set, the Hackatime page says it isn't set up yet.
    | `HACKATIME_OAUTH_CLIENT_SECRET` | from step 3b |
    | `CLUB_SITE_ORIGIN` | club site URL, e.g. `https://devforge.example` (B6; can wait) |
 
-5. **Deploy**.
+   Use these names exactly. Django only reads `DATABASE_URL`: under any other name
+   (say `SUPABASE_TRANSACTION_URL`) it quietly falls back to SQLite, which can't work
+   on Vercel, so every page that reads the database returns 500.
+
+5. **Deploy**. Vercel applies variables only to **new** deployments: after adding or
+   changing one, use Deployments → ⋯ → **Redeploy**.
 
 Only `main` deploys (`git.deploymentEnabled` in `vercel.json`), so builders' branches
 don't create preview deployments that would fail without these secrets.
@@ -114,7 +119,9 @@ gh secret set SUPABASE_SESSION_DATABASE_URL
 ```
 
 Use the **session pooler** string (port 5432). Until all three exist, the workflows skip
-with a notice instead of failing. The hourly sync needs no Hackatime secret: it uses each
+with a notice instead of failing, and the run still shows a green tick. So after setting
+them, check that the latest *Migrate staging DB* run's log says `Applying …` or
+`No migrations to apply`, not the skip notice. The hourly sync needs no Hackatime secret: it uses each
 student's stored token, which these two keys decrypt.
 
 ## 6. Create the tables and an admin user
@@ -136,8 +143,10 @@ cd backend && DATABASE_URL='<session pooler string>' DJANGO_DEBUG=1 python manag
 curl https://<your-project>.vercel.app/healthz/
 ```
 
-`{"status": "ok"}` means Django and the shared `core/` both deployed. A 500 with
-`"core missing"` means step 4.3 is off. Then open `https://<your-project>.vercel.app/admin/`
+`{"status": "ok"}` means Django, the shared `core/` and the database all work. A 500
+with `"core missing"` means step 4.3 is off; `"database unreachable"` means
+`DATABASE_URL` is missing, misnamed or wrong (step 4.4), or you haven't redeployed since
+setting it. The traceback is in Vercel → Logs. Then open `https://<your-project>.vercel.app/admin/`
 and log in.
 
 Wednesday's gate (`curl` to staging ingest returns 201) needs B2 merged first.

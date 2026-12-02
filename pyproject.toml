@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gsoc-tracker"
-version = "0.1.0"
+version = "0.1.1"
 description = "Engagement tracker for our college GSoC community"
 requires-python = ">=3.10"
 dependencies = [

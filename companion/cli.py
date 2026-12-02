@@ -12,6 +12,7 @@ import argparse
 import getpass
 import json
 import sys
+from datetime import datetime
 
 from . import __version__, storage
 from .api import ApiError, Client
@@ -88,6 +89,12 @@ def _summary(result, dry_run: bool) -> str:
 
 
 def cmd_sync(args) -> int:
+    if not args.dry_run:
+        # The hourly schedule appends every run to sync.log; this says when each ran.
+        # flush: stdout to a file is buffered but stderr isn't, so without it an error
+        # would land in the log above its own time line.
+        now = datetime.now().astimezone()
+        print(f"--- {now:%Y-%m-%d %H:%M %z} gsoc-tracker sync", flush=True)
     config = storage.load_config()
     client = _client(config)
     if client is None:

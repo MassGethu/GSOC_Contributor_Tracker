@@ -314,3 +314,34 @@ def test_no_agent_logs_at_all_says_where_it_looked():
     # Empty or missing ~/.codex and ~/.claude: not "nothing new since the last sync".
     text = cli._summary(sync.Plan(), dry_run=True)
     assert "No recent Codex or Claude Code sessions" in text and "~/.codex" in text
+
+
+def test_package_and_client_versions_match():
+    # pipx reads pyproject's version; payloads and User-Agent send __version__.
+    # Bump both together, so the server can tell fixed clients from old ones.
+    import re                                  # no tomllib: CI still runs Python 3.10
+    from companion import __version__
+    text = (Path(__file__).resolve().parent.parent / "pyproject.toml").read_text()
+    assert re.search(r'^version = "([^"]+)"', text, re.M)[1] == __version__
+
+
+def test_each_sync_starts_with_the_time(server, capsys):
+    # sync.log collects a run every hour; without a time nobody can tell when it ran.
+    import re
+    stamp = re.compile(r"^--- \d{4}-\d{2}-\d{2} \d{2}:\d{2} [+-]\d{4} gsoc-tracker sync")
+    cli.main(["login", "--server", server, "good-token"])
+    capsys.readouterr()
+    assert cli.main(["sync"]) == 0
+    assert stamp.match(capsys.readouterr().out)
+    # A failed run gets its time too: that's the run someone will go looking for.
+    storage.save_config({**storage.load_config(), "server": "http://127.0.0.1:9"})
+    assert cli.main(["sync"]) == 1
+    assert stamp.match(capsys.readouterr().out)
+
+
+def test_dry_run_output_is_only_the_requests(server, capsys):
+    # The dry run's stdout is the exact JSON that would be sent: no time line there.
+    cli.main(["login", "--server", server, "good-token"])
+    capsys.readouterr()
+    cli.main(["sync", "--dry-run"])
+    assert capsys.readouterr().out.startswith("# Request 1")

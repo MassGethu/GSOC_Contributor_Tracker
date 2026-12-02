@@ -10,7 +10,7 @@ from django.conf import settings
 BACKEND = Path(__file__).resolve().parent.parent
 
 
-def test_healthz(client):
+def test_healthz(client, db):          # healthz runs SELECT 1 against the database
     response = client.get("/healthz/")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
@@ -56,6 +56,21 @@ def test_healthz_fails_when_core_is_missing(client, monkeypatch):
     monkeypatch.setitem(sys.modules, "core.intervals", None)  # makes the import fail
     response = client.get("/healthz/")
     assert response.status_code == 500
+
+
+def test_healthz_fails_when_the_database_is_unreachable(client, monkeypatch):
+    # Staging once ran with no DATABASE_URL: Django fell back to SQLite, every page
+    # that reads the database returned 500, and healthz still said "ok".
+    from django.db import OperationalError, connection
+
+    def broken_cursor(*args, **kwargs):
+        raise OperationalError("unable to open database file")
+
+    monkeypatch.setattr(connection, "cursor", broken_cursor)
+    response = client.get("/healthz/")
+    assert response.status_code == 500
+    # Says which part failed, nothing about how it's configured.
+    assert response.json() == {"status": "error", "detail": "database unreachable"}
 
 
 def test_postgres_gets_pooler_settings():

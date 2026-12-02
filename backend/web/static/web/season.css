@@ -48,7 +48,8 @@
 .weeks-axis span { min-width: 0; padding-left: 1px; }
 .weeks { display: flex; gap: 3px; height: 24px; }
 .wk { position: relative; min-width: 0; border-radius: 3px; animation: cell-in 420ms var(--ease-out) both;
-      animation-delay: calc(min(var(--i, 0), 12) * 24ms + min(var(--d), 26) * 12ms + 100ms); }
+      animation-delay: calc(min(var(--i, 0), 6) * 30ms + min(var(--d), 20) * 8ms + 60ms); }   /* at most 400 ms */
+a.wk { display: block; cursor: pointer; }      /* B3: a week opens that member's 7 days */
 .wk.future { background: transparent; box-shadow: inset 0 0 0 1px var(--rule); }
 .wk[data-tip]:hover { outline: 1px solid var(--ink-3); outline-offset: 1px; }
 .pr-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--pr-dot);

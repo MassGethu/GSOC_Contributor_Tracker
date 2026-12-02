@@ -28,6 +28,7 @@ from . import season as seasons
 from . import lifetime
 from .forms import RepoForm
 from .notes import note_context
+from . import roles
 from .roles import is_mentor
 from .setup import check as setup_check
 
@@ -360,9 +361,12 @@ def season(request):
     current = seasons.chosen(request.GET.get("season"), now)
     if current is None:
         return render(request, "web/season.html", {"season": None, "choices": choices})
-    frame, rows = seasons.members(current, now)
+    # B3: mentors get the A3 "My students / Everyone" switch here too; students see everyone.
+    ids, show_all, has_mine = roles.scope(request) if is_mentor(request.user) else (None, True, False)
+    frame, rows = seasons.members(current, now, ids)
     return render(request, "web/season.html", {
         "season": frame, "rows": rows, "choices": choices, "picked": current.pk,
+        "show_all": show_all, "has_mine": has_mine,
         "total": sum((r.total for r in rows), timedelta()),
         "merged": sum(r.merged for r in rows),
         "group_labels": dashboard.GROUP_LABELS,

@@ -296,6 +296,13 @@ Each member page gains a **Season so far** section:
 
 Same rules as everywhere: human intervals only, deduplicated, IST, never ranked.
 
+**As the mentor cohort heatmap (B3).** Each past week cell links to that member's page for
+those 7 days (`/dashboard/students/<name>/?week=<week's first day>#days`, J2) and carries an
+`aria-label` with the week's dates, total and merged PRs, so the value never depends on colour
+alone. Future weeks are not links. Mentors with linked students get the *My students /
+Everyone* switch here too (`?season=<id>&all=1`); students and mentors with nobody linked
+see everyone. Season weeks run from the season's first day, so they line up with milestones.
+
 ### Weekly notes (J4)
 
 Each member page has a **Weekly notes** card. On your own page, this week's note is a form

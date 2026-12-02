@@ -9,7 +9,6 @@ who hasn't (api/views.py), so consent can't be skipped by any route.
 import secrets
 from datetime import timedelta
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
@@ -22,9 +21,9 @@ from rest_framework.authtoken.models import Token
 
 from tracker import hackatime
 from tracker.hackatime_sync import sync_student
-from tracker.models import ActivityInterval, Document, PullRequest, Student, TrackedRepo
+from tracker.models import ActivityInterval, PullRequest, Student, TrackedRepo
 
-from . import dashboard, documents
+from . import dashboard
 from . import season as seasons
 from .forms import RepoForm
 from .setup import check as setup_check
@@ -94,21 +93,10 @@ def delete_my_data(request):
             messages.error(request, f'Type "{expected}" exactly to confirm.')
             return redirect("web:delete")
         user = request.user
-        # Files first: if storage is down, stop before anything is gone, so the
-        # student can simply try again (a row with no file is fine; a file with
-        # no row would be orphaned forever).
-        keys = list(student.documents.values_list("key", flat=True)) if student else []
-        if keys and (store := documents.storage()) is not None:
-            try:
-                store.delete(keys)
-            except documents.StorageError:
-                messages.error(request, "Your documents couldn't be deleted just now, so nothing "
-                               "was deleted. Try again in a minute.")
-                return redirect("web:delete")
         if student and student.hackatime_access_token:
             hackatime.revoke(student.hackatime_access_token)   # best effort
         logout(request)
-        # Cascades to Student, TrackedRepo, ActivityInterval, Document, the ingest token
+        # Cascades to Student, TrackedRepo, ActivityInterval, Document links, the ingest token
         # and the stored Hackatime token (tests/test_web.py checks each).
         user.delete()
         messages.success(request, "Your account and all your data have been deleted.")
@@ -117,7 +105,7 @@ def delete_my_data(request):
     if student is not None:
         counts = {"intervals": ActivityInterval.objects.filter(student=student).count(),
                   "repos": student.repos.count(),
-                  "documents": student.documents.filter(status="ready").count(),
+                  "documents": student.documents.count(),
                   "hackatime": student.hackatime_connected}
     return render(request, "web/delete.html", {"student": student, "counts": counts})
 
@@ -332,17 +320,14 @@ def member(request, username):
 
 
 def _documentation(student: Student, is_me: bool) -> dict:
-    """The member page's Documentation card (D1): their PDFs, which PRs have one, and,
-    on your own page, the PRs you can attach a new upload to."""
-    docs = list(student.documents.filter(status=Document.READY)
-                .select_related("pull_request__repo"))
+    """The member page's Documentation card (D1): their Google Doc links, which PRs have one,
+    and, on your own page, the PRs you can attach a new link to."""
+    docs = list(student.documents.select_related("pull_request__repo"))
     context = {"documents": docs,
                "documented": {d.pull_request_id for d in docs if d.pull_request_id}}
     if is_me:
         context["my_prs"] = list(PullRequest.objects.filter(repo__student=student)
                                  .select_related("repo"))
-        context["docs_enabled"] = documents.storage() is not None
-        context["docs_max_mb"] = settings.DOCS_MAX_BYTES // 2**20
     return context
 
 

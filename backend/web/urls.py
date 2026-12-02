@@ -12,7 +12,7 @@ the privacy page, which anyone can read before signing up.
     settings/token/      ingest token (after consent)     M2
     settings/delete/     delete my data                   M2
     settings/hackatime/  connect / disconnect Hackatime   B4
-    documents/…          PR documentation PDFs            D1
+    documents/…          PR documentation (Google Doc links) D1
 """
 from django.urls import path
 from django.views.generic import RedirectView
@@ -39,12 +39,7 @@ urlpatterns = [
     path("settings/hackatime/disconnect/", views.hackatime_disconnect,
          name="hackatime-disconnect"),
     path("settings/delete/", views.delete_my_data, name="delete"),
-    path("documents/new/", document_views.document_new, name="document-new"),
-    path("documents/<int:doc_id>/", document_views.document_file, name="document"),
-    path("documents/<int:doc_id>/upload/", document_views.document_local_upload,
-         name="document-local-upload"),
-    path("documents/<int:doc_id>/confirm/", document_views.document_confirm,
-         name="document-confirm"),
+    path("documents/add/", document_views.document_add, name="document-add"),
     path("documents/<int:doc_id>/delete/", document_views.document_delete,
          name="document-delete"),
 ]

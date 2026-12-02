@@ -156,6 +156,25 @@ right away; your last 7 days of editor time in the registered project should sho
 admin under *Activity intervals* (source `hackatime`). After that, `gh workflow run
 "Hackatime sync"` or wait for :17 past the hour.
 
+## 8. AI summaries of documentation (D2)
+
+Optional: without this, documentation links work and pages say "No AI summary yet".
+
+1. Sign in at **console.groq.com** → **API Keys** → **Create API Key**. The free tier is
+   enough for a class (about 35–40 summaries a day on the default model).
+2. Optional but recommended: **Settings → Data Controls**, turn on **Zero Data Retention**,
+   so Groq keeps no copy of students' doc text even for troubleshooting.
+3. Give the key to GitHub Actions (it asks for the value; nothing is echoed):
+
+   ```bash
+   gh secret set GROQ_API_KEY
+   ```
+
+4. Run it once by hand and read the log: `gh workflow run "Documentation summaries"`. It
+   prints what it did, e.g. `2 summarised, 1 unchanged`. After that it runs every 15 minutes.
+
+To try another Groq model, set a repo variable (not a secret): `gh variable set GROQ_MODEL`.
+
 ## Things to know
 
 - **Pausing:** Supabase pauses free projects after about 7 days of low activity (it

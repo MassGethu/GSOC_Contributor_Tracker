@@ -250,6 +250,18 @@ def current(now: datetime) -> Season | None:
     return Season.current(now.astimezone(IST).date())
 
 
+def every() -> list[Season]:
+    """Every season, newest first: the season picker's links."""
+    return list(Season.objects.all())
+
+def chosen(value, now: datetime) -> Season | None:
+    """The season a `?season=<id>` link asks for (J3), else the current one."""
+    if value and str(value).isdigit():
+        if (season := Season.objects.filter(pk=int(value)).prefetch_related("milestones").first()):
+            return season
+    return current(now)
+
+
 def members(season: Season, now: datetime) -> tuple[Frame, list[SeasonRow]]:
     """Every consented member, alphabetical, over the whole season."""
     fr = frame(season, now)

@@ -147,3 +147,22 @@
   .week-chart { height: 160px; }
   .week-chart .bars { gap: 2px; }
 }
+
+/* ---------- Season picker (J3): every season, then All time ---------- */
+.season-tabs { display: flex; gap: var(--s1); margin: 0 0 var(--s5); padding-bottom: var(--s2); overflow-x: auto;
+               border-bottom: 1px solid var(--rule); scrollbar-width: none; }
+.season-tabs a { flex: none; padding: 6px 12px; border-radius: var(--r-pill); font-size: 13px; color: var(--ink-3);
+                 text-decoration: none; white-space: nowrap; transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out); }
+.season-tabs a:hover { color: var(--ink); background: rgb(148 163 184 / 0.08); }
+.season-tabs a[aria-current] { color: var(--ink); background: rgb(148 163 184 / 0.14); font-weight: 500; }
+
+/* ---------- All time card on the member page ---------- */
+.all-time-split { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin: var(--s4) 0 0; font-size: 13px; color: var(--ink-3); }
+.all-time-split span { display: inline-flex; align-items: center; gap: var(--s2); }
+.all-time-split i { width: 8px; height: 8px; border-radius: 2px; background: currentColor; }
+.all-time-split .editor i { background: var(--src-editor); }
+.all-time-split .chat i { background: var(--src-chat); }
+.all-time-split .agent i { background: var(--src-agent); }
+.all-time-split b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.all-time-card .season-stats { margin-bottom: 0; }
+@media (max-width: 860px) { .all-time-table td.last::before { content: "Since "; } }

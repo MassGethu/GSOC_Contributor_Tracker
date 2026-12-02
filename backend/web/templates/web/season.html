@@ -4,6 +4,7 @@
 {% block shell_class %} wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'web/dashboard.css' %}"><link rel="stylesheet" href="{% static 'web/season.css' %}">{% endblock %}
 {% block content %}
+{% include "web/_season_picker.html" %}
 {% if not season %}
 <section class="panel empty-state">
   <div class="track ghost" aria-hidden="true"><div class="track-bar"><span class="track-fill" style="width: 38%"></span><i class="tick" style="left: 55%"></i><i class="tick" style="left: 90%"></i></div></div>
@@ -56,11 +57,11 @@
   <tbody>
   {% for row in rows %}
     {% url 'web:member' row.student.github_username as member_url %}
-    <tr data-href="{{ member_url }}#season" data-search="{{ row.student.github_username|lower }}{% for repo in row.repos %} {{ repo.full_name|lower }}{% endfor %}" style="--i: {{ forloop.counter0 }}">
+    <tr data-href="{{ member_url }}?season={{ s.pk }}#season" data-search="{{ row.student.github_username|lower }}{% for repo in row.repos %} {{ repo.full_name|lower }}{% endfor %}" style="--i: {{ forloop.counter0 }}">
       <td class="who">
         <img class="avatar" src="https://github.com/{{ row.student.github_username|urlencode }}.png?size=64" alt="" width="32" height="32" loading="lazy" decoding="async">
         <span class="who-text">
-          <a class="name" href="{{ member_url }}#season">{{ row.student.github_username }}</a>
+          <a class="name" href="{{ member_url }}?season={{ s.pk }}#season">{{ row.student.github_username }}</a>
           <span class="repo">{% for repo in row.repos %}{{ repo.full_name }}{% if not forloop.last %}, {% endif %}{% empty %}No repo yet{% endfor %}</span>
         </span>
       </td>

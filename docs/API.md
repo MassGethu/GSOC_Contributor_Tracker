@@ -311,6 +311,21 @@ version of the doc it describes ("of the version from 3 Dec, 10:00").
 - Provider: Groq (`GROQ_API_KEY`, model `GROQ_MODEL`, default `openai/gpt-oss-20b`). With no
   key the command says so and does nothing; pages show "No AI summary yet."
 
+### Past seasons and all time (J3)
+
+The season view (`/dashboard/season/`) opens with the current season. A row of links above
+it lists every season, newest first, then **All time**:
+
+| URL | Shows |
+|---|---|
+| `?season=<id>` | that season, week by week (an unknown id shows the current one) |
+| `?season=all` | every member's whole history: total, editor / AI chat / agents, active weeks, PRs opened and merged, first activity |
+
+Member pages follow the same `?season=<id>` link for their *Season so far* card and always
+have an **All time** card (`web/lifetime.py`). All-time totals are the union of every human
+interval, never the sum per source. An active week is a calendar week (Monday–Sunday, IST)
+with 30 min or more, counted out of the weeks since the member's first activity.
+
 ### Journey (J1)
 
 Each member page has a **Journey** card: the firsts of their season in date order (IST days),

@@ -2,7 +2,7 @@
 {% load static tracker_format %}
 {% block title %}{{ row.student.github_username }}{% endblock %}
 {% block shell_class %} wide{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'web/dashboard.css' %}">{% if season %}<link rel="stylesheet" href="{% static 'web/season.css' %}">{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'web/dashboard.css' %}"><link rel="stylesheet" href="{% static 'web/season.css' %}">{% endblock %}
 {% block content %}
 <a class="back" href="{% url 'web:members' %}"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>All members</a>
 
@@ -109,7 +109,7 @@
       <p class="meta">{{ season.season.name }} ·
         {% if season.status == "live" %}week {{ season.current_week }} of {{ season.weeks|length }}{% elif season.status == "upcoming" %}starts {{ season.season.starts_on|date:"j M" }}{% else %}ended {{ season.season.ends_on|date:"j M" }}{% endif %}</p>
     </div>
-    <a class="more" href="{% url 'web:season' %}">Whole group<svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13"><path d="m6 3.5 4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <a class="more" href="{% url 'web:season' %}?season={{ season.season.pk }}">Whole group<svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13"><path d="m6 3.5 4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   </div>
 
   <dl class="season-stats">
@@ -161,6 +161,8 @@
   </div>
 </section>
 {% endif %}
+
+{% include "web/_all_time.html" %}
 
 {% include "web/_journey.html" %}
 

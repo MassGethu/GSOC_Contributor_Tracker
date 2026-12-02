@@ -1,0 +1,24 @@
+{% comment %}The member page's All time card (J3, #43). Needs `lifetime` (web/lifetime.py).{% endcomment %}
+{% load tracker_format %}
+<section class="card all-time-card" id="all-time" aria-labelledby="all-time-title">
+  <div class="card-head">
+    <div>
+      <h2 id="all-time-title">All time</h2>
+      <p class="meta">{% if lifetime.first_active %}Since {{ lifetime.first_active|date:"j M Y" }}, every season and the time between{% else %}Nothing recorded yet{% endif %}</p>
+    </div>
+    <a class="more" href="{% url 'web:season' %}?season=all">Whole group<svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13"><path d="m6 3.5 4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  </div>
+  <dl class="season-stats">
+    <div><dt>Total effort</dt><dd>{{ lifetime.total|hm }}</dd></div>
+    <div><dt>Active weeks</dt><dd>{{ lifetime.active_weeks }}{% if lifetime.weeks %}<span class="of"> of {{ lifetime.weeks }}</span>{% endif %}</dd></div>
+    <div><dt>PRs opened</dt><dd>{{ lifetime.opened }}</dd></div>
+    <div><dt>PRs merged</dt><dd>{{ lifetime.merged }}</dd></div>
+  </dl>
+  {% if lifetime.total %}
+  <p class="all-time-split">
+    <span class="editor"><i aria-hidden="true"></i>Editor <b>{{ lifetime.by_group.editor|hm }}</b></span>
+    <span class="chat"><i aria-hidden="true"></i>AI chat <b>{{ lifetime.by_group.chat|hm }}</b></span>
+    <span class="agent"><i aria-hidden="true"></i>Coding agents <b>{{ lifetime.by_group.agent|hm }}</b></span>
+  </p>
+  {% endif %}
+</section>

@@ -27,6 +27,7 @@ from tracker.models import ActivityInterval, PullRequest, Student, TrackedRepo
 
 from . import dashboard, journey, periods
 from . import season as seasons
+from . import lifetime
 from .forms import RepoForm
 from .setup import check as setup_check
 
@@ -315,8 +316,8 @@ def member(request, username):
         "is_me": student.user_id == request.user.id,
     }
     context.update(_documentation(student, context["is_me"]))
-    season = seasons.current(now)
-    timeline = journey.events(student, now, season)
+    season = seasons.chosen(request.GET.get("season"), now)
+    timeline = journey.events(student, now, seasons.current(now))
     context["journey_past"] = [e for e in timeline if not e.upcoming]
     context["journey_next"] = [e for e in timeline if e.upcoming]
     if student.consented_at:
@@ -326,6 +327,7 @@ def member(request, username):
         frame, srow = seasons.member(season, student, now)
         week_top, week_grid = seasons.week_scale(srow.peak_week)
         context.update(season=frame, srow=srow, week_scale=week_top, week_grid=week_grid)
+    context["lifetime"] = lifetime.member(student, now)
     return render(request, "web/member.html", context)
 
 
@@ -348,12 +350,21 @@ def season(request):
     if (denied := _can_view(request)) is not None:
         return denied
     now = timezone.now()
-    current = seasons.current(now)
+    choices = seasons.every()
+    if request.GET.get("season") == "all":
+        rows = lifetime.members(now)
+        return render(request, "web/all_time.html", {
+            "rows": rows, "choices": choices, "picked": "all",
+            "total": sum((r.total for r in rows), timedelta()),
+            "opened": sum(r.opened for r in rows), "merged": sum(r.merged for r in rows),
+            "group_labels": dashboard.GROUP_LABELS,
+        })
+    current = seasons.chosen(request.GET.get("season"), now)
     if current is None:
-        return render(request, "web/season.html", {"season": None})
+        return render(request, "web/season.html", {"season": None, "choices": choices})
     frame, rows = seasons.members(current, now)
     return render(request, "web/season.html", {
-        "season": frame, "rows": rows,
+        "season": frame, "rows": rows, "choices": choices, "picked": current.pk,
         "total": sum((r.total for r in rows), timedelta()),
         "merged": sum(r.merged for r in rows),
         "group_labels": dashboard.GROUP_LABELS,

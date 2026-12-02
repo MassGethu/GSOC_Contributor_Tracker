@@ -1,0 +1,8 @@
+{% comment %}Season picker (J3, #43): every season, newest first, then All time. Plain links,
+so each view can be shared. Needs `choices` (Seasons) and `picked` (a season pk or "all").{% endcomment %}
+<nav class="season-tabs" aria-label="Choose a season">
+  {% for s in choices %}
+  <a href="{% url 'web:season' %}?season={{ s.pk }}"{% if picked == s.pk %} aria-current="page"{% endif %}>{{ s.name }}</a>
+  {% endfor %}
+  <a href="{% url 'web:season' %}?season=all"{% if picked == "all" %} aria-current="page"{% endif %}>All time</a>
+</nav>

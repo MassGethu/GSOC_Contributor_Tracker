@@ -18,10 +18,12 @@ LINK = f"https://docs.google.com/document/d/{DOC_ID}/edit?usp=sharing"
 
 class FakeGoogle:
     """Stands in for requests.get against the export URL."""
-    def __init__(self, status=200, content_type="text/plain; charset=utf-8", error=None):
-        self.status_code, self.error = status, error
+    def __init__(self, status=200, content_type="text/plain; charset=utf-8", error=None,
+                 text="\ufeffWhat this PR does\r\nIt fixes the flaky test."):
+        self.status_code, self.error, self.text = status, error, text
         self.headers = {"content-type": content_type}
         self.urls = []
+        self.closed = False
 
     def __call__(self, url, **kwargs):
         self.urls.append(url)
@@ -33,7 +35,15 @@ class FakeGoogle:
         return self
 
     def __exit__(self, *exc):
+        self.close()
         return False
+
+    def close(self):
+        self.closed = True
+
+    def iter_content(self, size):
+        data = self.text.encode()
+        yield from (data[i:i + size] for i in range(0, len(data), size))
 
 
 @pytest.fixture
@@ -102,6 +112,12 @@ def test_google_id_refuses(link, says):
 def test_shared_doc_passes_and_only_google_is_asked(google):
     documents.check_shared(DOC_ID)
     assert google.urls == [f"https://docs.google.com/document/d/{DOC_ID}/export?format=txt"]
+
+
+def test_fetch_text_cleans_and_trims(google):
+    assert documents.fetch_text(DOC_ID, 1000) == ("What this PR does\nIt fixes the flaky test.", False)
+    google.text = "é" * 50
+    assert documents.fetch_text(DOC_ID, 10) == ("é" * 10, True)
 
 
 @pytest.mark.parametrize("fake, says", [

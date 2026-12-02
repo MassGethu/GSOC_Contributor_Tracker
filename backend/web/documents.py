@@ -23,6 +23,14 @@ class InvalidLink(Exception):
     """The link isn't a usable Google Doc. The message is shown to the student."""
 
 
+class NotShared(InvalidLink):
+    """Google won't give the text to someone signed out: private, or deleted."""
+
+
+class GoogleDown(InvalidLink):
+    """Google didn't answer. Try again later; says nothing about the doc."""
+
+
 def google_id(link: str) -> str:
     """The document id from any normal Google Docs URL, else InvalidLink."""
     link = link.strip()
@@ -48,21 +56,40 @@ def export_url(doc_id: str) -> str:
     return f"https://docs.google.com/document/d/{doc_id}/export?format=txt"
 
 
-def check_shared(doc_id: str) -> None:
-    """Pass if anyone with the link can read the doc, else InvalidLink saying what to fix."""
+def _open_export(doc_id: str):
+    """The streamed plain-text export, or NotShared / GoogleDown saying what to fix."""
     try:
         response = requests.get(export_url(doc_id), timeout=TIMEOUT, stream=True,
                                 allow_redirects=True)
     except requests.RequestException as exc:
-        raise InvalidLink("Google didn't answer when we checked the link. Try again in a "
-                          "minute.") from exc
-    with response:
-        readable = (response.status_code == 200
-                    and response.headers.get("content-type", "").startswith("text/plain"))
-        if readable:
-            return
-        if response.status_code == 404:
-            raise InvalidLink("Google says that document doesn't exist. Check the link.")
+        raise GoogleDown("Google didn't answer when we checked the link. Try again in a "
+                         "minute.") from exc
+    readable = (response.status_code == 200
+                and response.headers.get("content-type", "").startswith("text/plain"))
+    if readable:
+        return response
+    response.close()
+    if response.status_code == 404:
+        raise NotShared("Google says that document doesn't exist. Check the link.")
     # Anything else is Google's sign-in page or "you need access": the doc is private.
-    raise InvalidLink("That doc isn't shared yet. In Google Docs, click Share → General "
-                      "access → “Anyone with the link” (Viewer), then add it again.")
+    raise NotShared("That doc isn't shared yet. In Google Docs, click Share → General "
+                    "access → “Anyone with the link” (Viewer), then add it again.")
+
+
+def check_shared(doc_id: str) -> None:
+    """Pass if anyone with the link can read the doc, else InvalidLink saying what to fix."""
+    with _open_export(doc_id):
+        pass
+
+
+def fetch_text(doc_id: str, limit: int) -> tuple[str, bool]:
+    """The doc's plain text, at most `limit` characters, and whether it was cut short.
+    Raises NotShared or GoogleDown like `check_shared`."""
+    with _open_export(doc_id) as response:
+        data = bytearray()
+        for chunk in response.iter_content(16 * 1024):
+            data += chunk
+            if len(data) > limit * 4 + 4:            # UTF-8: at most 4 bytes per character
+                break
+    text = data.decode("utf-8", errors="ignore").lstrip("\ufeff").replace("\r\n", "\n").strip()
+    return text[:limit], len(text) > limit

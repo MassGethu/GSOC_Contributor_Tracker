@@ -151,7 +151,7 @@
 .grid span { position: absolute; left: -36px; right: 0; transform: translateY(50%); font: 11px var(--mono); color: var(--ink-4);
              display: flex; align-items: center; gap: var(--s2); }
 .grid span::after { content: ""; flex: 1; border-top: 1px dashed var(--rule); margin-left: 4px; }
-.bars { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--s3); height: 100%; }
+.bars { position: relative; display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); gap: var(--s3); height: 100%; }
 .bar-col { display: flex; flex-direction: column; align-items: center; outline: none; cursor: default; border-radius: var(--r-sm); }
 .bar-track { flex: 1; width: 100%; max-width: 44px; display: flex; align-items: flex-end; }
 .chart .bar { border-radius: 4px 4px 2px 2px; animation-delay: calc(var(--d) * 45ms + 80ms); }
@@ -324,3 +324,37 @@ a.j-title:hover { text-decoration: underline; text-underline-offset: 3px; }
   .j-main .meta { white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) { .journey li { animation: none; } }
+
+/* ---------- Choosing the days shown (J2): ← heading →, 7 days | Month, jump to a date ---------- */
+.period-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--s3) var(--s5); flex-wrap: wrap;
+              margin: 0 0 var(--s5); scroll-margin-top: var(--s5); }
+.period-step { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.period-heading { margin: 0 var(--s1); font-size: var(--t-h3); font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.step { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-pill); color: var(--ink-2);
+        box-shadow: inset 0 0 0 1px var(--rule-strong); transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out); }
+a.step:hover { background: rgb(148 163 184 / 0.08); color: var(--ink); }
+a.step:active { transform: scale(0.95); }
+span.step { color: var(--ink-4); opacity: 0.4; }
+.period-now { font-size: 13px; color: var(--ink-3); margin-left: var(--s2); }
+.period-now:hover { color: var(--ink); }
+.period-tools { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.seg { display: inline-flex; padding: 3px; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.seg a { padding: 5px 12px; border-radius: var(--r-pill); font-size: 13px; color: var(--ink-3); text-decoration: none;
+         transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out); }
+.seg a:hover { color: var(--ink); }
+.seg a[aria-current] { background: var(--ink); color: var(--night); font-weight: 500; }
+.period-jump { display: flex; gap: var(--s2); margin: 0; }
+.period-jump input { font: 400 13px var(--mono); color: var(--ink); background: var(--night-inset); color-scheme: dark;
+                     border: 1px solid var(--rule-strong); border-radius: var(--r-sm); padding: 6px var(--s2); }
+.period-jump input:focus { border-color: var(--forge); outline: none; box-shadow: 0 0 0 3px var(--forge-wash); }
+.btn-sm { min-height: 32px; padding: 0 var(--s3); font-size: 13px; }
+/* A month: ~30 narrow bars; single-letter weekdays, tighter gaps */
+.chart.month .bars { gap: 3px; }
+.chart.month .bar-label { font-size: 10.5px; }
+.chart.month .bar-label span { font-size: 9px; letter-spacing: 0; }
+.bar-col.future .bar-label { opacity: 0.35; }
+@media (max-width: 640px) {
+  .chart.month .bar-label span { display: none; }
+  .chart.month .bar-col:nth-child(even) .bar-label { visibility: hidden; }
+}
+.strips-note { margin: var(--s3) 0 0; }

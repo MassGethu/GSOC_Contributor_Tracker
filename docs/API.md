@@ -325,3 +325,19 @@ a *Today* line, then the season marks still ahead. Built from stored data only
 | First documentation | `Document.added_at` (links to the doc) |
 | Season began, milestones, season ends | the current `Season` and its `Milestone`s |
 
+
+### Browsing past days (J2)
+
+The member page's day-by-day section defaults to the last 7 days. Plain GET parameters pick
+another stretch, so any view can be shared as a link (`web/periods.py`):
+
+| URL | Shows |
+|---|---|
+| `/dashboard/students/<login>/` | the last 7 IST days, today included |
+| `?week=2026-11-16` | the 7 days starting that date |
+| `?month=2026-11` | that calendar month (the current month stops at today) |
+
+The page has ← / → steps, a *7 days | Month* toggle and a date picker. Totals use the same
+deduplicating build as the dashboard, so a past week matches what the dashboard showed for
+it. A week that reaches today, an unreadable value or a date before 2020 falls back to the
+default; a future month shows the current one.

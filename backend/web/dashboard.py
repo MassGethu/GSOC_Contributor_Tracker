@@ -46,6 +46,7 @@ class Day:
     total: timedelta = timedelta()
     by_group: dict = field(default_factory=lambda: {g: timedelta() for g in GROUPS})
     segments: list = field(default_factory=list)
+    future: bool = False      # a month view's days after today
 
     @property
     def active(self) -> bool:
@@ -158,10 +159,18 @@ def members(now: datetime) -> tuple[list[Row], list[date], timedelta]:
     return rows, dates, max(peak, MIN_SCALE)
 
 
-def member(student: Student, now: datetime) -> tuple[Row, list[date]]:
-    dates, start, end = window(now)
+def member(student: Student, now: datetime, period=None) -> tuple[Row, list[date]]:
+    """One student's row for the last 7 days, or for `period` (web/periods.py, J2): any
+    past week or month, built exactly like the dashboard's row for those days."""
+    if period is None:
+        dates, start, end = window(now)
+    else:
+        dates, (start, end) = period.dates, period.bounds(now)
     row = _build(student, _intervals_by_student([student.id], start, end)[student.id],
                  dates, start, end)
+    today = now.astimezone(IST).date()
+    for day in row.days:
+        day.future = day.date > today
     row.last_active = (ActivityInterval.objects.filter(student=student, kind="human")
                        .aggregate(last=Max("end"))["last"])
     return row, dates

@@ -1,0 +1,37 @@
+/* Mentor view (M1, #51): one card per member with something to look at. */
+.looks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s4); }
+.look { max-width: none; padding: var(--s5); animation: row-in 280ms var(--ease-out) both; animation-delay: calc(min(var(--i), 8) * 30ms); }
+.look-head { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.look-head .who-text { display: grid; min-width: 0; margin-right: auto; }
+.look-head .name { color: var(--ink); font-weight: 600; text-decoration: none; }
+.look-head .name:hover { text-decoration: underline; }
+.look-head .repo { font: 400 12px var(--mono); color: var(--ink-4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.flag { max-width: none; font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: var(--r-pill); color: var(--ink-3);
+        box-shadow: inset 0 0 0 1px var(--rule-strong); white-space: nowrap; }
+.flag.quiet { color: var(--ink-2); box-shadow: none; border: 1px dashed var(--rule-strong); padding: 2px 9px; }
+.flag.doc { color: var(--forge); box-shadow: inset 0 0 0 1px rgb(34 211 238 / 0.35); background: var(--forge-wash); }
+.flag.merged { color: var(--good); box-shadow: inset 0 0 0 1px rgb(74 222 128 / 0.35); background: rgb(74 222 128 / 0.08); }
+.look-docs, .look-prs { list-style: none; margin: var(--s4) 0 0; padding: var(--s4) 0 0; border-top: 1px solid var(--rule); display: grid; gap: var(--s4); }
+.look-prs { gap: var(--s2); }
+.look-docs li, .look-prs li { max-width: none; min-width: 0; }
+.look-doc { color: var(--ink); font-weight: 500; text-decoration: none; }
+.look-doc:hover { text-decoration: underline; }
+.look-docs .meta { display: block; margin: 2px 0 var(--s2); }
+.look-docs .doc-summary { margin-left: 0; }
+.calm { margin: var(--s5) 0 0; color: var(--ink-3); font-size: 14px; max-width: none; }
+.calm-label { color: var(--ink-4); margin-right: var(--s1); }
+.calm a { color: var(--ink-2); }
+@media (prefers-reduced-motion: reduce) { .look { animation: none; } }
+/* Skim, don't read: four lines of each summary here; the member page has the rest. */
+.look-docs .doc-summary-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+.more-link { display: inline-block; margin-top: var(--s2); font-size: 13px; color: var(--ink-3); }
+.more-link:hover { color: var(--ink); }
+.look-doc svg { margin-left: 6px; vertical-align: 1px; }
+.flag.blocked { color: #fbbf24; box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.45); background: rgb(251 191 36 / 0.12); font-weight: 600; }
+.look-blocker { margin: var(--s4) 0 0; padding: var(--s3) var(--s4); border-radius: var(--r-sm);
+                background: rgb(251 191 36 / 0.07); box-shadow: inset 0 0 0 1px rgb(251 191 36 / 0.3); }
+.look-blocker-label { margin: 0 0 var(--s1); font-size: 12px; font-weight: 600; color: #fbbf24; }
+.look-blocker-label .meta { font-weight: 400; color: var(--ink-4); }
+.look-blocker-text { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.look-blocker .more-link { margin-top: var(--s2); }

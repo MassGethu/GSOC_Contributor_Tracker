@@ -312,6 +312,21 @@ PR (adding another link for the same PR replaces it) plus any number of general 
   `{"error": "<message for the student>"}` (400) instead of redirecting.
 - *Delete my data* removes the links; the docs stay in the student's Drive.
 
+### Mentor view (M1)
+
+`/dashboard/mentor/` ("This week" in the nav) answers *who needs a look this week?* over the
+last 7 IST days (`web/mentor.py`). One card per member with something to flag, alphabetical:
+
+- **Quiet:** no human activity for 7 days or more, or none yet
+- **New documentation:** docs linked in the window, with the first lines of their AI summary
+- **PRs:** opened or merged in the window, each once
+
+Everyone else is listed after the cards in one line. No hours on the page and no ranking.
+- **Blocked:** *what blocked me* from this week's note, or last week's when there's no note
+  yet this week (a note this week with no blocker clears it)
+
+Same access as the other dashboard pages until open question 2 is decided.
+
 ### AI summaries of documentation (D2)
 
 Under each linked doc, the member page shows a short **AI summary** for mentors: what the

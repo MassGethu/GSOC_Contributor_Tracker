@@ -262,12 +262,16 @@ def chosen(value, now: datetime) -> Season | None:
     return current(now)
 
 
-def members(season: Season, now: datetime) -> tuple[Frame, list[SeasonRow]]:
-    """Every consented member, alphabetical, over the whole season."""
+def members(season: Season, now: datetime,
+            ids: set[int] | None = None) -> tuple[Frame, list[SeasonRow]]:
+    """Every consented member, alphabetical, over the whole season. `ids` narrows it to one
+    mentor's students (web/roles.scope, B3); None is everyone."""
     fr = frame(season, now)
     start, end = _bounds(fr, now)
-    students = list(Student.objects.filter(consented_at__isnull=False)
-                    .prefetch_related("repos__pull_requests").order_by("github_username"))
+    consented = Student.objects.filter(consented_at__isnull=False)
+    if ids is not None:
+        consented = consented.filter(id__in=ids)
+    students = list(consented.prefetch_related("repos__pull_requests").order_by("github_username"))
     ids = [s.id for s in students]
     by_student = _intervals(ids, start, end) if end > start else {i: [] for i in ids}
     last = _last_active(ids)

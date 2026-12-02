@@ -156,31 +156,6 @@ right away; your last 7 days of editor time in the registered project should sho
 admin under *Activity intervals* (source `hackatime`). After that, `gh workflow run
 "Hackatime sync"` or wait for :17 past the hour.
 
-## 8. Documentation uploads (D1)
-
-PR documentation PDFs go to a **private** Supabase Storage bucket. Until this is done, the
-upload form says it isn't set up yet; nothing else is affected.
-
-1. Supabase → **Storage → New bucket**. Name **`docs`**, **Public bucket: off**. Under
-   additional configuration, set **file size limit 10 MB** and **allowed MIME types
-   `application/pdf`**. Don't skip this: the signed upload URLs we hand to browsers don't
-   carry a size limit themselves, so the bucket is what stops a 1 GB upload. (The server
-   still checks every file afterwards and deletes anything that isn't a valid PDF.)
-2. Supabase → **Project Settings → API**: copy the **Project URL** and the **service_role**
-   key (under "Project API keys"; not the `anon` key). The service role key can read and
-   write everything in the project, so it only ever goes into Vercel, never into the browser,
-   a commit or a chat.
-3. Vercel → Environment Variables (Production):
-
-   | Name | Value |
-   |---|---|
-   | `SUPABASE_URL` | the Project URL, e.g. `https://<ref>.supabase.co` |
-   | `SUPABASE_SERVICE_ROLE_KEY` | the service_role key |
-
-   Then redeploy.
-4. Check: on your own member page, upload a PDF bigger than 4.5 MB, open it, delete it.
-   The bucket in Supabase should be empty again afterwards.
-
 ## Things to know
 
 - **Pausing:** Supabase pauses free projects after about 7 days of low activity (it

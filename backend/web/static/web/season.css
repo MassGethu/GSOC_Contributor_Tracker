@@ -35,8 +35,8 @@
          background: var(--ink); box-shadow: 0 0 0 3px var(--night), 0 0 0 4px var(--rule-strong);
          animation: pop 360ms var(--ease-out) both 900ms; }
 .today::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--ink-3);
-                animation: ring 2.6s var(--ease-out) infinite 1.4s; opacity: 0; }
-.track-weeks { display: flex; margin-top: var(--s2); font: 10.5px var(--mono); color: var(--ink-4); }
+                animation: ring 2.6s var(--ease-out) 3 1.4s;   /* points out today three times, then rests */ opacity: 0; }
+.track-weeks { display: flex; margin-top: var(--s2); font: 11px var(--mono); color: var(--ink-4); }
 .track-weeks span { min-width: 0; text-align: center; }
 .track-weeks .now { color: var(--ink); font-weight: 600; }
 .track.ghost { max-width: 18rem; margin: 0 auto; opacity: 0.6; }
@@ -44,7 +44,7 @@
 /* ---------- Season table: one row per member, one cell per week ------------------------ */
 .season-head .summary { max-width: none; }
 .season-table .weeks-head, .season-table .weeks-cell { width: 42%; min-width: 16rem; }
-.weeks-axis { display: flex; font: 10.5px var(--mono); letter-spacing: 0; text-transform: none; color: var(--ink-4); }
+.weeks-axis { display: flex; font: 11px var(--mono); letter-spacing: 0; text-transform: none; color: var(--ink-4); }
 .weeks-axis span { min-width: 0; padding-left: 1px; }
 .weeks { display: flex; gap: 3px; height: 24px; }
 .wk { position: relative; min-width: 0; border-radius: 3px; animation: cell-in 420ms var(--ease-out) both;
@@ -79,11 +79,11 @@
 .change { display: block; font-size: 12.5px; font-weight: 500; color: var(--ink-3); letter-spacing: 0; margin-top: 2px; }
 
 /* Calendar: columns are season weeks, rows the 7 days in each */
-.cal-wrap { overflow-x: auto; padding-bottom: var(--s1); }
+.cal-wrap { overflow-x: auto; padding-bottom: var(--s1); min-width: 0; }   /* scroll inside, never widen the page */
 .cal { --cols: repeat(var(--weeks), minmax(10px, 22px)); display: grid; grid-template-columns: 2.4rem auto;
        gap: var(--s2); width: max-content; }
 .cal-days { display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; margin-top: 18px; margin-bottom: 20px;
-            font-size: 10.5px; color: var(--ink-4); align-items: center; }
+            font-size: 11px; color: var(--ink-4); align-items: center; }
 .cal-body { display: grid; gap: 6px; }
 .cal-marks, .cal-grid, .cal-weeks { display: grid; grid-template-columns: var(--cols); gap: 3px; }
 .cal-marks { height: 12px; }
@@ -100,7 +100,7 @@
       animation-delay: calc(min(var(--w), 30) * 16ms + 80ms); }
 .cd.future { background: transparent; box-shadow: inset 0 0 0 1px var(--rule); }
 .cd[data-tip]:hover { outline: 1px solid var(--ink-3); outline-offset: 1px; }
-.cal-weeks { font: 10.5px var(--mono); color: var(--ink-4); }
+.cal-weeks { font: 11px var(--mono); color: var(--ink-4); }
 .cal-weeks span { white-space: nowrap; overflow: visible; width: 0; }
 .cd, .wk, .week-chart .bar { transition: opacity 160ms var(--ease-out); }
 .linking .cd:not(.is-linked) { opacity: 0.28; }
@@ -116,7 +116,7 @@
 .week-chart .bars { gap: 4px; }
 .week-chart .bar-track { max-width: 28px; }
 .week-chart .bar-col.future .bar-track { border-bottom: 1px dashed var(--rule-strong); }
-.week-chart .bar-label { font: 10.5px var(--mono); color: var(--ink-4); display: grid; justify-items: center; gap: 3px; }
+.week-chart .bar-label { font: 11px var(--mono); color: var(--ink-4); display: grid; justify-items: center; gap: 3px; }
 .pr-dots { height: 6px; display: flex; }
 .week-chart .caption .key-pr { margin-left: var(--s3); }
 
@@ -166,3 +166,8 @@
 .all-time-split b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .all-time-card .season-stats { margin-bottom: 0; }
 @media (max-width: 860px) { .all-time-table td.last::before { content: "Since "; } }
+@media (pointer: coarse) { .season-tabs a { padding: 10px 14px; } }
+/* Laptops: the week strip needs the room; Last active is on the Members table and each member page */
+@media (min-width: 861px) and (max-width: 1100px) {
+  .season-table th:last-child, .season-table td.last { display: none; }
+}

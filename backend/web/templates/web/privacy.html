@@ -2,13 +2,12 @@
 {% block title %}Privacy{% endblock %}
 {% block content %}
 {% load onboarding %}{% onboarding_flow as flow %}{% include "web/_steps.html" %}
-<p class="eyebrow">Privacy</p>
 <h1>We record when you worked on your GSoC repo. Never what you did.</h1>
 <p class="lead">The tracker answers one question: is each of us putting time into our GSoC repo,
 and how? It does that with time intervals and nothing else.</p>
 
 <section class="panel" aria-labelledby="see-title">
-  <p class="eyebrow" id="see-title">This is everything we see</p>
+  <p class="figure-title" id="see-title">This is everything we see</p>
   <div class="strip" role="img" aria-label="Example day: editor time in the morning and evening, a few AI chat and coding agent blocks">
     <i class="editor" style="left:37.5%;width:6.9%"></i>
     <i class="chat" style="left:44.8%;width:2.1%"></i>

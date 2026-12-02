@@ -34,7 +34,13 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="footer"><div class="shell">Self-reported engagement signals, not verified productive hours.</div></footer>
+  <footer class="footer"><div class="shell">
+    <p>Self-reported engagement signals, not verified productive hours.</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="{% url 'web:privacy' %}">Privacy</a>
+      <a href="https://github.com/MassGethu/GSOC_Contributor_Tracker" rel="noopener noreferrer">Source code</a>
+    </nav>
+  </div></footer>
   {% block scripts %}{% endblock %}
 </body>
 </html>

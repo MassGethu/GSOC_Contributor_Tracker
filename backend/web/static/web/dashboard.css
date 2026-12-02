@@ -154,11 +154,11 @@
 .bars { position: relative; display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); gap: var(--s3); height: 100%; }
 .bar-col { display: flex; flex-direction: column; align-items: center; outline: none; cursor: default; border-radius: var(--r-sm); }
 .bar-track { flex: 1; width: 100%; max-width: 44px; display: flex; align-items: flex-end; }
-.chart .bar { border-radius: 4px 4px 2px 2px; animation-delay: calc(var(--d) * 45ms + 80ms); }
+.chart .bar { border-radius: 4px 4px 2px 2px; animation-delay: calc(min(var(--d), 8) * 40ms + 80ms); }   /* ≤400 ms even for a month */
 .bar-col.has .chart .bar, .bar-col.has .bar { min-height: 3px; }
 .bar-label { height: 26px; display: grid; place-items: center; font-size: 12px; color: var(--ink-3); line-height: 1.15;
              font-variant-numeric: tabular-nums; padding-top: 6px; }
-.bar-label span { display: block; font-size: 10.5px; color: var(--ink-4); text-transform: uppercase; letter-spacing: 0.06em; }
+.bar-label span { display: block; font-size: 11px; color: var(--ink-4); text-transform: uppercase; letter-spacing: 0.06em; }
 .bar-col:focus-visible .bar-track { outline: 2px solid var(--forge); outline-offset: 3px; border-radius: 4px; }
 
 /* Linked highlight: hover a bar, its day strip lights up (and the other way round) */
@@ -170,24 +170,26 @@
 /* Day strips: when, hour by hour */
 .strips { display: grid; gap: var(--s2); }
 .strips-axis, .strip-row { display: grid; grid-template-columns: 4.5rem 1fr 4.5rem; gap: var(--s3); align-items: center; }
-.strips-axis div { display: flex; justify-content: space-between; font: 10.5px var(--mono); color: var(--ink-4); }
+.strips-axis div { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--ink-4); }
 .strip-day { font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .strip-total { text-align: right; font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .strip-row.idle .strip-day, .strip-row.idle .strip-total { color: var(--ink-4); }
 .day-strip { height: 24px; background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(25% - 1px), var(--rule) calc(25% - 1px), var(--rule) 25%); }
-.day-strip i { height: 4px; bottom: auto; animation: draw 640ms var(--ease-out) both; animation-delay: calc(var(--d) * 40ms + 220ms); }
+.day-strip i { height: 4px; bottom: auto; animation: draw 640ms var(--ease-out) both; animation-delay: calc(min(var(--d), 8) * 30ms + 200ms); }
 /* one lane per source, so overlap stays visible instead of one colour hiding another */
 .day-strip i.editor { top: 4px; } .day-strip i.chat { top: 9px; } .day-strip i.agent { top: 14px; }
 .strip-row.is-linked .day-strip { box-shadow: 0 0 0 1px var(--rule-strong); }
 
 /* PRs */
 .prs { list-style: none; padding: 0; margin: 0; display: grid; }
-.prs li { max-width: none; border-top: 1px solid var(--rule); animation: row-in 320ms var(--ease-out) both; animation-delay: calc(var(--i) * 30ms); }
+.prs li { max-width: none; border-top: 1px solid var(--rule); animation: row-in 320ms var(--ease-out) both; animation-delay: calc(min(var(--i), 10) * 30ms); }
 .prs li:first-child { border-top: 0; }
 .prs a { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s3); padding: var(--s3) var(--s2);
          margin: 0 calc(var(--s2) * -1); text-decoration: none; border-radius: var(--r-sm); transition: background-color 120ms var(--ease-out); }
 .prs a:hover { background: var(--row-hover); }
 .pr-main { display: grid; min-width: 0; }
+.prs li, .prs a { min-width: 0; }                 /* long titles ellipsize instead of widening the card */
+.pr-main .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; }
 .prs .pr-title { color: var(--ink); }
 .empty-line { color: var(--ink-3); margin: 0; }
 
@@ -203,6 +205,12 @@
 }
 
 /* ---------- Small screens: rows become cards ------------------------------------------ */
+/* Laptops between the phone layout and a full-width table: drop the per-source columns
+   (the stacked day bars still show the split; each member page has the numbers). */
+@media (min-width: 861px) and (max-width: 1200px) {
+  .members .src { display: none; }
+}
+
 @media (max-width: 860px) {
   .members thead { display: none; }
   .members, .members tbody { display: block; }
@@ -241,7 +249,7 @@
              color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--rule-strong); }
 .docs { list-style: none; padding: 0; margin: 0; display: grid; }
 .docs li { max-width: none; border-top: 1px solid var(--rule); padding-bottom: var(--s3);
-           animation: row-in 320ms var(--ease-out) both; animation-delay: calc(var(--i) * 30ms); }
+           animation: row-in 320ms var(--ease-out) both; animation-delay: calc(min(var(--i), 10) * 30ms); }
 .doc-row { display: flex; align-items: center; gap: var(--s3); }
 .docs li:first-child { border-top: 0; }
 .doc-open { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s3);
@@ -327,7 +335,8 @@ a.j-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- Choosing the days shown (J2): ← heading →, 7 days | Month, jump to a date ---------- */
 .period-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--s3) var(--s5); flex-wrap: wrap;
-              margin: 0 0 var(--s5); scroll-margin-top: var(--s5); }
+              margin: var(--s6) 0 var(--s5); padding-top: var(--s5); border-top: 1px solid var(--rule);
+              scroll-margin-top: var(--s5); }
 .period-step { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
 .period-heading { margin: 0 var(--s1); font-size: var(--t-h3); font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .step { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-pill); color: var(--ink-2);
@@ -350,11 +359,16 @@ span.step { color: var(--ink-4); opacity: 0.4; }
 .btn-sm { min-height: 32px; padding: 0 var(--s3); font-size: 13px; }
 /* A month: ~30 narrow bars; single-letter weekdays, tighter gaps */
 .chart.month .bars { gap: 3px; }
-.chart.month .bar-label { font-size: 10.5px; }
-.chart.month .bar-label span { font-size: 9px; letter-spacing: 0; }
-.bar-col.future .bar-label { opacity: 0.35; }
+.chart.month .bar-label { font-size: 11px; }
+.chart.month .bar-label span { font-size: 11px; letter-spacing: 0; }
+.bar-col.future .bar-label { color: var(--ink-4); }   /* dimmer than past days, still ≥4.5:1 */
 @media (max-width: 640px) {
   .chart.month .bar-label span { display: none; }
   .chart.month .bar-col:nth-child(even) .bar-label { visibility: hidden; }
 }
 .strips-note { margin: var(--s3) 0 0; }
+/* Touch screens: period steps and toggles grow toward a 44 px thumb target */
+@media (pointer: coarse) {
+  .step { width: 40px; height: 40px; }
+  .seg a { padding: 9px 14px; }
+}

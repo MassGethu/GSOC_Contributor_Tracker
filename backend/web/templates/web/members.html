@@ -6,9 +6,8 @@
 {% block content %}
 <header class="dash-head">
   <div class="dash-title">
-    <p class="eyebrow">Last 7 days · {{ dates.0|date:"j M" }} – {{ dates|last|date:"j M" }}</p>
     <h1>Members</h1>
-    <p class="summary"><strong>{{ rows|length }}</strong> member{{ rows|length|pluralize }} ·
+    <p class="summary">Last 7 days, {{ dates.0|date:"j M" }} – {{ dates|last|date:"j M" }} · <strong>{{ rows|length }}</strong> member{{ rows|length|pluralize }} ·
       <strong>{{ active_count }}</strong> active this week ·
       <strong>{{ community_total|hm }}</strong> of effort together</p>
   </div>
@@ -34,9 +33,9 @@
       <th scope="col">Member</th>
       <th scope="col">Day by day</th>
       <th scope="col" class="num">Total</th>
-      <th scope="col" class="num"><span class="key editor"></span>Editor</th>
-      <th scope="col" class="num"><span class="key chat"></span>AI chat</th>
-      <th scope="col" class="num"><span class="key agent"></span>Agents</th>
+      <th scope="col" class="num src"><span class="key editor"></span>Editor</th>
+      <th scope="col" class="num src"><span class="key chat"></span>AI chat</th>
+      <th scope="col" class="num src"><span class="key agent"></span>Agents</th>
       <th scope="col" class="num">Active days</th>
       <th scope="col">Last active</th>
       <th scope="col">Latest PR</th>
@@ -65,9 +64,9 @@
         </span>
       </td>
       <td class="num total" data-label="Total">{{ row.total|hm }}</td>
-      <td class="num" data-label="Editor">{{ row.by_group.editor|hm }}</td>
-      <td class="num" data-label="AI chat">{{ row.by_group.chat|hm }}</td>
-      <td class="num" data-label="Agents">{{ row.by_group.agent|hm }}</td>
+      <td class="num src" data-label="Editor">{{ row.by_group.editor|hm }}</td>
+      <td class="num src" data-label="AI chat">{{ row.by_group.chat|hm }}</td>
+      <td class="num src" data-label="Agents">{{ row.by_group.agent|hm }}</td>
       <td class="num" data-label="Active days"><span class="days">{{ row.active_days }}<span class="of">/7</span></span></td>
       <td class="last{% if row.last_active|quiet %} quiet{% endif %}" data-label="Last active">
         {% if row.last_active %}<time datetime="{{ row.last_active|date:'c' }}" title="{{ row.last_active|date:'j M Y, H:i' }}">{{ row.last_active|since }}</time>{% else %}Not yet{% endif %}

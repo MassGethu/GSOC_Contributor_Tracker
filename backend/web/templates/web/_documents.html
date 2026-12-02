@@ -1,0 +1,72 @@
+{# The member page's Documentation card (D1, #39). Needs `documents`, `is_me`, `row`;
+   on your own page also `my_prs`, `documented`, `docs_enabled`, `docs_max_mb`. #}
+<section class="card docs-card" id="documentation" aria-labelledby="docs-title">
+  <div class="card-head">
+    <div>
+      <h2 id="docs-title">Documentation</h2>
+      <p class="meta">{% if documents %}{{ documents|length }} document{{ documents|length|pluralize }}{% if documented %} · {{ documented|length }} PR{{ documented|length|pluralize }} documented{% endif %}{% else %}What each PR changes, why, and how it was tested{% endif %}</p>
+    </div>
+  </div>
+
+  {% if documents %}
+  <ul class="docs">
+    {% for doc in documents %}
+    <li style="--i: {{ forloop.counter0 }}">
+      <a class="doc-open" href="{% url 'web:document' doc.pk %}" target="_blank" rel="noopener">
+        <svg class="doc-icon" aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M5 2.75h6.5L15.25 6.5v10.75H5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M11.25 2.75V6.75h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <span class="doc-main">
+          <span class="doc-title">{{ doc.title }}</span>
+          <span class="meta">{% if doc.pull_request %}<span class="mono">{{ doc.pull_request.repo }}#{{ doc.pull_request.number }}</span> · {{ doc.pull_request.title|truncatechars:60 }}{% else %}General document{% endif %}</span>
+        </span>
+        <span class="meta doc-facts"><span>{{ doc.pages }} page{{ doc.pages|pluralize }}</span><time datetime="{{ doc.uploaded_at|date:'c' }}">{{ doc.uploaded_at|date:"j M Y" }}</time></span>
+      </a>
+      {% if is_me %}
+      <form method="post" action="{% url 'web:document-delete' doc.pk %}" class="doc-delete" data-confirm="Delete “{{ doc.title }}”? This can't be undone.">
+        {% csrf_token %}
+        <button type="submit" class="link-btn" aria-label="Delete {{ doc.title }}">Delete</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% elif not is_me %}
+  <p class="empty-line">No documentation uploaded yet.</p>
+  {% endif %}
+
+  {% if is_me %}
+    {% if docs_enabled %}
+    <form class="doc-upload" method="post" action="{% url 'web:document-new' %}" data-docs-upload data-max-mb="{{ docs_max_mb }}" novalidate>
+      {% csrf_token %}
+      <h3 class="sub">Upload documentation</h3>
+      <div class="doc-fields">
+        <div class="field">
+          <label for="doc-pr">For</label>
+          <select id="doc-pr" name="pr">
+            {% for pr in my_prs %}<option value="{{ pr.pk }}" data-title="{{ pr.title }}">#{{ pr.number }} {{ pr.title|truncatechars:70 }}{% if pr.pk in documented %} (replaces current){% endif %}</option>{% endfor %}
+            <option value="">General document (weekly report, proposal…)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="doc-title">Title</label>
+          <input type="text" id="doc-title" name="title" maxlength="120" required autocomplete="off" aria-describedby="doc-error">
+        </div>
+      </div>
+      <label class="dropzone" for="doc-file">
+        <input type="file" id="doc-file" accept="application/pdf,.pdf" required aria-describedby="doc-file-hint doc-error">
+        <span class="dz-main"><b>Choose a PDF</b> or drop it here</span>
+        <span class="dz-file" aria-live="polite"></span>
+        <span class="hint" id="doc-file-hint">PDF only, up to {{ docs_max_mb }} MB. Anyone signed in to the tracker can read it.</span>
+      </label>
+      <p class="field-error" id="doc-error" role="alert" hidden></p>
+      <div class="doc-actions">
+        <button type="submit" class="btn btn-primary">Upload</button>
+        <progress class="doc-progress" max="100" value="0" hidden aria-label="Upload progress"></progress>
+        <span class="meta doc-status" aria-live="polite"></span>
+      </div>
+      <noscript><p class="hint">Uploading needs JavaScript.</p></noscript>
+    </form>
+    {% else %}
+    <p class="empty-line">Uploading documentation isn't set up on this server yet.</p>
+    {% endif %}
+  {% endif %}
+</section>

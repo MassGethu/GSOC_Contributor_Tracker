@@ -1,4 +1,4 @@
-{# A PR list card body. Needs `prs`, `title`, `row`. #}
+{# A PR list card body. Needs `prs`, `title`, `row`; `documented` (PR ids) is optional. #}
 {% load tracker_format %}
   <div class="card-head"><h2 id="prs-title">{{ title }}</h2>
     {% with checked=row.repos.0.prs_checked_at %}{% if checked %}<span class="meta">Checked {{ checked|since }}</span>{% endif %}{% endwith %}
@@ -8,7 +8,7 @@
     {% for pr in prs %}
     <li style="--i: {{ forloop.counter0 }}"><a href="{{ pr.url }}" target="_blank" rel="noopener noreferrer">
       <span class="state {{ pr.state }}">{{ pr.state }}</span>
-      <span class="pr-main"><span class="pr-title">{{ pr.title }}</span><span class="meta mono">{{ pr.repo }}#{{ pr.number }}</span></span>
+      <span class="pr-main"><span class="pr-title">{{ pr.title }}</span><span class="meta"><span class="mono">{{ pr.repo }}#{{ pr.number }}</span>{% if pr.pk in documented %}<span class="doc-badge">Documented</span>{% endif %}</span></span>
       <span class="meta"><time datetime="{{ pr.created_at|date:'c' }}">{{ pr.created_at|date:"j M Y" }}</time></span>
     </a></li>
     {% endfor %}

@@ -23,11 +23,17 @@ from django.db.models import Min
 from core.intervals import IST
 from tracker.models import ActivityInterval, PullRequest, Season, Student
 
-from .dashboard import GROUP_LABELS, GROUP_OF
+from .dashboard import GROUP_OF
 
 # Same-day events keep a stable, readable order: joining before data, a PR before its merge.
 ORDER = {"joined": 0, "season": 1, "editor": 2, "chat": 3, "agent": 4, "pr": 5, "merge": 6,
          "doc": 7, "milestone": 8, "season-end": 9}
+
+
+FIRST_TITLES = {"editor": "First editor time", "chat": "First AI chat time",
+                "agent": "First coding-agent session"}
+FIRST_DETAILS = {"editor": "From Hackatime", "chat": "A tagged chat, from the browser extension",
+                 "agent": "Counts only the times they wrote to the agent"}
 
 
 @dataclass
@@ -64,9 +70,7 @@ def events(student: Student, now: datetime, season: Season | None = None) -> lis
         if group and (group not in by_group or row["first"] < by_group[group]):
             by_group[group] = row["first"]
     for group, first in by_group.items():
-        found.append(Event(_day(first), group, f"First {GROUP_LABELS[group].lower()} time",
-                           "Coding agents count only the times you wrote to them"
-                           if group == "agent" else ""))
+        found.append(Event(_day(first), group, FIRST_TITLES[group], FIRST_DETAILS[group]))
 
     prs = PullRequest.objects.filter(repo__student=student).select_related("repo")
     first_pr = prs.order_by("created_at").first()

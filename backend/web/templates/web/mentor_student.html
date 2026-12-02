@@ -107,6 +107,41 @@
         </div>
         {% endif %}
       </dl>
+      {% if note.chat_link %}
+      <div class="chat-line">
+        <a class="chat-open" href="{{ note.chat_link }}" target="_blank" rel="noopener noreferrer nofollow">Shared chat<svg aria-hidden="true" viewBox="0 0 16 16" width="11" height="11"><path d="M6 3.5h6.5V10M12.25 3.75 4 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <form method="post" action="{% url 'web:mentor-chat-checked' note.pk %}" class="inline-form">
+          {% csrf_token %}
+          {% if note.chat_checked_at %}
+          <span class="meta">Checked by {% if note.chat_checked_by %}{{ note.chat_checked_by.get_username }}{% else %}a former mentor{% endif %} · {{ note.chat_checked_at|date:"j M" }}</span>
+          <button type="submit" class="link-btn" name="action" value="uncheck">Undo</button>
+          {% else %}
+          <button type="submit" class="btn btn-secondary btn-sm" name="action" value="checked">Mark checked</button>
+          {% endif %}
+        </form>
+      </div>
+      {% endif %}
+      {% if note.reply %}
+      <div class="reply">
+        <p class="reply-text">{{ note.reply|linebreaksbr }}</p>
+        <p class="meta">Your reply{% if note.replied_by and note.replied_by != user %} · {{ note.replied_by.get_username }}{% endif %} · {{ note.replied_at|date:"j M, H:i" }} · {{ entry.student.github_username }} sees this under the note</p>
+      </div>
+      {% endif %}
+      <details class="reply-box">
+        <summary>{% if note.reply %}Edit reply{% else %}Reply{% endif %}</summary>
+        <form method="post" action="{% url 'web:mentor-reply' note.pk %}" class="reply-form">
+          {% csrf_token %}
+          <label class="sr-only" for="reply-{{ note.pk }}">Reply to {{ entry.student.github_username }}'s note for the week of {{ note.week_of|date:"j M" }}</label>
+          <textarea id="reply-{{ note.pk }}" name="reply" rows="3" maxlength="1000" placeholder="Try running the tests with Docker; I'll pair with you Friday.">{{ note.reply }}</textarea>
+          {% if note.pk == entry.blocker.pk %}
+          <label class="check"><input type="checkbox" name="handled" value="yes" checked> Also mark the blocker handled</label>
+          {% endif %}
+          <div class="reply-actions">
+            <button type="submit" class="btn btn-secondary btn-sm">{% if note.reply %}Save reply{% else %}Send reply{% endif %}</button>
+            <span class="hint">{% if note.reply %}Clear it and save to remove. {% endif %}No notification: they see it next time they open their page.</span>
+          </div>
+        </form>
+      </details>
     </li>
     {% endwith %}
     {% endfor %}

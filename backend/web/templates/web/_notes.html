@@ -1,6 +1,7 @@
 {% comment %}The member page's Weekly notes card (J4, #44). Needs `notes`, `this_week`,
 `this_week_end`, `this_week_note`, `note_limit`, `is_me` (web/notes.py). On your own page
-this week's note is the form; everyone else sees it in the list.{% endcomment %}
+this week's note is the form; everyone else sees it in the list. The chat link (C6) and a
+mentor's reply (D2) are shown only to the student themself and to mentors (`is_mentor`).{% endcomment %}
 <section class="card notes-card" id="notes" aria-labelledby="notes-title">
   <div class="card-head">
     <div>
@@ -23,11 +24,17 @@ this week's note is the form; everyone else sees it in the list.{% endcomment %}
         <textarea id="note-blocked" name="blocked" rows="4" maxlength="{{ note_limit }}" placeholder="Waiting on review, can't run the tests locally…">{{ this_week_note.blocked }}</textarea>
       </div>
     </div>
+    <div class="field note-chat">
+      <label for="note-chat">A chat for your mentor to spot-check <span class="optional">optional</span></label>
+      <input type="url" id="note-chat" name="chat_link" maxlength="500" inputmode="url" placeholder="https://chatgpt.com/share/…" value="{{ this_week_note.chat_link }}">
+      <p class="hint">A share link to one chat you tagged as GSoC this week. Only you and mentors see it; the tracker never opens it.</p>
+    </div>
     <div class="note-actions">
       <button type="submit" class="btn btn-primary">{% if this_week_note %}Update note{% else %}Save note{% endif %}</button>
-      <p class="hint">You can change it until Sunday night (IST); after that it stays as written. Members and mentors can read it.{% if this_week_note %} Clear both boxes and save to remove it.{% endif %}</p>
+      <p class="hint">You can change it until Sunday night (IST); after that it stays as written. Members and mentors can read it.{% if this_week_note %} Clear every box and save to remove it.{% endif %}</p>
     </div>
   </form>
+  {% if this_week_note.reply %}{% include "web/_note_reply.html" with note=this_week_note %}{% endif %}
   {% endif %}
 
   {% if notes %}
@@ -42,6 +49,10 @@ this week's note is the form; everyone else sees it in the list.{% endcomment %}
         {% if note.did %}<div><dt>Did</dt><dd>{{ note.did|linebreaksbr }}</dd></div>{% endif %}
         {% if note.blocked %}<div class="blocked"><dt>Blocked</dt><dd>{{ note.blocked|linebreaksbr }}</dd></div>{% endif %}
       </dl>
+      {% if is_me or is_mentor %}
+      {% if note.chat_link %}<p class="meta note-chat-line">Shared chat: <a href="{{ note.chat_link }}" target="_blank" rel="noopener noreferrer nofollow">open</a>{% if note.chat_checked_at %} · a mentor checked it{% endif %}</p>{% endif %}
+      {% if note.reply %}{% include "web/_note_reply.html" %}{% endif %}
+      {% endif %}
     </li>
     {% endfor %}
   </ol>

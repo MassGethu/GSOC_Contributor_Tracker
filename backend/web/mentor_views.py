@@ -5,6 +5,8 @@
     mentor/students/<name>/notes/add/    add a private mentor note                  D1
     mentor/notes/<id>/delete/            delete one (its author, or staff)          D1
     mentor/blockers/<id>/                mark a blocker handled, or reopen it       D3
+    mentor/weekly-notes/<id>/reply/      reply to a weekly note                     D2
+    mentor/weekly-notes/<id>/chat/       tick a shared chat as checked              C6
 
 Lists show "My students" by default for a mentor with linked students (A3); a student's
 file opens for any mentor.
@@ -55,7 +57,7 @@ def student_file(request, username):
     student = _consented(username)
     entry = mentor.cohort(now, {student.id})[0]
     row, _ = dashboard.member(student, now)
-    history = list(student.notes.select_related("handled_by"))
+    history = list(student.notes.select_related("handled_by", "replied_by", "chat_checked_by"))
     context = {
         "entry": entry, "row": row, "group_labels": dashboard.GROUP_LABELS,
         "weeks": list(zip(mentor.week_bounds(now), entry.weeks)),
@@ -127,3 +129,55 @@ def blocker(request, note_id):
     WeeklyNote.objects.filter(pk=note.pk).update(handled_at=note.handled_at,
                                                  handled_by=note.handled_by)
     return _back(request, reverse("web:mentor"))
+
+
+def _weekly_note(note_id) -> WeeklyNote:
+    return get_object_or_404(WeeklyNote.objects.select_related("student"), pk=note_id,
+                             student__consented_at__isnull=False)
+
+
+def _file(note: WeeklyNote) -> str:
+    return reverse("web:mentor-student", args=[note.student.github_username]) + "#weekly-notes"
+
+
+@roles.mentor_required
+@require_POST
+def reply(request, note_id):
+    """D2: one short reply per weekly note, shown to the student under it. Saving replaces it;
+    saving it empty removes it. With `handled` ticked (the default when the note has an open
+    blocker) the blocker is marked handled too, as D3 would."""
+    note = _weekly_note(note_id)
+    text = notes.clean(request.POST.get("reply", ""))
+    if len(text) > WeeklyNote.REPLY_LIMIT:
+        messages.error(request, f"Keep the reply under {WeeklyNote.REPLY_LIMIT} characters.")
+        return redirect(_file(note))
+    now = timezone.now()
+    fields = ({"reply": text, "replied_at": now, "replied_by": request.user} if text
+              else {"reply": "", "replied_at": None, "replied_by": None})
+    also_handled = bool(text and note.blocked and note.handled_at is None
+                        and request.POST.get("handled") == "yes")
+    if also_handled:
+        fields.update(handled_at=now, handled_by=request.user)
+    WeeklyNote.objects.filter(pk=note.pk).update(**fields)   # leaves the student's updated_at alone
+    who = note.student.github_username
+    if not text:
+        messages.success(request, "Reply removed.")
+    else:
+        messages.success(request, f"Reply saved. {who} sees it under that week's note"
+                                  + (", and the blocker is marked handled." if also_handled else "."))
+    return redirect(_file(note))
+
+
+@roles.mentor_required
+@require_POST
+def chat_checked(request, note_id):
+    """C6: tick (or untick) that a mentor spot-checked the shared chat. Records who and when."""
+    note = _weekly_note(note_id)
+    if not note.chat_link:
+        raise Http404("No chat link on that note")
+    if request.POST.get("action") == "uncheck":
+        WeeklyNote.objects.filter(pk=note.pk).update(chat_checked_at=None, chat_checked_by=None)
+    else:
+        WeeklyNote.objects.filter(pk=note.pk).update(chat_checked_at=timezone.now(),
+                                                     chat_checked_by=request.user)
+    return redirect(_file(note))

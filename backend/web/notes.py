@@ -31,7 +31,7 @@ def clean(text: str) -> str:
 def note_context(student: Student, now: datetime, is_me: bool) -> dict:
     """The member page's Weekly notes card."""
     week = monday(now)
-    notes = list(student.notes.all())
+    notes = list(student.notes.select_related("replied_by"))
     mine = next((n for n in notes if n.week_of == week), None)
     return {
         "notes": [n for n in notes if not (is_me and n.week_of == week)],

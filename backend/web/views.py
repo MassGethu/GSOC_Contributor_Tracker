@@ -28,6 +28,7 @@ from tracker.models import ActivityInterval, PullRequest, Student, TrackedRepo
 from . import dashboard, journey
 from . import season as seasons
 from .forms import RepoForm
+from .notes import note_context
 from .setup import check as setup_check
 
 
@@ -98,7 +99,7 @@ def delete_my_data(request):
         if student and student.hackatime_access_token:
             hackatime.revoke(student.hackatime_access_token)   # best effort
         logout(request)
-        # Cascades to Student, TrackedRepo, ActivityInterval, Document links, the ingest token
+        # Cascades to Student, TrackedRepo, ActivityInterval, Document links, weekly notes, the ingest token
         # and the stored Hackatime token (tests/test_web.py checks each).
         user.delete()
         messages.success(request, "Your account and all your data have been deleted.")
@@ -108,6 +109,7 @@ def delete_my_data(request):
         counts = {"intervals": ActivityInterval.objects.filter(student=student).count(),
                   "repos": student.repos.count(),
                   "documents": student.documents.count(),
+                  "notes": student.notes.count(),
                   "hackatime": student.hackatime_connected}
     return render(request, "web/delete.html", {"student": student, "counts": counts})
 
@@ -313,6 +315,7 @@ def member(request, username):
         "group_labels": dashboard.GROUP_LABELS,
         "is_me": student.user_id == request.user.id,
     }
+    context.update(note_context(student, now, context["is_me"]))
     context.update(_documentation(student, context["is_me"]))
     season = seasons.current(now)
     timeline = journey.events(student, now, season)

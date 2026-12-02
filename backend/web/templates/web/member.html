@@ -138,5 +138,7 @@
 </section>
 
 {% include "web/_documents.html" %}
+
+{% include "web/_notes.html" %}
 {% endblock %}
 {% block scripts %}<script src="{% static 'web/dashboard.js' %}" defer></script>{% if is_me %}<script src="{% static 'web/documents.js' %}" defer></script>{% endif %}{% endblock %}

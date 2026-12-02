@@ -1,0 +1,51 @@
+{% comment %}The member page's Weekly notes card (J4, #44). Needs `notes`, `this_week`,
+`this_week_end`, `this_week_note`, `note_limit`, `is_me` (web/notes.py). On your own page
+this week's note is the form; everyone else sees it in the list.{% endcomment %}
+<section class="card notes-card" id="notes" aria-labelledby="notes-title">
+  <div class="card-head">
+    <div>
+      <h2 id="notes-title">Weekly notes</h2>
+      <p class="meta">What {% if is_me %}I{% else %}they{% endif %} did, what blocked {% if is_me %}me{% else %}them{% endif %}</p>
+    </div>
+  </div>
+
+  {% if is_me %}
+  <form class="note-form" method="post" action="{% url 'web:note-save' %}">
+    {% csrf_token %}
+    <p class="note-week"><span class="note-now">This week</span> {{ this_week|date:"j M" }} – {{ this_week_end|date:"j M" }}{% if this_week_note %}<span class="meta"> · saved {{ this_week_note.updated_at|date:"D H:i" }}</span>{% endif %}</p>
+    <div class="note-fields">
+      <div class="field">
+        <label for="note-did">What I did</label>
+        <textarea id="note-did" name="did" rows="4" maxlength="{{ note_limit }}" placeholder="Opened a PR for…, read the sync code, paired with…">{{ this_week_note.did }}</textarea>
+      </div>
+      <div class="field">
+        <label for="note-blocked">What blocked me <span class="optional">optional</span></label>
+        <textarea id="note-blocked" name="blocked" rows="4" maxlength="{{ note_limit }}" placeholder="Waiting on review, can't run the tests locally…">{{ this_week_note.blocked }}</textarea>
+      </div>
+    </div>
+    <div class="note-actions">
+      <button type="submit" class="btn btn-primary">{% if this_week_note %}Update note{% else %}Save note{% endif %}</button>
+      <p class="hint">You can change it until Sunday night (IST); after that it stays as written. Members and mentors can read it.{% if this_week_note %} Clear both boxes and save to remove it.{% endif %}</p>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if notes %}
+  <ol class="notes">
+    {% for note in notes %}
+    <li style="--i: {{ forloop.counter0 }}">
+      <h3 class="note-head">
+        {% if note.week_of == this_week %}<span class="note-now">This week</span>{% else %}Week of{% endif %}
+        <time datetime="{{ note.week_of|date:'Y-m-d' }}">{{ note.week_of|date:"j M Y" }}</time>
+      </h3>
+      <dl class="note-body">
+        {% if note.did %}<div><dt>Did</dt><dd>{{ note.did|linebreaksbr }}</dd></div>{% endif %}
+        {% if note.blocked %}<div class="blocked"><dt>Blocked</dt><dd>{{ note.blocked|linebreaksbr }}</dd></div>{% endif %}
+      </dl>
+    </li>
+    {% endfor %}
+  </ol>
+  {% elif not is_me %}
+  <p class="empty-line">No weekly notes yet.</p>
+  {% endif %}
+</section>

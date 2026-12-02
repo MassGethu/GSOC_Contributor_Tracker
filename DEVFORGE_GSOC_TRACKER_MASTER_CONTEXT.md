@@ -170,6 +170,7 @@ itself Django.
 `ActivityInterval(student, repo, source, kind, start, end, ref, received_at)` — unique `(student, source, ref, start)`
 `PullRequest(repo, number, title, url, state, created_at, merged_at)` — unique `(repo, number)`
 `Document(student, pull_request?, title, google_id, added_at)` — PR documentation as Google Doc links (D1)
+`WeeklyNote(student, week_of, did, blocked)` — what I did, what blocked me; only the current IST week is editable (J4)
 
 Full field definitions: `docs/API.md` §6.
 

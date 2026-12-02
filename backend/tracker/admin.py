@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.utils.html import format_html
 
 from .models import (ActivityInterval, Document, Milestone, PullRequest, Season, Student,
-                     TrackedRepo)
+                     TrackedRepo, WeeklyNote)
 
 
 class TrackedRepoInline(admin.TabularInline):
@@ -91,6 +91,20 @@ class DocumentAdmin(admin.ModelAdmin):
     @admin.display(description="Google Doc")
     def link(self, obj):
         return format_html('<a href="{}" target="_blank" rel="noopener noreferrer">Open</a>', obj.url)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(WeeklyNote)
+class WeeklyNoteAdmin(admin.ModelAdmin):
+    """Read-only: students write their own weekly notes on the member page."""
+    list_display = ["student", "week_of", "updated_at"]
+    search_fields = ["student__github_username"]
+    list_select_related = ["student"]
 
     def has_add_permission(self, request):
         return False

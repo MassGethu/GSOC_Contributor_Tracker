@@ -13,11 +13,12 @@ the privacy page, which anyone can read before signing up.
     settings/delete/     delete my data                   M2
     settings/hackatime/  connect / disconnect Hackatime   B4
     documents/…          PR documentation (Google Doc links) D1
+    notes/save/          this week's note (what I did, what blocked me) J4
 """
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import document_views, views
+from . import document_views, note_views, views
 
 app_name = "web"
 
@@ -42,4 +43,5 @@ urlpatterns = [
     path("documents/add/", document_views.document_add, name="document-add"),
     path("documents/<int:doc_id>/delete/", document_views.document_delete,
          name="document-delete"),
+    path("notes/save/", note_views.note_save, name="note-save"),
 ]

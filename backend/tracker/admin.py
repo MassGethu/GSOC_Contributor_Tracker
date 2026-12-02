@@ -1,6 +1,7 @@
 from django.contrib import admin
 
-from .models import ActivityInterval, Milestone, PullRequest, Season, Student, TrackedRepo
+from .models import (ActivityInterval, Document, Milestone, PullRequest, Season, Student,
+                     TrackedRepo)
 
 
 class TrackedRepoInline(admin.TabularInline):
@@ -76,4 +77,23 @@ class PullRequestAdmin(admin.ModelAdmin):
         return False
 
     def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Document)
+class DocumentAdmin(admin.ModelAdmin):
+    """Read-only: students upload and delete their own documentation from the member page,
+    which also removes the file from storage. Deleting a row here would leave the file behind."""
+    list_display = ["title", "student", "pull_request", "pages", "size", "status", "uploaded_at"]
+    list_filter = ["status"]
+    search_fields = ["title", "student__github_username"]
+    list_select_related = ["student", "pull_request__repo"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
         return False

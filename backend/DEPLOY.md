@@ -161,8 +161,11 @@ admin under *Activity intervals* (source `hackatime`). After that, `gh workflow 
 PR documentation PDFs go to a **private** Supabase Storage bucket. Until this is done, the
 upload form says it isn't set up yet; nothing else is affected.
 
-1. Supabase → **Storage → New bucket**. Name **`docs`**, **Public bucket: off**. Optionally
-   set the file size limit to 10 MB and allowed MIME types to `application/pdf`.
+1. Supabase → **Storage → New bucket**. Name **`docs`**, **Public bucket: off**. Under
+   additional configuration, set **file size limit 10 MB** and **allowed MIME types
+   `application/pdf`**. Don't skip this: the signed upload URLs we hand to browsers don't
+   carry a size limit themselves, so the bucket is what stops a 1 GB upload. (The server
+   still checks every file afterwards and deletes anything that isn't a valid PDF.)
 2. Supabase → **Project Settings → API**: copy the **Project URL** and the **service_role**
    key (under "Project API keys"; not the `anon` key). The service role key can read and
    write everything in the project, so it only ever goes into Vercel, never into the browser,

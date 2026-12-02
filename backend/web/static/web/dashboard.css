@@ -268,6 +268,7 @@
                     border: 1px solid var(--rule-strong); border-radius: var(--r-sm); padding: 10px var(--s3); }
 .docs-card select:focus { border-color: var(--forge); outline: none; box-shadow: 0 0 0 3px var(--forge-wash); }
 .doc-add .hint b { color: var(--ink-3); font-weight: 500; }
+.doc-add .field-error { margin: 0 0 var(--s4); }
 .doc-add .field-error[hidden] { display: none; }
 .doc-actions { display: flex; align-items: center; gap: var(--s3); }
 .doc-facts svg { vertical-align: -1px; }

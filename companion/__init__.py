@@ -2,4 +2,4 @@
 
 See docs/formats.md for what is read and docs/API.md for what is sent.
 """
-__version__ = "0.1.0"
+__version__ = "0.1.1"

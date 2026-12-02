@@ -314,3 +314,13 @@ def test_no_agent_logs_at_all_says_where_it_looked():
     # Empty or missing ~/.codex and ~/.claude: not "nothing new since the last sync".
     text = cli._summary(sync.Plan(), dry_run=True)
     assert "No recent Codex or Claude Code sessions" in text and "~/.codex" in text
+
+
+def test_package_and_client_versions_match():
+    # pipx reads pyproject's version; payloads and User-Agent send __version__.
+    # Bump both together, so the server can tell fixed clients from old ones.
+    import re                                  # no tomllib: CI still runs Python 3.10
+    from companion import __version__
+    text = (Path(__file__).resolve().parent.parent / "pyproject.toml").read_text()
+    assert re.search(r'^version = "([^"]+)"', text, re.M)[1] == __version__
+

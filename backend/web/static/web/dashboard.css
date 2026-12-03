@@ -372,3 +372,7 @@ span.step { color: var(--ink-4); opacity: 0.4; }
   .step { width: 40px; height: 40px; }
   .seg a { padding: 9px 14px; }
 }
+
+/* Your own row on the members table: a small "You" beside your name. */
+.name-line { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.name-line .you-tag { margin-left: 0; padding: 1px 7px; font-size: 11px; flex: none; }

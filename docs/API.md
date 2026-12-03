@@ -281,6 +281,11 @@ One table, last 7 days, **sorted alphabetically — never by hours.**
 - Who can see it: signed-in members who accepted the privacy page, and mentors (open
   question 2, decided 2 Dec: it stays visible to students). One function (`_can_view` in
   `web/views.py`) decides, so narrowing it later is one change.
+- **My page:** a student's own member page is where they write: weekly notes (including
+  *what blocked me*, which is how they ask for help), documentation links and the optional chat
+  link. On your own page these are forms; everyone else sees the same page read-only. The nav
+  shows **My page** to every student who accepted the privacy page, `/dashboard/start/` lands a
+  set-up student there, and the members table marks your own row *You*.
 - PRs are fetched by the hourly workflow (`sync_github_prs`) and stored on the repo row;
   page loads never call GitHub.
 - Footer note on the page: *"Self-reported engagement signals, not verified

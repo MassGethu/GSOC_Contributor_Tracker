@@ -123,7 +123,7 @@ def test_start_sends_student_with_uploads_home(client):
         start=datetime(2026, 12, 1, 9, tzinfo=UTC), end=datetime(2026, 12, 1, 10, tzinfo=UTC),
         ref="r" * 64)
     login(client, student)
-    assert client.get(START).url == "/dashboard/"
+    assert client.get(START).url == f"/dashboard/students/{student.github_username}/"   # their own page
 
 
 def test_start_sends_staff_without_profile_to_the_mentor_area(client):

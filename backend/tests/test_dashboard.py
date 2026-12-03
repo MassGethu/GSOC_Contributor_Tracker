@@ -154,7 +154,7 @@ def test_dashboard_lists_members_alphabetically_with_disclaimer(viewer):
     for name in ["zara", "asha"]:
         add(make_student(name), "hackatime", ist(0, 9), 30, ref=name[0])
     html = unescape(viewer.get("/dashboard/").content.decode())
-    assert html.index("asha") < html.index("viewer") < html.index("zara")
+    assert html.index(">asha</a>") < html.index(">viewer</a>") < html.index(">zara</a>")
     assert "Self-reported engagement signals, not verified productive hours." in html
     assert "/dashboard/students/asha/" in html
 

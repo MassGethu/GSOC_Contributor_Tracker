@@ -125,7 +125,8 @@ def sign_in(request):
 @login_required
 def start(request):
     """Send a signed-in user to their next onboarding step, or home once they're set up
-    (anything uploaded yet). Mentors who aren't also set-up students go to the mentor area."""
+    (anything uploaded yet): their own page, where they write weekly notes and add
+    documentation. Mentors who aren't also set-up students go to the mentor area."""
     student = _student(request)
     if is_mentor(request.user) and (student is None or student.consented_at is None):
         return redirect("web:mentor")
@@ -137,7 +138,7 @@ def start(request):
         return redirect("web:repos")
     if not ActivityInterval.objects.filter(student=student).exists():
         return redirect("web:token")
-    return redirect("web:members")
+    return redirect("web:member", student.github_username)
 
 
 @login_required

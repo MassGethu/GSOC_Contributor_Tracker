@@ -85,3 +85,34 @@ def test_deleting_a_student_unlinks_them():
     mentor.students.add(asha)
     asha.user.delete()
     assert mentor.students.count() == 0
+
+
+# --- "My page": where a student writes (notes, documentation, blockers) -------------------------
+
+def test_nav_has_my_page_for_a_set_up_student(client):
+    asha = person("asha")
+    client.force_login(asha.user)
+    html = client.get("/dashboard/").content.decode()
+    assert '<a href="/dashboard/students/asha/">My page</a>' in html
+    own = client.get("/dashboard/students/asha/").content.decode()
+    assert '<a href="/dashboard/students/asha/" aria-current="page">My page</a>' in own
+    assert 'aria-current="page">Members</a>' not in own                  # not both highlighted
+    person("bilal")
+    other = client.get("/dashboard/students/bilal/").content.decode()
+    assert 'aria-current="page">Members</a>' in other
+
+
+def test_no_my_page_before_consent_or_for_staff_without_a_profile(client):
+    client.force_login(person("ghost", consented=False).user)
+    assert "My page" not in client.get("/dashboard/privacy/").content.decode()
+    client.force_login(get_user_model().objects.create_user(username="faculty", is_staff=True))
+    assert "My page" not in client.get("/dashboard/").content.decode()
+
+
+def test_members_table_marks_your_own_row(client):
+    person("asha")
+    person("bilal")
+    client.force_login(Student.objects.get(github_username="asha").user)
+    html = client.get("/dashboard/").content.decode()
+    assert '>asha</a><span class="you-tag">You</span></span>' in html
+    assert html.count('class="you-tag"') == 1

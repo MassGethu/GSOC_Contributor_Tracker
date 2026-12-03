@@ -48,7 +48,7 @@
       <td class="who" data-label="Member">
         <img class="avatar" src="https://github.com/{{ row.student.github_username|urlencode }}.png?size=64" alt="" width="32" height="32" loading="lazy" decoding="async">
         <span class="who-text">
-          <a class="name" href="{{ member_url }}">{{ row.student.github_username }}</a>
+          {% if row.student.user_id == user.id %}<span class="name-line"><a class="name" href="{{ member_url }}">{{ row.student.github_username }}</a><span class="you-tag">You</span></span>{% else %}<a class="name" href="{{ member_url }}">{{ row.student.github_username }}</a>{% endif %}
           <span class="repo">{% for repo in row.repos %}{{ repo.full_name }}{% if not forloop.last %}, {% endif %}{% empty %}No repo yet{% endfor %}</span>
         </span>
       </td>

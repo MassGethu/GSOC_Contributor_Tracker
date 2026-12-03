@@ -18,7 +18,8 @@
       {% if user.is_authenticated %}
       <nav class="nav" aria-label="Main">
         {% url 'web:members' as members_url %}{% url 'web:repos' as repos_url %}
-        <a href="{{ members_url }}"{% if request.path == members_url or '/dashboard/students/' in request.path %} aria-current="page"{% endif %}>Members</a>
+        {% if my_username %}{% url 'web:member' my_username as my_url %}<a href="{{ my_url }}"{% if request.path == my_url %} aria-current="page"{% endif %}>My page</a>{% endif %}
+        <a href="{{ members_url }}"{% if request.path == members_url or '/dashboard/students/' in request.path and request.path != my_url %} aria-current="page"{% endif %}>Members</a>
         <a href="{% url 'web:season' %}"{% if '/dashboard/season/' in request.path %} aria-current="page"{% endif %}>Season</a>
         {% if is_mentor %}<a href="{% url 'web:mentor' %}"{% if '/dashboard/mentor/' in request.path %} aria-current="page"{% endif %}>Mentor</a>{% endif %}
         <a href="{{ repos_url }}"{% if '/dashboard/settings/' in request.path %} aria-current="page"{% endif %}>Settings</a>

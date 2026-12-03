@@ -184,7 +184,7 @@ def test_season_page(viewer, gsoc):
     add(make_student("asha"), "hackatime", at(date(2026, 11, 3)), 90)
     html = unescape(viewer.get("/dashboard/season/").content.decode())
     assert "GSoC 2026" in html and "Week 5 of 8" in html and "Midterm" in html
-    assert html.index("asha") < html.index("viewer")
+    assert html.index(">asha</a>") < html.index(">viewer</a>")
     assert "/dashboard/students/asha/" in html
     assert "Self-reported engagement signals, not verified productive hours." in html
 

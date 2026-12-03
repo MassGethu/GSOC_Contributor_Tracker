@@ -239,6 +239,12 @@ class WeeklyNote(models.Model):         # J4: what I did, what blocked me
     updated_at = models.DateTimeField(auto_now=True)
     handled_at = models.DateTimeField(null=True)                      # D3: a mentor handled the blocker
     handled_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+    chat_link = models.URLField(max_length=500, blank=True)           # C6: optional, never opened
+    chat_checked_at = models.DateTimeField(null=True)
+    chat_checked_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+    reply = models.TextField(blank=True)                              # D2: at most 1000 characters
+    replied_at = models.DateTimeField(null=True)
+    replied_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
 
 class MentorNote(models.Model):         # D1: private, mentors only
     student = models.ForeignKey(Student, related_name="mentor_notes", on_delete=models.CASCADE)
@@ -309,9 +315,15 @@ Each member page has a **Weekly notes** card. On your own page, this week's note
 with two boxes, *What I did* and *What blocked me* (either may be empty, not both; 1000
 characters each). `POST /dashboard/notes/save/` always writes the **current** IST week
 (Monday–Sunday) for the signed-in student, so earlier weeks are read-only by construction;
-saving both boxes empty removes this week's note. Everyone who can see the member page reads
+saving every box empty removes this week's note. Everyone who can see the member page reads
 every note, newest first, with blockers marked. Notes are stored as typed, shown escaped, and
 deleted with *Delete my data*.
+
+- **Chat link (C6):** optional `chat_link`, an `http(s)` URL of at most 500 characters (anything
+  else is refused with a message). Shown only to the student and mentors; the server never
+  opens it. Changing it clears a mentor's *checked*. A missing link is never flagged.
+- **Mentor reply (D2):** shown under its note only to the student and mentors, with who replied
+  and when. No notification.
 
 ### PR documentation (D1)
 
@@ -380,6 +392,15 @@ PRs with their documentation and AI summaries, and the journey (`web/journey.py`
 `WeeklyNote.handled_at` / `handled_by` without touching the note's `updated_at`; a handled
 blocker leaves the queue. Only the blocker the queue counts offers the button. If the student
 later changes the blocker's text, *handled* is cleared so the new problem shows up.
+
+**Reply to a weekly note (D2).** `POST /dashboard/mentor/weekly-notes/<note_id>/reply/` with
+`reply` (at most 1000 characters; empty removes the reply) and `handled=yes` to also mark the
+note's open blocker handled. The form ticks *Also mark the blocker handled* by default when the
+note has an open blocker. One reply per note: saving replaces it and records who and when.
+Doesn't touch the note's `updated_at`.
+
+**Chat spot-check (C6).** `POST /dashboard/mentor/weekly-notes/<note_id>/chat/` with
+`action=checked` (default) or `action=uncheck`; 404 when the note has no link. Records who and when.
 
 **Private mentor notes (D1).** `POST /dashboard/mentor/students/<username>/notes/add/` with
 `text` (1–2000 characters, stored as typed, shown escaped);

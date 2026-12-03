@@ -138,3 +138,31 @@
   .ask .btn-sm, .handled-line .btn-sm, .mnote-form .btn-sm { min-height: 44px; padding: 0 var(--s4); }
   .handled-line .link-btn, .mnotes .link-btn { min-height: 44px; padding: 0 var(--s2); }
 }
+
+/* C6 / D2 on the student file */
+.chat-line { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s3); }
+.chat-open { color: var(--ink); font-weight: 500; text-underline-offset: 3px; }
+.chat-open svg { margin-left: 5px; vertical-align: 0; }
+.reply-box { margin-top: var(--s3); }
+.reply-box summary { cursor: pointer; width: fit-content; font-size: 13px; color: var(--ink-3); padding: var(--s1) 0; list-style: none; }
+.reply-box summary::-webkit-details-marker { display: none; }
+.reply-box summary::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; vertical-align: 2px;
+                             border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg);
+                             transition: transform 150ms var(--ease-out); }
+.reply-box[open] summary::before { transform: rotate(45deg); }
+.reply-box summary:hover { color: var(--ink); }
+.reply-form { display: grid; gap: var(--s3); margin-top: var(--s2); max-width: 70ch; }
+.reply-form textarea { font: 400 14px/1.5 var(--sans); color: var(--ink); background: var(--night-inset); resize: vertical; width: 100%;
+                       border: 1px solid var(--rule-strong); border-radius: var(--r-sm); padding: 10px var(--s3); min-height: 4.5rem; }
+.reply-form textarea:focus { border-color: var(--forge); outline: none; box-shadow: 0 0 0 3px var(--forge-wash); }
+.reply-form textarea::placeholder { color: var(--ink-4); }
+.reply-form .check { display: inline-flex; align-items: center; gap: var(--s2); font-size: 13px; color: var(--ink-2); cursor: pointer; width: fit-content; }
+.reply-form .check input { accent-color: var(--forge); width: 16px; height: 16px; }
+.reply-actions { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.reply-actions .hint { margin: 0; color: var(--ink-4); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .reply-box summary::before { transition: none; } }
+@media (pointer: coarse) {
+  .chat-line .btn-sm, .reply-form .btn-sm { min-height: 44px; padding: 0 var(--s4); }
+  .reply-box summary { padding: 12px 0; }
+  .chat-line .link-btn { min-height: 44px; }
+}

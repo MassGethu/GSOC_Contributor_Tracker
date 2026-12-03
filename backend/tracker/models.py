@@ -120,6 +120,18 @@ class WeeklyNote(models.Model):
     handled_at = models.DateTimeField(null=True, blank=True)
     handled_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
                                    related_name="+", on_delete=models.SET_NULL)
+    # C6: an optional link to one tagged chat, for a mentor spot-check. Seen only by the
+    # student and mentors; the server never opens it. Changing the link clears "checked".
+    chat_link = models.URLField(max_length=500, blank=True)
+    chat_checked_at = models.DateTimeField(null=True, blank=True)
+    chat_checked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                        related_name="+", on_delete=models.SET_NULL)
+    # D2: one short mentor reply, shown to the student under this note. Editing replaces it.
+    REPLY_LIMIT = 1000
+    reply = models.TextField(blank=True)
+    replied_at = models.DateTimeField(null=True, blank=True)
+    replied_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   related_name="+", on_delete=models.SET_NULL)
 
     class Meta:
         ordering = ["-week_of"]

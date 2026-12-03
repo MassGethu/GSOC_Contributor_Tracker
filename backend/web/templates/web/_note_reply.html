@@ -1,0 +1,5 @@
+{# A mentor's reply under a weekly note (D2). Needs `note`. Shown only to the student and mentors. #}
+<div class="reply">
+  <p class="reply-text">{{ note.reply|linebreaksbr }}</p>
+  <p class="meta">Reply from {% if note.replied_by %}{{ note.replied_by.get_username }}{% else %}a former mentor{% endif %} · <time datetime="{{ note.replied_at|date:'c' }}">{{ note.replied_at|date:"j M" }}</time></p>
+</div>

@@ -291,3 +291,15 @@ input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--bad-wash); border
 .note-body .blocked dt::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
                                  background: var(--blocked); margin-right: 6px; vertical-align: 1px; }
 @media (max-width: 640px) { .note-fields, .note-body { grid-template-columns: 1fr; } }
+
+/* C6 / D2: the optional chat link and a mentor's reply under a weekly note. */
+.note-chat { margin: var(--s4) 0 0; }
+.note-chat input { font: 400 14px/1.5 var(--sans); color: var(--ink); background: var(--night-inset); width: 100%;
+                   border: 1px solid var(--rule-strong); border-radius: var(--r-sm); padding: 10px var(--s3); }
+.note-chat input:focus { border-color: var(--forge); outline: none; box-shadow: 0 0 0 3px var(--forge-wash); }
+.note-chat input::placeholder { color: var(--ink-4); }
+.note-chat-line { margin: var(--s2) 0 0; }
+.reply { margin: var(--s3) 0 0; padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--forge-wash);
+         box-shadow: inset 0 0 0 1px rgb(34 211 238 / 0.22); max-width: 70ch; }
+.reply-text { margin: 0 0 var(--s1); color: var(--ink); line-height: 1.55; overflow-wrap: anywhere; }
+.reply .meta { margin: 0; font-size: 12px; }

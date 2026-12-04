@@ -1,8 +1,8 @@
 from django.contrib import admin
 from django.utils.html import format_html
 
-from .models import (ActivityInterval, Document, Mentor, Milestone, PullRequest, Season,
-                     Student, TrackedRepo, WeeklyNote)
+from .models import (ActivityInterval, Document, HelpRequest, Mentor, Milestone, PullRequest,
+                     Season, Student, TrackedRepo, WeeklyNote)
 
 
 class TrackedRepoInline(admin.TabularInline):
@@ -103,6 +103,21 @@ class DocumentAdmin(admin.ModelAdmin):
 class WeeklyNoteAdmin(admin.ModelAdmin):
     """Read-only: students write their own weekly notes on the member page."""
     list_display = ["student", "week_of", "updated_at"]
+    search_fields = ["student__github_username"]
+    list_select_related = ["student"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(HelpRequest)
+class HelpRequestAdmin(admin.ModelAdmin):
+    """Read-only: students ask on their member page; mentors answer from the student's file."""
+    list_display = ["student", "created_at", "handled_at"]
+    list_filter = [("handled_at", admin.EmptyFieldListFilter)]
     search_fields = ["student__github_username"]
     list_select_related = ["student"]
 

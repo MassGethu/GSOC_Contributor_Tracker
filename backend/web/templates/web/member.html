@@ -172,6 +172,11 @@
 
 {% include "web/_documents.html" %}
 
-{% include "web/_notes.html" %}
+{% if is_me or is_mentor %}
+<div class="notes-row">
+  {% include "web/_notes.html" %}
+  {% include "web/_help.html" %}
+</div>
+{% endif %}
 {% endblock %}
 {% block scripts %}<script src="{% static 'web/dashboard.js' %}" defer></script>{% if is_me %}<script src="{% static 'web/documents.js' %}" defer></script>{% endif %}{% endblock %}

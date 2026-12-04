@@ -1,12 +1,12 @@
 """The mentor dashboard: needs-attention queue (B1), cohort table (B2), student file (C1),
-notes history (C2), private mentor notes (D1) and handled blockers (D3)."""
+repeated hitches (C2), private mentor notes (D1) and handled help requests (D3)."""
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
 
-from tracker.models import (ActivityInterval, Document, Mentor, MentorNote, PullRequest, Student,
-                            TrackedRepo, WeeklyNote)
+from tracker.models import (ActivityInterval, Document, HelpRequest, Mentor, MentorNote,
+                            PullRequest, Student, TrackedRepo, WeeklyNote)
 from web import mentor
 
 pytestmark = pytest.mark.django_db
@@ -54,6 +54,14 @@ def pr(student, number, created_ago, merged_ago=None):
 
 def note(student, week, did="x", blocked=""):
     return WeeklyNote.objects.create(student=student, week_of=week, did=did, blocked=blocked)
+
+
+def ask(student, message, ago=DAY, handled=False):
+    req = HelpRequest.objects.create(student=student, message=message)
+    HelpRequest.objects.filter(pk=req.pk).update(created_at=NOW - ago,
+                                                 handled_at=NOW if handled else None)
+    req.refresh_from_db()
+    return req
 
 
 def teacher():
@@ -127,33 +135,39 @@ def test_no_pr_in_three_weeks_but_not_for_newcomers():
     assert by["recent"].reasons == [] and by["newcomer"].reasons == []
 
 
-def test_blockers_this_week_else_last_week():
-    asha, bilal, chen, dev = (make(n) for n in ("asha", "bilal", "chen", "dev"))
-    note(asha, LAST_WEEK, blocked="Old blocker")
-    note(asha, THIS_WEEK, blocked="Waiting on review")
-    note(chen, LAST_WEEK, blocked="No access to CI")
-    note(dev, LAST_WEEK, blocked="Was stuck")
-    note(dev, THIS_WEEK, did="Unstuck now")                       # this week's note clears it
-    note(bilal, date(2026, 11, 16), blocked="Too old")
+def test_an_open_help_request_tops_the_queue_until_handled():
+    asha, bilal, chen = (make(n) for n in ("asha", "bilal", "chen"))
+    for s in (asha, bilal, chen):
+        work(s, DAY)
+        pr(s, 1, DAY)
+    ask(asha, "Waiting on review", ago=2 * DAY)
+    ask(bilal, "Old one", ago=20 * DAY, handled=True)
+    note(chen, THIS_WEEK, did="x", blocked="Written in an old-style note")   # notes don't flag
     by = entries()
-    assert by["asha"].blocker.blocked == "Waiting on review"
-    assert by["asha"].reasons[0].detail == "this week"
-    assert by["chen"].blocker.week_of == LAST_WEEK and by["chen"].reasons[0].detail == "last week"
-    assert by["dev"].blocker is None and by["bilal"].blocker is None
+    assert by["asha"].help.message == "Waiting on review"
+    assert [(r.kind, r.label, r.detail) for r in by["asha"].reasons] == [("help", "Asked for help", "2 days ago")]
+    assert by["bilal"].help is None and by["chen"].help is None
+    assert [e.student.github_username for e in mentor.queue(mentor.cohort(NOW))] == ["asha"]
+    HelpRequest.objects.update(handled_at=NOW)
+    assert mentor.queue(mentor.cohort(NOW)) == []
 
 
-def test_a_handled_blocker_leaves_the_queue():
+def test_an_old_request_stays_until_handled():
     asha = make("asha")
     work(asha, DAY)
     pr(asha, 1, DAY)
-    n = note(asha, THIS_WEEK, blocked="CI is red")
-    assert mentor.queue(mentor.cohort(NOW))
-    WeeklyNote.objects.filter(pk=n.pk).update(handled_at=NOW, handled_by=teacher())
-    assert mentor.queue(mentor.cohort(NOW)) == []
-    assert entries()["asha"].note_status == "handled"
+    ask(asha, "Can't build the docs", ago=30 * DAY)
+    assert entries()["asha"].reasons[0].detail == "30 days ago"
 
 
-# --- Repeating blockers (C2) --------------------------------------------------------------------
+def test_note_status_is_just_written_or_not():
+    asha, bilal = make("asha"), make("bilal")
+    note(asha, THIS_WEEK, did="x", blocked="old style")
+    by = entries()
+    assert (by["asha"].note_status, by["bilal"].note_status) == ("written", "none")
+
+
+# --- Repeating hitches (C2) --------------------------------------------------------------------
 
 @pytest.mark.parametrize("earlier, later, same", [
     ("Can't run the test suite locally, Postgres fixtures fail",
@@ -166,18 +180,18 @@ def test_echoes(earlier, later, same):
     assert mentor.echoes(earlier, later) is same
 
 
-def test_blocked_again_ranks_above_a_first_blocker():
+def test_asked_again_ranks_above_a_first_request():
     asha, bilal = make("asha"), make("bilal")
     for s in (asha, bilal):
         work(s, DAY)
         pr(s, 1, DAY)
-    note(asha, THIS_WEEK, blocked="Dev server won't start")
-    note(bilal, date(2026, 11, 16), blocked="Postgres fixtures fail in the test suite")
-    note(bilal, LAST_WEEK, blocked="Opened a draft")
-    note(bilal, THIS_WEEK, blocked="Test suite: Postgres fixtures still fail")
+    ask(asha, "Dev server won't start", ago=DAY)
+    ask(bilal, "Postgres fixtures fail in the test suite", ago=16 * DAY, handled=True)
+    ask(bilal, "Opened a draft, how do I ask for review?", ago=9 * DAY, handled=True)
+    ask(bilal, "Test suite: Postgres fixtures still fail", ago=2 * DAY)
     by = entries()
-    assert by["bilal"].blocked_again and not by["asha"].blocked_again
-    assert by["bilal"].reasons[0].label == "Blocked again"
+    assert by["bilal"].asked_again and not by["asha"].asked_again
+    assert by["bilal"].reasons[0].label == "Asked again"
     assert [e.student.github_username for e in mentor.queue(mentor.cohort(NOW))] == ["bilal", "asha"]
 
 
@@ -191,7 +205,7 @@ def test_queue_ranks_by_need_never_by_hours():
     work(bo, DAY, hours=2)                               # dropping (+ no PR)
     work(cy, DAY, hours=40)                              # lots of hours, only no PR
     work(di, DAY, hours=0.5)
-    note(di, THIS_WEEK, blocked="Stuck")                 # blocked (+ no PR)
+    ask(di, "Stuck")                                     # asked for help (+ no PR)
     work(ed, DAY)
     pr(ed, 1, DAY)                                       # nothing to flag
     order = [e.student.github_username for e in mentor.queue(mentor.cohort(NOW))]
@@ -205,7 +219,7 @@ def test_home_shows_the_queue_then_everyone_alphabetically(client):
     make("hidden", consented=False)
     work(asha, DAY, hours=2)
     pr(asha, 1, DAY)
-    note(bilal, THIS_WEEK, blocked="No <b>access</b> to CI")
+    ask(bilal, "No <b>access</b> to CI")
     Document.objects.create(student=asha, title="Retry notes", google_id="d" * 30,
                             summary="Adds retries.", summary_state="ok", text_read_at=NOW)
     client.force_login(teacher())
@@ -246,15 +260,17 @@ def test_student_file(client):
     p = pr(bilal, 7, 20 * DAY, merged_ago=10 * DAY)
     Document.objects.create(student=bilal, pull_request=p, title="Design of #7", google_id="e" * 30,
                             summary="Explains the cache.", summary_state="ok", text_read_at=NOW)
-    note(bilal, LAST_WEEK, blocked="Postgres fixtures fail in the test suite")
-    note(bilal, THIS_WEEK, did="Read code", blocked="Test suite Postgres fixtures still fail")
+    ask(bilal, "Postgres fixtures fail in the test suite", ago=9 * DAY, handled=True)
+    ask(bilal, "Test suite Postgres fixtures still fail")
+    note(bilal, THIS_WEEK, did="Read code")
     client.force_login(teacher())
     html = client.get(f"{HOME}students/bilal/").content.decode()
-    assert "Again, like the week of 23 Nov" in html
+    assert "Again, like 23 Nov" in html and "Help requests" in html
     assert "Design of #7" in html and "Explains the cache." in html
     assert "Last 7 days" in html and "9 h 00 m" in html and "2 h 00 m" in html
     assert "Journey" in html and "First merged pull request" in html
-    assert html.count("Mark handled") == 1                       # only the blocker that counts
+    assert html.count("Mark handled") == 1 and html.count("Reopen") == 1
+    assert html.count('name="handled" value="yes" checked') == 1      # only on the open one
 
 
 def test_student_file_access(client):
@@ -268,48 +284,57 @@ def test_student_file_access(client):
     assert client.get(f"{HOME}students/nobody/").status_code == 404
 
 
-# --- Mark handled (D3) --------------------------------------------------------------------------
+# --- Mark handled (D3) and reply ---------------------------------------------------------------
 
 def test_mark_handled_records_who_and_when_then_reopen(client):
     bilal = make("bilal")
-    n = note(bilal, THIS_WEEK, blocked="CI red")
-    before = WeeklyNote.objects.get(pk=n.pk).updated_at
+    req = ask(bilal, "CI red")
     mentor_user = teacher()
     client.force_login(mentor_user)
-    r = client.post(f"{HOME}blockers/{n.pk}/", {"action": "handled", "next": HOME + "?all=1"})
+    r = client.post(f"{HOME}help/{req.pk}/", {"action": "handled", "next": HOME + "?all=1"})
     assert r.url == HOME + "?all=1"
-    n.refresh_from_db()
-    assert n.handled_by == mentor_user and n.handled_at == NOW and n.updated_at == before
-    assert entries()["bilal"].blocker is None
+    req.refresh_from_db()
+    assert req.handled_by == mentor_user and req.handled_at == NOW
+    assert entries()["bilal"].help is None
     html = client.get(f"{HOME}students/bilal/").content.decode()
     assert "Handled by teacher" in html and "Reopen" in html
-    client.post(f"{HOME}blockers/{n.pk}/", {"action": "reopen"})
-    n.refresh_from_db()
-    assert n.handled_at is None and n.handled_by is None
+    client.post(f"{HOME}help/{req.pk}/", {"action": "reopen"})
+    req.refresh_from_db()
+    assert req.handled_at is None and req.handled_by is None
 
 
 def test_mark_handled_is_mentors_only_and_ignores_foreign_next(client):
     bilal = make("bilal")
-    n = note(bilal, THIS_WEEK, blocked="CI red")
+    req = ask(bilal, "CI red")
     client.force_login(bilal.user)
-    assert client.post(f"{HOME}blockers/{n.pk}/").status_code == 403
+    assert client.post(f"{HOME}help/{req.pk}/").status_code == 403
     client.force_login(teacher())
-    assert client.post(f"{HOME}blockers/{n.pk}/", {"next": "https://evil.example/"}).url == HOME
-    assert client.get(f"{HOME}blockers/{n.pk}/").status_code == 405
-    empty = note(make("asha"), THIS_WEEK, did="fine")
-    assert client.post(f"{HOME}blockers/{empty.pk}/").status_code == 404
+    assert client.post(f"{HOME}help/{req.pk}/", {"next": "https://evil.example/"}).url == HOME
+    assert client.get(f"{HOME}help/{req.pk}/").status_code == 405
+    assert client.post(f"{HOME}help/9999/").status_code == 404
 
 
-def test_a_rewritten_blocker_comes_back(client, monkeypatch):
-    monkeypatch.setattr("web.note_views.timezone.now", lambda: NOW)
+def test_reply_marks_it_handled_by_default_or_leaves_it_open(client):
     bilal = make("bilal")
-    n = note(bilal, THIS_WEEK, did="x", blocked="CI red")
-    WeeklyNote.objects.filter(pk=n.pk).update(handled_at=NOW, handled_by=teacher())
+    first, second = ask(bilal, "CI red", ago=3 * DAY), ask(bilal, "Docs build")
+    client.force_login(teacher())
+    client.post(f"{HOME}help/{first.pk}/reply/", {"reply": "Rerun it", "handled": "yes"})
+    first.refresh_from_db()
+    assert (first.reply, first.replied_at, first.handled_at) == ("Rerun it", NOW, NOW)
+    client.post(f"{HOME}help/{second.pk}/reply/", {"reply": "What error do you see?"})
+    second.refresh_from_db()
+    assert second.reply and second.handled_at is None
+    client.post(f"{HOME}help/{second.pk}/reply/", {"reply": "x" * (HelpRequest.LIMIT + 1)})
+    assert HelpRequest.objects.get(pk=second.pk).reply == "What error do you see?"
+    client.post(f"{HOME}help/{second.pk}/reply/", {"reply": " "})
+    assert HelpRequest.objects.get(pk=second.pk).reply == ""
     client.force_login(bilal.user)
-    client.post("/dashboard/notes/save/", {"did": "more", "blocked": "CI red"})   # same blocker
-    assert WeeklyNote.objects.get(pk=n.pk).handled_at is not None
-    client.post("/dashboard/notes/save/", {"did": "more", "blocked": "Now the docs build fails"})
-    assert WeeklyNote.objects.get(pk=n.pk).handled_at is None
+    assert client.post(f"{HOME}help/{second.pk}/reply/", {"reply": "x"}).status_code == 403
+
+
+def test_the_old_blocker_route_is_gone(client):
+    client.force_login(teacher())
+    assert client.post(f"{HOME}blockers/1/").status_code == 404
 
 
 # --- Private mentor notes (D1) ------------------------------------------------------------------
@@ -354,11 +379,14 @@ def test_deleting_my_data_deletes_mentor_notes_and_handled_records(client):
     bilal = make("bilal")
     mentor_user = teacher()
     MentorNote.objects.create(student=bilal, author=mentor_user, text="private")
-    note(bilal, THIS_WEEK, blocked="x")
+    note(bilal, THIS_WEEK, did="x")
+    ask(bilal, "help", handled=True)
     client.force_login(bilal.user)
-    assert "Any private notes mentors kept about you" in client.get("/dashboard/settings/delete/").content.decode()
+    page = client.get("/dashboard/settings/delete/").content.decode()
+    assert "Any private notes mentors kept about you" in page and "1</b> help request" in page
     client.post("/dashboard/settings/delete/", {"confirm": "bilal"})
     assert not MentorNote.objects.exists() and not WeeklyNote.objects.exists()
+    assert not HelpRequest.objects.exists()
 
 
 def test_a_leaving_mentor_keeps_their_notes_unsigned():

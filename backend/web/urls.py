@@ -14,7 +14,9 @@ the privacy page, which anyone can read before signing up.
     settings/delete/     delete my data                   M2
     settings/hackatime/  connect / disconnect Hackatime   B4
     documents/…          PR documentation (Google Doc links) D1
-    notes/save/          this week's note (what I did, what blocked me) J4
+    notes/save/          this week's note (what I did)                  J4
+    help/                ask a mentor for help with a hitch
+    help/<id>/withdraw/  take back your own open request
 """
 from django.urls import path
 from django.views.generic import RedirectView
@@ -33,7 +35,8 @@ urlpatterns = [
          name="mentor-note-add"),
     path("mentor/notes/<int:note_id>/delete/", mentor_views.note_delete,
          name="mentor-note-delete"),
-    path("mentor/blockers/<int:note_id>/", mentor_views.blocker, name="mentor-blocker"),
+    path("mentor/help/<int:request_id>/", mentor_views.help_handled, name="mentor-help"),
+    path("mentor/help/<int:request_id>/reply/", mentor_views.help_reply, name="mentor-help-reply"),
     path("mentor/weekly-notes/<int:note_id>/reply/", mentor_views.reply, name="mentor-reply"),
     path("mentor/weekly-notes/<int:note_id>/chat/", mentor_views.chat_checked,
          name="mentor-chat-checked"),
@@ -55,4 +58,6 @@ urlpatterns = [
     path("documents/<int:doc_id>/delete/", document_views.document_delete,
          name="document-delete"),
     path("notes/save/", note_views.note_save, name="note-save"),
+    path("help/", note_views.help_ask, name="help-ask"),
+    path("help/<int:request_id>/withdraw/", note_views.help_withdraw, name="help-withdraw"),
 ]

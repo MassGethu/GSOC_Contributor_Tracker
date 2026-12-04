@@ -10,6 +10,7 @@
   <li><b>{{ counts.repos }}</b> registered repo{{ counts.repos|pluralize }} and {{ counts.repos|pluralize:"its,their" }} pull request history</li>
   {% if counts.documents %}<li><b>{{ counts.documents }}</b> documentation link{{ counts.documents|pluralize }} (your Google Docs themselves stay in your Drive)</li>{% endif %}
   {% if counts.notes %}<li><b>{{ counts.notes }}</b> weekly note{{ counts.notes|pluralize }}, with any chat links you shared, mentors' replies, and which mentor marked a blocker handled or a chat checked</li>{% endif %}
+  {% if counts.help %}<li><b>{{ counts.help }}</b> help request{{ counts.help|pluralize }} you sent mentors, with their replies</li>{% endif %}
   <li>Any private notes mentors kept about you</li>
   <li>Your ingest token: the extension and companion stop uploading</li>
   {% if counts.hackatime %}<li>Your Hackatime connection: we revoke our access too</li>{% endif %}

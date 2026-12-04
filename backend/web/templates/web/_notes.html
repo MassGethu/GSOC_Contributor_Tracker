@@ -1,12 +1,12 @@
 {% comment %}The member page's Weekly notes card (J4, #44). Needs `notes`, `this_week`,
-`this_week_end`, `this_week_note`, `note_limit`, `is_me` (web/notes.py). On your own page
-this week's note is the form; everyone else sees it in the list. The chat link (C6) and a
-mentor's reply (D2) are shown only to the student themself and to mentors (`is_mentor`).{% endcomment %}
+`this_week_end`, `this_week_note`, `note_limit`, `is_me` (web/notes.py). Shown only to the
+student themself and to mentors (member.html checks). On your own page this week's note is
+the form. Hitches go to the help card beside it (_help.html), not here.{% endcomment %}
 <section class="card notes-card" id="notes" aria-labelledby="notes-title">
   <div class="card-head">
     <div>
       <h2 id="notes-title">Weekly notes</h2>
-      <p class="meta">What {% if is_me %}I{% else %}they{% endif %} did, what blocked {% if is_me %}me{% else %}them{% endif %}</p>
+      <p class="meta">What {% if is_me %}I{% else %}they{% endif %} did each week · only {% if is_me %}you{% else %}they{% endif %} and mentors see these</p>
     </div>
   </div>
 
@@ -14,15 +14,9 @@ mentor's reply (D2) are shown only to the student themself and to mentors (`is_m
   <form class="note-form" method="post" action="{% url 'web:note-save' %}">
     {% csrf_token %}
     <p class="note-week"><span class="note-now">This week</span> {{ this_week|date:"j M" }} – {{ this_week_end|date:"j M" }}{% if this_week_note %}<span class="meta"> · saved {{ this_week_note.updated_at|date:"D H:i" }}</span>{% endif %}</p>
-    <div class="note-fields">
-      <div class="field">
-        <label for="note-did">What I did</label>
-        <textarea id="note-did" name="did" rows="4" maxlength="{{ note_limit }}" placeholder="Opened a PR for…, read the sync code, paired with…">{{ this_week_note.did }}</textarea>
-      </div>
-      <div class="field">
-        <label for="note-blocked">What blocked me <span class="optional">optional</span></label>
-        <textarea id="note-blocked" name="blocked" rows="4" maxlength="{{ note_limit }}" placeholder="Waiting on review, can't run the tests locally…">{{ this_week_note.blocked }}</textarea>
-      </div>
+    <div class="field note-did">
+      <label for="note-did">What I did</label>
+      <textarea id="note-did" name="did" rows="4" maxlength="{{ note_limit }}" placeholder="Opened a PR for…, read the sync code, paired with…">{{ this_week_note.did }}</textarea>
     </div>
     <div class="field note-chat">
       <label for="note-chat">A chat for your mentor to spot-check <span class="optional">optional</span></label>
@@ -31,7 +25,7 @@ mentor's reply (D2) are shown only to the student themself and to mentors (`is_m
     </div>
     <div class="note-actions">
       <button type="submit" class="btn btn-primary">{% if this_week_note %}Update note{% else %}Save note{% endif %}</button>
-      <p class="hint">You can change it until Sunday night (IST); after that it stays as written. Members and mentors can read it.{% if this_week_note %} Clear every box and save to remove it.{% endif %}</p>
+      <p class="hint">You can change it until Sunday night (IST); after that it stays as written. A mentor may reply.{% if this_week_note %} Clear every box and save to remove it.{% endif %}</p>
     </div>
   </form>
   {% if this_week_note.reply %}{% include "web/_note_reply.html" with note=this_week_note %}{% endif %}
@@ -49,10 +43,8 @@ mentor's reply (D2) are shown only to the student themself and to mentors (`is_m
         {% if note.did %}<div><dt>Did</dt><dd>{{ note.did|linebreaksbr }}</dd></div>{% endif %}
         {% if note.blocked %}<div class="blocked"><dt>Blocked</dt><dd>{{ note.blocked|linebreaksbr }}</dd></div>{% endif %}
       </dl>
-      {% if is_me or is_mentor %}
       {% if note.chat_link %}<p class="meta note-chat-line">Shared chat: <a href="{{ note.chat_link }}" target="_blank" rel="noopener noreferrer nofollow">open</a>{% if note.chat_checked_at %} · a mentor checked it{% endif %}</p>{% endif %}
       {% if note.reply %}{% include "web/_note_reply.html" %}{% endif %}
-      {% endif %}
     </li>
     {% endfor %}
   </ol>

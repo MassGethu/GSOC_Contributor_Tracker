@@ -1,4 +1,5 @@
 """J1 (#41): the journey timeline: every first, in order, on the right IST day."""
+import re
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
@@ -85,3 +86,15 @@ def test_member_page_shows_the_journey(client, monkeypatch, seeded):
     past, ahead = html.split('aria-label="Today"')
     assert "First merged pull request" in past and "Midterm" in past
     assert "Final" in ahead and "GSoC 2026 ends" in ahead
+
+
+def test_past_steps_are_numbered_in_order_and_upcoming_ones_are_not(client, monkeypatch, seeded):
+    student, season = seeded
+    monkeypatch.setattr("web.views.timezone.now", lambda: NOW)
+    client.force_login(student.user)
+    html = client.get("/dashboard/students/asha/").content.decode()
+    past, ahead = html.split('aria-label="Today"')
+    numbers = re.findall(r'<span class="j-dot" aria-hidden="true">(\d+)</span>', past)
+    assert numbers == [str(n) for n in range(1, len(numbers) + 1)] and len(numbers) >= 5
+    assert not re.search(r'class="j-dot" aria-hidden="true">\d', ahead)
+    assert "data-journey" in html                       # the sideways-scrolling wrapper

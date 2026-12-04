@@ -31,14 +31,15 @@
         {% for r in e.reasons %}<li class="reason {{ r.kind }}">{{ r.label }}{% if r.kind == "dropping" %} · {{ e.this_week|hm }} vs {{ e.usual|hm }} usual{% elif r.detail %} · {{ r.detail }}{% endif %}</li>{% endfor %}
       </ul>
     </div>
-    {% if e.blocker %}
+    {% if e.help %}
     <div class="ask-blocker">
-      <p class="ask-blocker-text">{{ e.blocker.blocked|linebreaksbr }}</p>
-      <form method="post" action="{% url 'web:mentor-blocker' e.blocker.pk %}" class="ask-actions">
+      <p class="ask-blocker-text">{{ e.help.message|linebreaksbr }}</p>
+      <form method="post" action="{% url 'web:mentor-help' e.help.pk %}" class="ask-actions">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <a class="btn btn-secondary btn-sm" href="{{ file_url }}#help">Reply</a>
         <button type="submit" class="btn btn-secondary btn-sm" name="action" value="handled">Mark handled</button>
-        <a class="quiet-link" href="{{ file_url }}#weekly-notes">{% if e.blocked_again %}See the earlier weeks{% else %}Their notes{% endif %}</a>
+        {% if e.asked_again %}<a class="quiet-link" href="{{ file_url }}#help">See when they asked before</a>{% endif %}
       </form>
     </div>
     {% endif %}
@@ -48,7 +49,7 @@
 {% elif entries %}
 <section class="panel all-clear">
   <h2>Nothing needs you right now</h2>
-  <p>No open blockers, nobody quiet for a week, no drop against their own usual week, and everyone has a recent PR. The table below has the details.</p>
+  <p>No open help requests, nobody quiet for a week, no drop against their own usual week, and everyone has a recent PR. The table below has the details.</p>
 </section>
 {% else %}
 <section class="panel empty-state"><h2>No members here yet</h2>
@@ -95,7 +96,7 @@
         <td data-label="Last 6 weeks"><span class="weeks" role="img" aria-label="Last 6 weeks: {% for w in e.weeks %}{{ w|hm }}{% if not forloop.last %}, {% endif %}{% endfor %}">{% for w in e.weeks %}<i style="height: {{ w|pct:e.peak }}%"></i>{% endfor %}</span></td>
         <td data-label="Last active"{% if e.last_active|quiet:7 %} class="muted"{% endif %}>{{ e.last_active|since }}</td>
         <td class="num" data-label="PRs open · merged">{{ e.open_prs }} · {{ e.merged_prs }}</td>
-        <td data-label="This week's note"><span class="note-status {{ e.note_status }}">{% if e.note_status == "none" %}None yet{% elif e.note_status == "written" %}Written{% elif e.note_status == "blocked" %}Blocked{% else %}Blocker handled{% endif %}</span></td>
+        <td data-label="This week's note"><span class="note-status {{ e.note_status }}">{% if e.note_status == "none" %}None yet{% else %}Written{% endif %}</span></td>
       </tr>
       {% endfor %}
     </tbody>

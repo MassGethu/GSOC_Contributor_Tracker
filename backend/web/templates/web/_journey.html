@@ -9,30 +9,38 @@
   </div>
 
   {% if journey_past or journey_next %}
+  <div class="journey-scroll" data-journey>
   <ol class="journey">
     {% for e in journey_past %}
     <li class="j-{{ e.kind }}" style="--i: {{ forloop.counter0 }}">
-      <span class="j-dot" aria-hidden="true"></span>
-      <time class="j-date" datetime="{{ e.on|date:'Y-m-d' }}">{{ e.on|date:"j M Y" }}</time>
-      <span class="j-main">
-        {% if e.url %}<a class="j-title" href="{{ e.url }}" target="_blank" rel="noopener noreferrer">{{ e.title }}</a>{% else %}<span class="j-title">{{ e.title }}</span>{% endif %}
-        {% if e.detail %}<span class="meta">{{ e.detail }}</span>{% endif %}
+      <span class="j-dot" aria-hidden="true">{{ forloop.counter }}</span>
+      <span class="j-label">
+        <time class="j-date" datetime="{{ e.on|date:'Y-m-d' }}">{{ e.on|date:"j M Y" }}</time>
+        <span class="j-main">
+          {% if e.url %}<a class="j-title" href="{{ e.url }}" target="_blank" rel="noopener noreferrer">{{ e.title }}</a>{% else %}<span class="j-title">{{ e.title }}</span>{% endif %}
+          {% if e.detail %}<span class="meta" title="{{ e.detail }}">{{ e.detail }}</span>{% endif %}
+        </span>
       </span>
     </li>
     {% endfor %}
-    <li class="j-now" aria-label="Today">
+    <li class="j-now" aria-label="Today" style="--i: {{ journey_past|length }}">
       <span class="j-dot" aria-hidden="true"></span>
-      <span class="j-date">Today</span>
-      <span class="j-main"><span class="meta">{% if journey_next %}Still ahead in the season:{% else %}You are here.{% endif %}</span></span>
+      <span class="j-label">
+        <span class="j-date">Today</span>
+        <span class="j-main"><span class="meta">{% if journey_next %}Still ahead:{% else %}You are here.{% endif %}</span></span>
+      </span>
     </li>
     {% for e in journey_next %}
-    <li class="j-{{ e.kind }} upcoming">
+    <li class="j-{{ e.kind }} upcoming" style="--i: {{ journey_past|length }}">
       <span class="j-dot" aria-hidden="true"></span>
-      <time class="j-date" datetime="{{ e.on|date:'Y-m-d' }}">{{ e.on|date:"j M Y" }}</time>
-      <span class="j-main"><span class="j-title">{{ e.title }}</span></span>
+      <span class="j-label">
+        <time class="j-date" datetime="{{ e.on|date:'Y-m-d' }}">{{ e.on|date:"j M Y" }}</time>
+        <span class="j-main"><span class="j-title">{{ e.title }}</span></span>
+      </span>
     </li>
     {% endfor %}
   </ol>
+  </div>
   {% else %}
   <p class="empty-line">Nothing yet: the journey starts when they accept the privacy page.</p>
   {% endif %}

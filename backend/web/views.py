@@ -100,7 +100,7 @@ def delete_my_data(request):
         if student and student.hackatime_access_token:
             hackatime.revoke(student.hackatime_access_token)   # best effort
         logout(request)
-        # Cascades to Student, TrackedRepo, ActivityInterval, Document links, weekly notes,
+        # Cascades to Student, TrackedRepo, ActivityInterval, Document links, weekly notes, help requests,
         # private mentor notes about them (D1), the mentor links (A3), the ingest token
         # and the stored Hackatime token (tests/test_web.py checks each).
         user.delete()
@@ -112,6 +112,7 @@ def delete_my_data(request):
                   "repos": student.repos.count(),
                   "documents": student.documents.count(),
                   "notes": student.notes.count(),
+                  "help": student.help_requests.count(),
                   "hackatime": student.hackatime_connected}
     return render(request, "web/delete.html", {"student": student, "counts": counts})
 

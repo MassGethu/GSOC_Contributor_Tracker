@@ -104,8 +104,9 @@ class Document(models.Model):
 
 
 class WeeklyNote(models.Model):
-    """What a student did in one week and what blocked them (J4). Written by the student on
-    their member page and read by everyone who can see that page. Only the current week's
+    """What a student did in one week (J4). Written by the student on their member page and
+    read only by them and mentors. `blocked` is no longer written (hitches are HelpRequests);
+    older notes keep theirs for reading. Only the current week's
     note can be written or changed; earlier weeks are read-only. Weeks run Monday to Sunday,
     IST, so a note sits under the same week as the rest of the dashboard."""
     LIMIT = 1000                                      # characters per field
@@ -140,6 +141,34 @@ class WeeklyNote(models.Model):
 
     def __str__(self):
         return f"{self.student}: week of {self.week_of}"
+
+
+class HelpRequest(models.Model):
+    """A student asking a mentor for help with a hitch ("Request mentor help" on their member
+    page). The only thing that puts "Asked for help" in the mentor queue; it stays there until
+    a mentor marks it handled. Seen only by the student and mentors. One open at a time."""
+    LIMIT = 1000
+    student = models.ForeignKey(Student, related_name="help_requests", on_delete=models.CASCADE)
+    message = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    handled_at = models.DateTimeField(null=True, blank=True)
+    handled_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   related_name="+", on_delete=models.SET_NULL)
+    reply = models.TextField(blank=True)
+    replied_at = models.DateTimeField(null=True, blank=True)
+    replied_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   related_name="+", on_delete=models.SET_NULL)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.student}: help, {self.created_at:%d %b %Y}"
+
+    @property
+    def is_open(self) -> bool:
+        return self.handled_at is None
+
 
 class Mentor(models.Model):
     """A GitHub account that may open the mentor area (A1). Added by staff in admin, keyed

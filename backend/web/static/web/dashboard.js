@@ -150,4 +150,20 @@
       requestAnimationFrame(step);
     }
   }
+  // --- Journey: a long line starts scrolled so Today is in view ----------------------
+  var journeys = document.querySelectorAll("[data-journey]");
+  Array.prototype.forEach.call(journeys, function (box) {
+    var now = box.querySelector(".j-now");
+    if (now && box.scrollWidth > box.clientWidth) {
+      box.scrollLeft = Math.max(0, now.offsetLeft - box.clientWidth / 2);
+    }
+  });
+  // --- Request mentor help: opening the form puts the cursor in the message box ---------
+  var ask = document.querySelector(".help-ask");
+  if (ask) {
+    ask.addEventListener("toggle", function () {
+      // Just after: the button that was clicked hides itself, which would undo an earlier focus.
+      if (ask.open) setTimeout(function () { ask.querySelector("textarea").focus(); }, 0);
+    });
+  }
 })();

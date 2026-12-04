@@ -52,7 +52,7 @@ To update later, run `pipx upgrade gsoc-tracker`.
 ## 2. Log in
 
 ```bash
-gsoc-tracker login --server https://<tracker address>
+gsoc-tracker login --server https://gsoc-contributor-tracker.vercel.app
 ```
 
 When asked, paste your token. It won't show as you type. If it works, you'll see your
@@ -147,8 +147,8 @@ The task runs only while you're logged in, which is when you'd be using an agent
 
 | You see | Do this |
 |---|---|
-| `Not logged in` | `gsoc-tracker login --server https://<tracker address>` |
-| `That token wasn't accepted` | Copy the token again from the website, then run `gsoc-tracker login --server https://<tracker address>`. If you regenerated it, the old one stops working |
+| `Not logged in` | `gsoc-tracker login --server https://gsoc-contributor-tracker.vercel.app` |
+| `That token wasn't accepted` | Copy the token again from the website, then run `gsoc-tracker login --server https://gsoc-contributor-tracker.vercel.app`. If you regenerated it, the old one stops working |
 | `Couldn't reach the tracker at …` | You're offline or the tracker is down. Nothing is lost: the next sync catches up |
 | `Nothing new since the last sync` | Normal: everything you did is already uploaded |
 | `No recent Codex or Claude Code sessions found` | You haven't used Codex or Claude Code in the last 14 days, or not as this user |

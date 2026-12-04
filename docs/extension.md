@@ -32,7 +32,7 @@ and choose **Options**.
 
 1. On the tracker website, open **Token** and copy your ingest token.
 2. In the extension's settings, enter:
-   - **Tracker address**: the website's address, such as `https://tracker.example.org`
+   - **Tracker address**: `https://gsoc-contributor-tracker.vercel.app`
    - **Ingest token**: paste it
 3. Click **Save and test connection**. Chrome asks for permission to talk to the tracker:
    allow it. You should see your GitHub username and your registered repo.

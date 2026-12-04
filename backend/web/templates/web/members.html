@@ -36,7 +36,7 @@
       <th scope="col" class="num src"><span class="key editor"></span>Editor</th>
       <th scope="col" class="num src"><span class="key chat"></span>AI chat</th>
       <th scope="col" class="num src"><span class="key agent"></span>Agents</th>
-      <th scope="col" class="num">Active days</th>
+      <th scope="col" class="num days-col">Active days</th>
       <th scope="col">Last active</th>
       <th scope="col">Latest PR</th>
     </tr>
@@ -67,7 +67,7 @@
       <td class="num src" data-label="Editor">{{ row.by_group.editor|hm }}</td>
       <td class="num src" data-label="AI chat">{{ row.by_group.chat|hm }}</td>
       <td class="num src" data-label="Agents">{{ row.by_group.agent|hm }}</td>
-      <td class="num" data-label="Active days"><span class="days">{{ row.active_days }}<span class="of">/7</span></span></td>
+      <td class="num days-col" data-label="Active days"><span class="days">{{ row.active_days }}<span class="of">/7</span></span></td>
       <td class="last{% if row.last_active|quiet %} quiet{% endif %}" data-label="Last active">
         {% if row.last_active %}<time datetime="{{ row.last_active|date:'c' }}" title="{{ row.last_active|date:'j M Y, H:i' }}">{{ row.last_active|since }}</time>{% else %}Not yet{% endif %}
       </td>

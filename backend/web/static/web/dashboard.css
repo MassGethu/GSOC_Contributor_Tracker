@@ -35,7 +35,14 @@
 .members th { white-space: nowrap; padding: 0 var(--s3) var(--s3); }
 .members th:first-child, .members td:first-child { padding-left: var(--s3); }
 .members td { padding: var(--s3); vertical-align: middle; border-bottom: 1px solid var(--rule); }
-.members .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* One left edge per column: every header starts exactly where its values start. Numbers keep
+   tabular figures so digits still line up down a column. */
+.members th, .members td { text-align: left; }
+.members .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The four time columns share one width, so the gaps between them are even. */
+.members th.num:not(.days-col), .members td.num:not(.days-col) { width: 5.75rem; }
+/* A header's colour key hangs in the gap before it, so the word lines up with the values. */
+.members th .key { margin-left: -14px; }
 .members td.num { color: var(--ink-3); }
 .members td.total { color: var(--ink); font-weight: 600; }
 .members tbody tr { cursor: pointer; animation: row-in 360ms var(--ease-out) both;
@@ -209,6 +216,7 @@
    (the stacked day bars still show the split; each member page has the numbers). */
 @media (min-width: 861px) and (max-width: 1200px) {
   .members .src { display: none; }
+  .members .pr { max-width: 13.5rem; }    /* PR titles ellipsize sooner, so 861–900 px don't scroll sideways */
 }
 
 @media (max-width: 860px) {
@@ -219,6 +227,7 @@
   .members tbody tr:hover > td { background: none; }
   .members tbody tr:hover { background: var(--row-hover); }
   .members td { display: block; padding: 0 !important; border: 0; }
+  .members td.num:not(.days-col) { width: auto; }
   .members td.who { grid-column: 1 / -1; display: flex; }
   .search kbd { display: none; }
   .members td.week { grid-column: 1; grid-row: 2; width: auto; }

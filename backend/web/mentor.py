@@ -2,15 +2,15 @@
 
 Built only from data we already store. Nobody types anything new for it:
 
-    blocked      "what blocked me" from this week's note, else last week's (J4), unless a
-                 mentor marked it handled (D3). "Blocked again" when it echoes an earlier week.
+    help         an open help request ("Request mentor help" on their page) until a mentor
+                 marks it handled. "Asked again" when it echoes an earlier request (C2).
     quiet        no human activity for 7 days or more, or none ever
     dropping     the last 7 days under half their own usual week (the median of the three
                  weeks before), when their usual week is at least 2 h. Only ever compared with
                  themselves, never with anyone else.
     no PR        no pull request opened in the last 3 weeks, once they've been here that long
 
-The queue is ranked by how much attention a student needs (blocked, then quiet, then
+The queue is ranked by how much attention a student needs (asked for help, then quiet, then
 dropping, then no PR), never by hours; ties are alphabetical. The cohort table is
 alphabetical. A "week" here is 7 IST days ending today, the same window as the members
 table, so Monday mornings don't read as a drop.
@@ -25,7 +25,7 @@ from statistics import median
 from django.db.models import Max
 
 from core.intervals import IST, union
-from tracker.models import ActivityInterval, Document, Student, WeeklyNote
+from tracker.models import ActivityInterval, Document, HelpRequest, Student, WeeklyNote
 
 from .notes import monday
 
@@ -36,7 +36,7 @@ DROP_RATIO = 0.5
 NO_PR = timedelta(weeks=3)
 
 # Rank: the heavier reason first. A student with several reasons adds them up.
-WEIGHTS = {"blocked": 8, "quiet": 4, "dropping": 2, "no_pr": 1}
+WEIGHTS = {"help": 8, "quiet": 4, "dropping": 2, "no_pr": 1}
 
 
 @dataclass
@@ -52,8 +52,8 @@ class Entry:
     repos: list
     weeks: list = field(default_factory=list)    # WEEKS totals, oldest first; last = last 7 days
     last_active: datetime | None = None
-    blocker: WeeklyNote | None = None            # the open blocker the queue shows
-    blocked_again: bool = False
+    help: HelpRequest | None = None              # the open help request the queue shows
+    asked_again: bool = False
     this_note: WeeklyNote | None = None          # this week's note, if any
     docs: list = field(default_factory=list)     # documentation added in the last 7 days
     reasons: list = field(default_factory=list)
@@ -99,17 +99,12 @@ class Entry:
 
     @property
     def note_status(self) -> str:
-        """This week's note: none / written / blocked / handled."""
-        note = self.this_note
-        if note is None:
-            return "none"
-        if note.blocked:
-            return "handled" if note.handled_at else "blocked"
-        return "written"
+        """This week's note: none / written."""
+        return "none" if self.this_note is None else "written"
 
     @property
     def score(self) -> int:
-        return sum(WEIGHTS[r.kind] for r in self.reasons) + (1 if self.blocked_again else 0)
+        return sum(WEIGHTS[r.kind] for r in self.reasons) + (1 if self.asked_again else 0)
 
 
 # --- Weekly totals -----------------------------------------------------------------------
@@ -145,7 +140,7 @@ def _intervals(ids, since: datetime, until: datetime) -> dict:
     return out
 
 
-# --- Repeating blockers (C2) --------------------------------------------------------------
+# --- Repeating hitches (C2) --------------------------------------------------------------
 
 STOP = set("""about after again also and any are because been before being but can cant
 could did didnt does doesnt dont each even from get getting got had has have how into its
@@ -156,7 +151,7 @@ SUFFIXES = ("ing", "ed", "ly", "es", "s", "e")
 
 
 def keywords(text: str) -> set[str]:
-    """The words that carry a blocker's meaning, lightly stemmed: 'fixtures fail' and
+    """The words that carry a hitch's meaning, lightly stemmed: 'fixtures fail' and
     'failing fixture' share both."""
     out = set()
     for word in re.findall(r"[a-z0-9]+", text.lower().replace("'", "")):
@@ -171,31 +166,36 @@ def keywords(text: str) -> set[str]:
 
 
 def echoes(earlier: str, later: str) -> bool:
-    """Do two blockers look like the same problem? Two shared keywords, or every keyword
+    """Do two hitches look like the same problem? Two shared keywords, or every keyword
     of a short one."""
     a, b = keywords(earlier), keywords(later)
     shared = a & b
     return len(shared) >= 2 or bool(shared and shared == min(a, b, key=len))
 
 
-def repeats(notes) -> dict[int, WeeklyNote]:
-    """{note id: the earliest earlier note whose blocker it echoes}, for one student."""
-    blocked = sorted((n for n in notes if n.blocked), key=lambda n: n.week_of)
+def repeats(requests) -> dict[int, HelpRequest]:
+    """{request id: the earliest earlier request it echoes}, for one student's help requests."""
+    asked = sorted(requests, key=lambda r: r.created_at)
     out = {}
-    for i, note in enumerate(blocked):
-        earlier = next((e for e in blocked[:i] if echoes(e.blocked, note.blocked)), None)
+    for i, req in enumerate(asked):
+        earlier = next((e for e in asked[:i] if echoes(e.message, req.message)), None)
         if earlier:
-            out[note.id] = earlier
+            out[req.id] = earlier
     return out
+
+
+def _ago(then: datetime, now: datetime) -> str:
+    days = (now.astimezone(IST).date() - then.astimezone(IST).date()).days
+    return "today" if days <= 0 else "yesterday" if days == 1 else f"{days} days ago"
 
 
 # --- The cohort ---------------------------------------------------------------------------
 
 def _reasons(entry: Entry, now: datetime) -> list[Reason]:
     out = []
-    if entry.blocker:
-        when = "this week" if entry.blocker.week_of == monday(now) else "last week"
-        out.append(Reason("blocked", "Blocked again" if entry.blocked_again else "Blocked", when))
+    if entry.help:
+        out.append(Reason("help", "Asked again" if entry.asked_again else "Asked for help",
+                          _ago(entry.help.created_at, now)))
     quiet = entry.last_active is None or now - entry.last_active >= QUIET
     if quiet:
         out.append(Reason("quiet", "No activity yet" if entry.last_active is None else
@@ -227,6 +227,9 @@ def cohort(now: datetime, ids: set[int] | None = None) -> list[Entry]:
     notes: dict = {sid: [] for sid in sids}
     for note in WeeklyNote.objects.filter(student_id__in=sids).order_by("week_of"):
         notes[note.student_id].append(note)
+    asks: dict = {sid: [] for sid in sids}
+    for req in HelpRequest.objects.filter(student_id__in=sids):
+        asks[req.student_id].append(req)
     docs: dict = {sid: [] for sid in sids}
     for doc in (Document.objects.filter(student_id__in=sids, added_at__gte=bounds[-1][0])
                 .select_related("pull_request__repo")):
@@ -238,14 +241,11 @@ def cohort(now: datetime, ids: set[int] | None = None) -> list[Entry]:
         entry = Entry(student=student, repos=list(student.repos.all()),
                       weeks=weekly_totals(by_student[student.id], bounds),
                       last_active=last.get(student.id), docs=docs[student.id])
-        current = next((n for n in mine if n.week_of == this_week), None)
-        previous = next((n for n in mine if n.week_of == this_week - timedelta(days=7)), None)
-        entry.this_note = current
-        # This week's note decides; with none yet, last week's blocker still stands.
-        candidate = current if current is not None else previous
-        if candidate is not None and candidate.blocked and candidate.handled_at is None:
-            entry.blocker = candidate
-            entry.blocked_again = candidate.id in repeats(mine)
+        entry.this_note = next((n for n in mine if n.week_of == this_week), None)
+        asked = asks[student.id]
+        entry.help = next((r for r in asked if r.is_open), None)     # newest open first
+        if entry.help:
+            entry.asked_again = entry.help.id in repeats(asked)
         entry.reasons = _reasons(entry, now)
         out.append(entry)
     out.sort(key=lambda e: e.student.github_username.lower())

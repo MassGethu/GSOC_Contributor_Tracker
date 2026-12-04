@@ -4,7 +4,8 @@
     mentor/students/<name>/              one student's file                         C1, C2, D1
     mentor/students/<name>/notes/add/    add a private mentor note                  D1
     mentor/notes/<id>/delete/            delete one (its author, or staff)          D1
-    mentor/blockers/<id>/                mark a blocker handled, or reopen it       D3
+    mentor/help/<id>/                    mark a help request handled, or reopen it  D3
+    mentor/help/<id>/reply/              reply to a help request                    D2
     mentor/weekly-notes/<id>/reply/      reply to a weekly note                     D2
     mentor/weekly-notes/<id>/chat/       tick a shared chat as checked              C6
 
@@ -19,7 +20,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
 
-from tracker.models import MentorNote, Student, WeeklyNote
+from tracker.models import HelpRequest, MentorNote, Student, WeeklyNote
 
 from . import dashboard, journey, mentor, notes, roles
 from . import season as seasons
@@ -58,10 +59,12 @@ def student_file(request, username):
     entry = mentor.cohort(now, {student.id})[0]
     row, _ = dashboard.member(student, now)
     history = list(student.notes.select_related("handled_by", "replied_by", "chat_checked_by"))
+    asked = list(student.help_requests.select_related("handled_by", "replied_by"))
     context = {
         "entry": entry, "row": row, "group_labels": dashboard.GROUP_LABELS,
         "weeks": list(zip(mentor.week_bounds(now), entry.weeks)),
-        "history": history, "repeats": mentor.repeats(history),
+        "history": history, "help_requests": asked, "repeats": mentor.repeats(asked),
+        "help_limit": HelpRequest.LIMIT,
         "this_week": notes.monday(now),
         "mentor_notes": student.mentor_notes.select_related("author"),
         "mentor_note_limit": MentorNote.LIMIT,
@@ -110,25 +113,56 @@ def note_delete(request, note_id):
                     + "#mentor-notes")
 
 
+def _help(request_id) -> HelpRequest:
+    return get_object_or_404(HelpRequest.objects.select_related("student"), pk=request_id,
+                             student__consented_at__isnull=False)
+
+
+def _help_file(req: HelpRequest) -> str:
+    return reverse("web:mentor-student", args=[req.student.github_username]) + "#help"
+
+
 @roles.mentor_required
 @require_POST
-def blocker(request, note_id):
-    """Mark a blocker handled (it leaves the queue), or reopen it. Records who and when."""
-    note = get_object_or_404(WeeklyNote.objects.select_related("student"), pk=note_id,
-                             student__consented_at__isnull=False)
-    who = note.student.github_username
-    if not note.blocked:
-        raise Http404("No blocker on that note")
+def help_handled(request, request_id):
+    """Mark a help request handled (it leaves the queue), or reopen it. Records who and when."""
+    req = _help(request_id)
+    who = req.student.github_username
     if request.POST.get("action") == "reopen":
-        note.handled_at, note.handled_by = None, None
-        messages.success(request, f"{who}'s blocker is back in the queue.")
+        HelpRequest.objects.filter(pk=req.pk).update(handled_at=None, handled_by=None)
+        messages.success(request, f"{who}'s request is back in the queue.")
     else:
-        note.handled_at, note.handled_by = timezone.now(), request.user
-        messages.success(request, f"Marked {who}'s blocker handled.")
-    # A queryset update, so a mentor's click doesn't bump the note's own updated_at.
-    WeeklyNote.objects.filter(pk=note.pk).update(handled_at=note.handled_at,
-                                                 handled_by=note.handled_by)
+        HelpRequest.objects.filter(pk=req.pk).update(handled_at=timezone.now(),
+                                                     handled_by=request.user)
+        messages.success(request, f"Marked {who}'s request handled.")
     return _back(request, reverse("web:mentor"))
+
+
+@roles.mentor_required
+@require_POST
+def help_reply(request, request_id):
+    """One short reply per help request, shown to the student under it. Saving replaces it;
+    empty removes it. With `handled` ticked (the default while it's open) it also leaves the
+    queue."""
+    req = _help(request_id)
+    text = notes.clean(request.POST.get("reply", ""))
+    if len(text) > HelpRequest.LIMIT:
+        messages.error(request, f"Keep the reply under {HelpRequest.LIMIT} characters.")
+        return redirect(_help_file(req))
+    now = timezone.now()
+    fields = ({"reply": text, "replied_at": now, "replied_by": request.user} if text
+              else {"reply": "", "replied_at": None, "replied_by": None})
+    also_handled = bool(text and req.is_open and request.POST.get("handled") == "yes")
+    if also_handled:
+        fields.update(handled_at=now, handled_by=request.user)
+    HelpRequest.objects.filter(pk=req.pk).update(**fields)
+    who = req.student.github_username
+    if not text:
+        messages.success(request, "Reply removed.")
+    else:
+        messages.success(request, f"Reply saved. {who} sees it on their page"
+                                  + (", and the request is marked handled." if also_handled else "."))
+    return redirect(_help_file(req))
 
 
 def _weekly_note(note_id) -> WeeklyNote:
@@ -144,8 +178,7 @@ def _file(note: WeeklyNote) -> str:
 @require_POST
 def reply(request, note_id):
     """D2: one short reply per weekly note, shown to the student under it. Saving replaces it;
-    saving it empty removes it. With `handled` ticked (the default when the note has an open
-    blocker) the blocker is marked handled too, as D3 would."""
+    saving it empty removes it."""
     note = _weekly_note(note_id)
     text = notes.clean(request.POST.get("reply", ""))
     if len(text) > WeeklyNote.REPLY_LIMIT:
@@ -154,17 +187,12 @@ def reply(request, note_id):
     now = timezone.now()
     fields = ({"reply": text, "replied_at": now, "replied_by": request.user} if text
               else {"reply": "", "replied_at": None, "replied_by": None})
-    also_handled = bool(text and note.blocked and note.handled_at is None
-                        and request.POST.get("handled") == "yes")
-    if also_handled:
-        fields.update(handled_at=now, handled_by=request.user)
     WeeklyNote.objects.filter(pk=note.pk).update(**fields)   # leaves the student's updated_at alone
     who = note.student.github_username
     if not text:
         messages.success(request, "Reply removed.")
     else:
-        messages.success(request, f"Reply saved. {who} sees it under that week's note"
-                                  + (", and the blocker is marked handled." if also_handled else "."))
+        messages.success(request, f"Reply saved. {who} sees it under that week's note.")
     return redirect(_file(note))
 
 

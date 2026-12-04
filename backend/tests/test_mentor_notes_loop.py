@@ -134,27 +134,15 @@ def test_this_weeks_reply_shows_under_the_students_own_form(client):
     assert html.index('action="/dashboard/notes/save/"') < html.index("Pair Friday?")
 
 
-def test_reply_marks_the_open_blocker_handled_by_default(client):
+def test_a_note_reply_never_touches_old_blocker_state(client):
     bilal = make("bilal")
-    n = note(bilal, blocked="CI red")
-    note(bilal, week=date(2026, 11, 16), blocked="Old, not in the queue")
+    n = note(bilal, blocked="Old-style blocker")
     client.force_login(teacher())
     html = client.get("/dashboard/mentor/students/bilal/").content.decode()
-    assert html.count('name="handled" value="yes" checked') == 1    # only the blocker that counts
-    client.post(f"/dashboard/mentor/weekly-notes/{n.pk}/reply/", {"reply": "Rerun it", "handled": "yes"})
+    assert "Also mark the blocker handled" not in html and "Old-style blocker" in html
+    client.post(f"/dashboard/mentor/weekly-notes/{n.pk}/reply/", {"reply": "Nice", "handled": "yes"})
     n.refresh_from_db()
-    assert n.handled_at == NOW and n.reply == "Rerun it"
-    assert "blocked" not in {r.kind for r in mentor.cohort(NOW)[0].reasons}
-
-
-def test_reply_can_leave_the_blocker_open(client):
-    bilal = make("bilal")
-    n = note(bilal, blocked="CI red")
-    client.force_login(teacher())
-    client.post(f"/dashboard/mentor/weekly-notes/{n.pk}/reply/", {"reply": "What error do you see?"})
-    n.refresh_from_db()
-    assert n.reply and n.handled_at is None
-    assert "blocked" in {r.kind for r in mentor.cohort(NOW)[0].reasons}
+    assert n.reply == "Nice" and n.handled_at is None
 
 
 def test_reply_is_replaced_or_removed_and_is_limited(client):

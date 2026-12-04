@@ -1,4 +1,4 @@
-"""J4 (#44): weekly notes, what I did and what blocked me."""
+"""J4 (#44): weekly notes, what I did. Only the student and mentors see them."""
 from datetime import UTC, date, datetime
 
 import pytest
@@ -44,12 +44,18 @@ def test_weeks_are_monday_to_sunday_in_ist():
 
 
 def test_add_then_edit_this_weeks_note(client, asha):
-    response = save(client, did="Opened PR #12", blocked="")
+    response = save(client, did="Opened PR #12")
     assert response.status_code == 302 and response["Location"].endswith("/students/asha/#notes")
-    save(client, did="Opened PR #12\r\n\r\n\r\nand fixed the tests  ", blocked="Waiting on review")
+    save(client, did="Opened PR #12\r\n\r\n\r\nand fixed the tests  ", blocked="Ignored now")
     note = WeeklyNote.objects.get(student=asha)
     assert (note.week_of, note.did, note.blocked) == (
-        THIS_WEEK, "Opened PR #12\n\nand fixed the tests", "Waiting on review")
+        THIS_WEEK, "Opened PR #12\n\nand fixed the tests", "")
+
+
+def test_editing_keeps_an_older_notes_blocker_text(client, asha):
+    WeeklyNote.objects.create(student=asha, week_of=THIS_WEEK, did="x", blocked="Written before")
+    save(client, did="y")
+    assert WeeklyNote.objects.get().blocked == "Written before"
 
 
 def test_past_weeks_are_read_only(client, asha, clock):
@@ -64,11 +70,10 @@ def test_past_weeks_are_read_only(client, asha, clock):
 
 
 def test_empty_note_is_refused_or_removes_this_weeks(client, asha):
-    save(client, did="  ", blocked="\n")
+    save(client, did="  ", blocked="Can't run tests")             # a hitch alone isn't a note now
     assert not WeeklyNote.objects.exists()
-    save(client, did="", blocked="Can't run tests")             # blocked alone is fine
-    assert WeeklyNote.objects.get().blocked == "Can't run tests"
-    save(client, did="", blocked="")
+    save(client, did="Read code")
+    save(client, did="")
     assert not WeeklyNote.objects.exists()
 
 
@@ -102,8 +107,11 @@ def test_member_page_shows_notes_escaped(client, asha):
     viewer = make("bilal")
     client.force_login(viewer.user)
     theirs = client.get("/dashboard/students/asha/").content.decode()
-    assert "notes/save" not in theirs
-    assert theirs.index("This week&#x27;s work") < theirs.index("CI down")       # newest first
+    assert "Weekly notes" not in theirs and "This week&#x27;s work" not in theirs   # private now
+    client.force_login(get_user_model().objects.create_user(username="teacher", is_staff=True))
+    mentors = client.get("/dashboard/students/asha/").content.decode()
+    assert "notes/save" not in mentors
+    assert mentors.index("This week&#x27;s work") < mentors.index("CI down")       # newest first
 
 
 def test_delete_my_data_removes_notes(client, asha):

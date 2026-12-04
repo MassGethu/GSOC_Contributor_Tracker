@@ -1,5 +1,5 @@
 /* Mentor area (B1, B2, C1, C2, D1, D3). Builds on app.css + dashboard.css tokens.
-   Colour means one thing here: amber = an open blocker (as on the weekly notes). Every other
+   Colour means one thing here: amber = an open help request. Every other
    reason is neutral; the order of the queue already says what matters most. */
 :root { --blocked: #fbbf24; --blocked-wash: rgb(251 191 36 / 0.08); --blocked-rule: rgb(251 191 36 / 0.32); }
 
@@ -7,7 +7,7 @@
 .reasons { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
 .reason { max-width: none; font-size: 12px; font-weight: 500; line-height: 1.4; padding: 3px 10px; border-radius: var(--r-pill);
           color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--rule-strong); font-variant-numeric: tabular-nums; }
-.reason.blocked { color: var(--blocked); background: var(--blocked-wash); box-shadow: inset 0 0 0 1px var(--blocked-rule); font-weight: 600; }
+.reason.help { color: var(--blocked); background: var(--blocked-wash); box-shadow: inset 0 0 0 1px var(--blocked-rule); font-weight: 600; }
 .reason.quiet { box-shadow: none; outline: 1px dashed var(--rule-strong); outline-offset: -1px; }
 
 /* ---------- Queue ----------------------------------------------------------------------- */
@@ -59,7 +59,6 @@
 .weeks i:last-child { background: var(--forge); opacity: 1; }
 .note-status { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
 .note-status.none { color: var(--ink-4); }
-.note-status.blocked { color: var(--blocked); font-weight: 600; }
 
 /* ---------- Student file ---------------------------------------------------------------- */
 .file-head { margin-bottom: var(--s4); }
@@ -93,6 +92,10 @@
 .inline-form { display: inline-flex; align-items: center; gap: var(--s2); margin: 0; flex-wrap: wrap; }
 
 .history .blocked.repeat dd:first-of-type { color: var(--ink); }
+.help-body .help-text { margin: 0; color: var(--ink); line-height: 1.55; overflow-wrap: anywhere; max-width: 70ch; }
+.again-line { margin: 0 0 var(--s2); }
+.again-line .again { margin-left: 0; }
+.help-body .handled-line { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
 .again { display: inline-block; margin-left: var(--s2); padding: 1px 8px; border-radius: var(--r-pill); font-weight: 600;
          color: var(--night); background: var(--blocked); font-size: 11px; }
 .handled-line { margin-top: var(--s2) !important; }

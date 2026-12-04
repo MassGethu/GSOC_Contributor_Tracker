@@ -76,34 +76,71 @@
   </section>
 </div>
 
+<section class="card help-file" id="help" aria-labelledby="help-title">
+  <div class="card-head"><h2 id="help-title">Help requests</h2><span class="meta">Hitches they asked about. Newest first; open ones are in your queue.</span></div>
+  {% if help_requests %}
+  <ol class="notes history">
+    {% for req in help_requests %}
+    {% with earlier=repeats|get:req.pk %}
+    <li>
+      <h3 class="note-head">{% if req.is_open %}<span class="note-now">Open</span>{% endif %}Asked
+        <time datetime="{{ req.created_at|date:'c' }}">{{ req.created_at|date:"j M Y, H:i" }}</time></h3>
+      <div class="blocked{% if earlier %} repeat{% endif %} help-body">
+        {% if earlier %}<p class="again-line"><span class="again">Again, like {{ earlier.created_at|date:"j M" }}</span></p>{% endif %}
+        <p class="help-text">{{ req.message|linebreaksbr }}</p>
+        <form method="post" action="{% url 'web:mentor-help' req.pk %}" class="inline-form handled-line">
+          {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#help">
+          {% if req.handled_at %}
+          <span class="meta">Handled by {% if req.handled_by %}{{ req.handled_by.get_username }}{% else %}a former mentor{% endif %} · {{ req.handled_at|date:"j M, H:i" }}</span>
+          <button type="submit" class="link-btn" name="action" value="reopen">Reopen</button>
+          {% else %}
+          <button type="submit" class="btn btn-secondary btn-sm" name="action" value="handled">Mark handled</button>
+          {% endif %}
+        </form>
+      </div>
+      {% if req.reply %}
+      <div class="reply">
+        <p class="reply-text">{{ req.reply|linebreaksbr }}</p>
+        <p class="meta">Your reply{% if req.replied_by and req.replied_by != user %} · {{ req.replied_by.get_username }}{% endif %} · {{ req.replied_at|date:"j M, H:i" }} · {{ who }} sees this on their page</p>
+      </div>
+      {% endif %}
+      <details class="reply-box"{% if req.is_open and not req.reply %} open{% endif %}>
+        <summary>{% if req.reply %}Edit reply{% else %}Reply{% endif %}</summary>
+        <form method="post" action="{% url 'web:mentor-help-reply' req.pk %}" class="reply-form">
+          {% csrf_token %}
+          <label class="sr-only" for="help-reply-{{ req.pk }}">Reply to {{ who }}'s help request of {{ req.created_at|date:"j M" }}</label>
+          <textarea id="help-reply-{{ req.pk }}" name="reply" rows="3" maxlength="{{ help_limit }}" placeholder="Try running the tests with Docker; I'll pair with you Friday.">{{ req.reply }}</textarea>
+          {% if req.is_open %}<label class="check"><input type="checkbox" name="handled" value="yes" checked> Also mark it handled</label>{% endif %}
+          <div class="reply-actions">
+            <button type="submit" class="btn btn-secondary btn-sm">{% if req.reply %}Save reply{% else %}Send reply{% endif %}</button>
+            <span class="hint">{% if req.reply %}Clear it and save to remove. {% endif %}No notification: they see it next time they open their page.</span>
+          </div>
+        </form>
+      </details>
+    </li>
+    {% endwith %}
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="empty-line">No help requests yet.</p>
+  {% endif %}
+</section>
+
 <section class="card notes-card" id="weekly-notes" aria-labelledby="wnotes-title">
-  <div class="card-head"><h2 id="wnotes-title">Weekly notes</h2><span class="meta">What they did, what blocked them. Newest first.</span></div>
+  <div class="card-head"><h2 id="wnotes-title">Weekly notes</h2><span class="meta">What they did. Newest first. Reply if you want to.</span></div>
   {% if history %}
   <ol class="notes history">
     {% for note in history %}
-    {% with earlier=repeats|get:note.pk %}
     <li>
       <h3 class="note-head">{% if note.week_of == this_week %}<span class="note-now">This week</span>{% else %}Week of{% endif %}
         <time datetime="{{ note.week_of|date:'Y-m-d' }}">{{ note.week_of|date:"j M Y" }}</time></h3>
       <dl class="note-body">
         {% if note.did %}<div><dt>Did</dt><dd>{{ note.did|linebreaksbr }}</dd></div>{% endif %}
         {% if note.blocked %}
-        <div class="blocked{% if earlier %} repeat{% endif %}">
-          <dt>Blocked{% if earlier %}<span class="again">Again, like the week of {{ earlier.week_of|date:"j M" }}</span>{% endif %}</dt>
+        <div class="blocked">
+          <dt>Blocked</dt>
           <dd>{{ note.blocked|linebreaksbr }}</dd>
-          {% if note.handled_at or note.pk == entry.blocker.pk %}
-          <dd class="handled-line">
-            <form method="post" action="{% url 'web:mentor-blocker' note.pk %}" class="inline-form">
-              {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}#weekly-notes">
-              {% if note.handled_at %}
-              <span class="meta">Handled by {% if note.handled_by %}{{ note.handled_by.get_username }}{% else %}a former mentor{% endif %} · {{ note.handled_at|date:"j M, H:i" }}</span>
-              <button type="submit" class="link-btn" name="action" value="reopen">Reopen</button>
-              {% else %}
-              <button type="submit" class="btn btn-secondary btn-sm" name="action" value="handled">Mark handled</button>
-              {% endif %}
-            </form>
-          </dd>
-          {% endif %}
+          {% if note.handled_at %}<dd class="handled-line"><span class="meta">Handled by {% if note.handled_by %}{{ note.handled_by.get_username }}{% else %}a former mentor{% endif %} · {{ note.handled_at|date:"j M, H:i" }}</span></dd>{% endif %}
         </div>
         {% endif %}
       </dl>
@@ -133,9 +170,6 @@
           {% csrf_token %}
           <label class="sr-only" for="reply-{{ note.pk }}">Reply to {{ entry.student.github_username }}'s note for the week of {{ note.week_of|date:"j M" }}</label>
           <textarea id="reply-{{ note.pk }}" name="reply" rows="3" maxlength="1000" placeholder="Try running the tests with Docker; I'll pair with you Friday.">{{ note.reply }}</textarea>
-          {% if note.pk == entry.blocker.pk %}
-          <label class="check"><input type="checkbox" name="handled" value="yes" checked> Also mark the blocker handled</label>
-          {% endif %}
           <div class="reply-actions">
             <button type="submit" class="btn btn-secondary btn-sm">{% if note.reply %}Save reply{% else %}Send reply{% endif %}</button>
             <span class="hint">{% if note.reply %}Clear it and save to remove. {% endif %}No notification: they see it next time they open their page.</span>
@@ -143,7 +177,6 @@
         </form>
       </details>
     </li>
-    {% endwith %}
     {% endfor %}
   </ol>
   {% else %}

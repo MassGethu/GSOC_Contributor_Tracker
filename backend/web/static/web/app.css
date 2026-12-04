@@ -53,6 +53,8 @@ body {
 /* Top bar */
 .topbar { border-bottom: 1px solid var(--rule); }
 .topbar .shell { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+/* The bar spans the window: brand in the left corner, nav in the right, whatever the page width. */
+.topbar .shell { max-width: none; }
 .brand { color: var(--ink); font-weight: 600; font-size: 15px; letter-spacing: -0.01em; text-decoration: none; }
 .brand span { color: var(--forge); }
 .brand small { color: var(--ink-4); font-weight: 400; margin-left: var(--s2); }
@@ -272,7 +274,7 @@ input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--bad-wash); border
             background: var(--forge-wash); color: var(--forge); font-size: 12px; font-weight: 600; }
 .note-fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
 .note-fields .field { margin: 0; }
-.note-fields .optional { color: var(--ink-4); font-weight: 400; font-size: 12px; margin-left: var(--s1); }
+.notes-card .optional { color: var(--ink-4); font-weight: 400; font-size: 12px; margin-left: var(--s1); }
 .note-form textarea { font: 400 14px/1.5 var(--sans); color: var(--ink); background: var(--night-inset); resize: vertical;
                       border: 1px solid var(--rule-strong); border-radius: var(--r-sm); padding: 10px var(--s3); width: 100%; min-height: 6.5rem; }
 .note-form textarea:focus { border-color: var(--forge); outline: none; box-shadow: 0 0 0 3px var(--forge-wash); }
@@ -294,6 +296,41 @@ input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--bad-wash); border
 .note-body .blocked dt::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
                                  background: var(--blocked); margin-right: 6px; vertical-align: 1px; }
 @media (max-width: 640px) { .note-fields, .note-body { grid-template-columns: 1fr; } }
+.note-did { margin: 0; }
+
+/* Weekly notes and Mentor help side by side: notes take the room, help sits beside them. */
+.notes-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.notes-row > .card { margin: 0; }
+@media (max-width: 900px) { .notes-row { grid-template-columns: 1fr; } .notes-row .help-card { order: -1; } }  /* stuck? the ask comes first */
+
+.help-card { --waiting: #fbbf24; }
+.help-ask { margin: 0 0 var(--s4); }
+.help-ask > summary { list-style: none; width: fit-content; cursor: pointer; }
+.help-ask > summary::-webkit-details-marker { display: none; }
+.help-ask[open] > summary { display: none; }
+.help-form label { display: block; font-size: 13px; font-weight: 500; color: var(--ink-2); margin-bottom: var(--s2); }
+.help-form textarea { font: 400 14px/1.5 var(--sans); color: var(--ink); background: var(--night-inset); resize: vertical; width: 100%;
+                      border: 1px solid var(--rule-strong); border-radius: var(--r-sm); padding: 10px var(--s3); min-height: 6.5rem; }
+.help-form textarea:focus { border-color: var(--forge); outline: none; box-shadow: 0 0 0 3px var(--forge-wash); }
+.help-form textarea::placeholder { color: var(--ink-4); }
+.help-actions { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s3); }
+.help-actions .hint { margin: 0; color: var(--ink-4); font-size: 13px; }
+.helps { list-style: none; margin: 0; padding: 0; display: grid; }
+.helps li { max-width: none; padding: var(--s4) 0; border-top: 1px solid var(--rule); }
+.helps li:first-child { border-top: 0; padding-top: 0; }
+.help-ask + .helps li:first-child { border-top: 1px solid var(--rule); padding-top: var(--s4); }
+.help-status { display: flex; align-items: baseline; gap: var(--s2); flex-wrap: wrap; margin: 0 0 var(--s2); font-size: 12px; }
+.help-badge { padding: 2px 8px; border-radius: var(--r-pill); font-weight: 600; font-size: 12px; }
+.help-badge.waiting { color: var(--waiting); background: rgb(251 191 36 / 0.1); }
+.help-badge.answered { color: var(--forge); background: var(--forge-wash); }
+.help-badge.done { color: var(--ink-3); background: rgb(148 163 184 / 0.1); }
+.help-text { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.helps li:not(.open) .help-text { color: var(--ink-3); }
+.help-withdraw { margin: var(--s2) 0 0; }
+.help-withdraw .link-btn { padding-left: 0; }
+.help-card .quiet-link { display: inline-block; margin-top: var(--s2); font-size: 13px; color: var(--ink-3); text-underline-offset: 3px; }
+.help-card .quiet-link:hover { color: var(--ink); }
+@media (pointer: coarse) { .help-withdraw .link-btn { min-height: 44px; } .help-card .quiet-link { padding: 12px 0; } }
 
 /* C6 / D2: the optional chat link and a mentor's reply under a weekly note. */
 .note-chat { margin: var(--s4) 0 0; }

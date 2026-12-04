@@ -302,14 +302,15 @@
 }
 @media (prefers-reduced-motion: reduce) { .docs li { animation: none; } }
 
-/* ---------- Journey (J1): a vertical line of firsts, today, then what's ahead ------------ */
+/* ---------- Journey (J1): numbered firsts along a line, then Today, then what's ahead --------
+   Phones: a vertical list. From 641 px: a horizontal line, labels alternating above and
+   below it so neighbours don't collide; the line scrolls sideways if a season runs long. */
 .journey { list-style: none; padding: 0; margin: 0; position: relative; }
-.journey::before { content: ""; position: absolute; left: 5px; top: 10px; bottom: 10px; width: 1px; background: var(--rule-strong); }
-.journey li { position: relative; max-width: none; display: grid; grid-template-columns: 12px 7.5rem 1fr; gap: 0 var(--s4);
-              align-items: baseline; padding: var(--s2) 0; animation: row-in 320ms var(--ease-out) both;
+.journey li { position: relative; max-width: none; animation: row-in 320ms var(--ease-out) both;
               animation-delay: calc(min(var(--i, 0), 10) * 30ms); }
-.j-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--night-raised); box-shadow: inset 0 0 0 2px var(--ink-4);
-         align-self: start; margin-top: 5px; position: relative; z-index: 1; }   /* level with the title, not the row */
+.j-dot { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; position: relative; z-index: 1;
+         font: 600 11px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--night);
+         background: var(--night-raised); box-shadow: inset 0 0 0 1.5px var(--ink-4); }
 .j-date { font: 12px var(--mono); color: var(--ink-4); font-variant-numeric: tabular-nums; }
 .j-main { display: grid; min-width: 0; }
 .j-title { color: var(--ink); font-weight: 500; text-decoration: none; }
@@ -321,15 +322,39 @@ a.j-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 .j-agent .j-dot { background: var(--src-agent); box-shadow: none; }
 .j-merge .j-dot { background: var(--good); box-shadow: none; }
 .j-joined .j-dot, .j-pr .j-dot, .j-doc .j-dot { background: var(--ink-2); box-shadow: none; }
-.j-now .j-dot { background: var(--night-raised); box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 4px var(--night-raised); }
+.j-season .j-dot, .j-milestone .j-dot, .j-season-end .j-dot { color: var(--ink-2); }
+.j-now .j-dot { width: 14px; height: 14px; margin: 4px; background: var(--ink); box-shadow: 0 0 0 4px var(--night-raised), 0 0 0 5px var(--ink-4); }
 .j-now .j-date { color: var(--ink); font-family: var(--sans); font-weight: 600; font-size: 13px; }
 .journey li.upcoming .j-title, .journey li.upcoming .j-date { color: var(--ink-4); font-weight: 400; }
-.journey li.upcoming .j-dot { box-shadow: inset 0 0 0 1.5px var(--rule-strong); }
+.journey li.upcoming .j-dot { width: 12px; height: 12px; margin: 5px; box-shadow: inset 0 0 0 1.5px var(--rule-strong); }
+
 @media (max-width: 640px) {
-  .journey li { grid-template-columns: 12px 1fr; }
-  .j-date { grid-column: 2; }
-  .j-main { grid-column: 2; }
+  .journey::before { content: ""; position: absolute; left: 10.5px; top: 12px; bottom: 12px; width: 1px; background: var(--rule-strong); }
+  .journey li { display: grid; grid-template-columns: 22px 1fr; gap: 0 var(--s3); padding: var(--s2) 0; }
+  .j-label { display: grid; min-width: 0; }
   .j-main .meta { white-space: normal; }
+}
+
+@media (min-width: 641px) {
+  .journey-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; margin: 0 calc(var(--s5) * -1);
+                    padding: 0 var(--s5); }
+  .journey { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(7.5rem, 1fr); height: 13.5rem; }
+  .journey li { display: flex; justify-content: center; align-items: center; min-width: 0; }
+  /* The line: each step draws its own piece, so the part after Today can be dashed. */
+  .journey li::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--rule-strong); }
+  .journey li:first-child::before { left: 50%; }
+  .journey li:last-child::before { right: 50%; }
+  .journey li.upcoming::before { background: none; border-top: 1px dashed var(--rule-strong); height: 0; }
+  .j-label { position: absolute; left: 50%; transform: translateX(-50%); width: min(13rem, 180%); display: grid; gap: 2px;
+             text-align: center; justify-items: center; }
+  .journey li:nth-child(odd) .j-label { top: calc(50% + 20px); }
+  .journey li:nth-child(even) .j-label { bottom: calc(50% + 20px); }
+  /* Ends hug the card edge instead of hanging off it. */
+  .journey li:first-child .j-label { left: 0; transform: none; text-align: left; justify-items: start; }
+  .journey li:last-child:not(:first-child) .j-label { left: auto; right: 0; transform: none; text-align: right; justify-items: end; }
+  .j-main { justify-items: inherit; max-width: 100%; }
+  .j-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; line-height: 1.35; }
+  .j-main .meta { max-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .journey li { animation: none; } }
 

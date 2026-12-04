@@ -230,19 +230,29 @@ class Document(models.Model):           # D1: PR documentation as Google Doc lin
     text_read_at = models.DateTimeField(null=True)                # the version the summary describes
     checked_at = models.DateTimeField(null=True)                  # last fetch from Google
 
-class WeeklyNote(models.Model):         # J4: what I did, what blocked me
+class WeeklyNote(models.Model):         # J4: what I did; the student and mentors only
     student = models.ForeignKey(Student, related_name="notes", on_delete=models.CASCADE)
     week_of = models.DateField()        # the week's Monday (IST); unique with student
-    did = models.TextField(blank=True)          # at most 1000 characters each
-    blocked = models.TextField(blank=True)
+    did = models.TextField(blank=True)          # at most 1000 characters
+    blocked = models.TextField(blank=True)      # no longer written (hitches are HelpRequests); old notes keep it
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    handled_at = models.DateTimeField(null=True)                      # D3: a mentor handled the blocker
+    handled_at = models.DateTimeField(null=True)                      # D3 on old blockers, read-only now
     handled_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
     chat_link = models.URLField(max_length=500, blank=True)           # C6: optional, never opened
     chat_checked_at = models.DateTimeField(null=True)
     chat_checked_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
     reply = models.TextField(blank=True)                              # D2: at most 1000 characters
+    replied_at = models.DateTimeField(null=True)
+    replied_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+
+class HelpRequest(models.Model):        # "Request mentor help": the student and mentors only
+    student = models.ForeignKey(Student, related_name="help_requests", on_delete=models.CASCADE)
+    message = models.TextField()        # 1–1000 characters
+    created_at = models.DateTimeField(auto_now_add=True)
+    handled_at = models.DateTimeField(null=True)                      # open until a mentor handles it
+    handled_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+    reply = models.TextField(blank=True)                              # at most 1000 characters
     replied_at = models.DateTimeField(null=True)
     replied_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
 
@@ -281,9 +291,10 @@ One table, last 7 days, **sorted alphabetically — never by hours.**
 - Who can see it: signed-in members who accepted the privacy page, and mentors (open
   question 2, decided 2 Dec: it stays visible to students). One function (`_can_view` in
   `web/views.py`) decides, so narrowing it later is one change.
-- **My page:** a student's own member page is where they write: weekly notes (including
-  *what blocked me*, which is how they ask for help), documentation links and the optional chat
-  link. On your own page these are forms; everyone else sees the same page read-only. The nav
+- **My page:** a student's own member page is where they write: weekly notes, *Request mentor
+  help*, documentation links and the optional chat link. On your own page these are forms;
+  everyone else sees the same page read-only, except weekly notes and help requests, which
+  only the student and mentors see. The nav
   shows **My page** to every student who accepted the privacy page, `/dashboard/start/` lands a
   set-up student there, and the members table marks your own row *You*.
 - PRs are fetched by the hourly workflow (`sync_github_prs`) and stored on the repo row;
@@ -316,19 +327,31 @@ see everyone. Season weeks run from the season's first day, so they line up with
 
 ### Weekly notes (J4)
 
-Each member page has a **Weekly notes** card. On your own page, this week's note is a form
-with two boxes, *What I did* and *What blocked me* (either may be empty, not both; 1000
-characters each). `POST /dashboard/notes/save/` always writes the **current** IST week
-(Monday–Sunday) for the signed-in student, so earlier weeks are read-only by construction;
-saving every box empty removes this week's note. Everyone who can see the member page reads
-every note, newest first, with blockers marked. Notes are stored as typed, shown escaped, and
+Each member page has a **Weekly notes** card, shown **only to the student and mentors**
+(changed 4 Dec; before, every member could read them). On your own page, this week's note is a
+form with one box, *What I did* (1000 characters). `POST /dashboard/notes/save/` always writes
+the **current** IST week (Monday–Sunday) for the signed-in student, so earlier weeks are
+read-only by construction; saving it empty (and no chat link) removes this week's note. A
+`blocked` field in the request is ignored; notes written before 4 Dec keep their *Blocked* text
+for reading. Notes never put anyone in the mentor queue. Stored as typed, shown escaped, and
 deleted with *Delete my data*.
 
 - **Chat link (C6):** optional `chat_link`, an `http(s)` URL of at most 500 characters (anything
   else is refused with a message). Shown only to the student and mentors; the server never
   opens it. Changing it clears a mentor's *checked*. A missing link is never flagged.
 - **Mentor reply (D2):** shown under its note only to the student and mentors, with who replied
-  and when. No notification.
+  and when. Optional for mentors. No notification.
+
+### Request mentor help
+
+Beside Weekly notes (first on screens under 900 px) is a **Mentor help** card, shown only to the
+student and mentors. The student presses *Request mentor help*, writes the hitch and sends it:
+`POST /dashboard/help/` with `message` (1–1000 characters, stored as typed, shown escaped). One
+open request at a time; a second is refused with a message until a mentor handles the first or
+the student takes it back with `POST /dashboard/help/<id>/withdraw/` (own, open requests only;
+404 otherwise). An open request tops the mentor queue (*Asked for help*, below) until a mentor
+marks it handled. The card lists the latest 6 requests with their status (*Waiting for a
+mentor*, *Answered*, *Handled*) and any reply. Deleted with *Delete my data*.
 
 ### PR documentation (D1)
 
@@ -373,7 +396,7 @@ window, so a Monday morning doesn't read as a drop.
 
 | Reason | When | Weight |
 |---|---|---|
-| **Blocked** | *what blocked me* from this week's note, else last week's (a note this week with no blocker clears it), not marked handled. *Blocked again* when it echoes an earlier week's blocker | 8 (+1 again) |
+| **Asked for help** | an open help request, however old, until a mentor marks it handled. *Asked again* when it echoes one of their earlier requests | 8 (+1 again) |
 | **Quiet** | no human activity for 7 days or more, or none yet | 4 |
 | **Effort down** | last 7 days under half their own usual week (median of the 3 weeks before), when that usual week is at least 2 h. Never shown with *Quiet* | 2 |
 | **No PR in 3 weeks** | no PR opened in 21 days, once they joined 21+ days ago | 1 |
@@ -384,25 +407,27 @@ you this week.* New documentation from the last 7 days (with its AI summary) fol
 
 The **cohort table** is alphabetical: last 7 days and the 7 before (deduplicated human time),
 a trend arrow (±25 %), six weekly bars scaled to that student's own best week, last active,
-PRs open · merged, and this week's note (none / written / blocked / blocker handled).
+PRs open · merged, and this week's note (none / written).
 
 **`/dashboard/mentor/students/<username>/`: the student file.** Any mentor, any consented
 student (404 otherwise). Reasons, six weekly totals, the last 7 days by source (`web/dashboard.py`),
-private notes, every weekly note newest first with repeated blockers marked *Again, like the week
-of …* (two shared keywords after light stemming, or every keyword of a short blocker),
+private notes, every help request newest first with repeats marked *Again, like <date>* (two
+shared keywords after light stemming, or every keyword of a short request), every weekly note,
 PRs with their documentation and AI summaries, and the journey (`web/journey.py`).
 
-**Mark a blocker handled (D3).** `POST /dashboard/mentor/blockers/<note_id>/` with
+**Mark a help request handled (D3).** `POST /dashboard/mentor/help/<id>/` with
 `action=handled` (default) or `action=reopen`, optional same-host `next`. Sets or clears
-`WeeklyNote.handled_at` / `handled_by` without touching the note's `updated_at`; a handled
-blocker leaves the queue. Only the blocker the queue counts offers the button. If the student
-later changes the blocker's text, *handled* is cleared so the new problem shows up.
+`handled_at` / `handled_by`; a handled request leaves the queue. (The old
+`/dashboard/mentor/blockers/<note_id>/` route is gone.)
+
+**Reply to a help request.** `POST /dashboard/mentor/help/<id>/reply/` with `reply` (at most
+1000 characters; empty removes it) and `handled=yes` to also mark it handled. The form ticks
+*Also mark it handled* by default while the request is open. One reply per request: saving
+replaces it and records who and when. The student sees it on their page.
 
 **Reply to a weekly note (D2).** `POST /dashboard/mentor/weekly-notes/<note_id>/reply/` with
-`reply` (at most 1000 characters; empty removes the reply) and `handled=yes` to also mark the
-note's open blocker handled. The form ticks *Also mark the blocker handled* by default when the
-note has an open blocker. One reply per note: saving replaces it and records who and when.
-Doesn't touch the note's `updated_at`.
+`reply` (at most 1000 characters; empty removes the reply). One reply per note: saving replaces
+it and records who and when. Doesn't touch the note's `updated_at`.
 
 **Chat spot-check (C6).** `POST /dashboard/mentor/weekly-notes/<note_id>/chat/` with
 `action=checked` (default) or `action=uncheck`; 404 when the note has no link. Records who and when.
@@ -448,7 +473,10 @@ with 30 min or more, counted out of the weeks since the member's first activity.
 ### Journey (J1)
 
 Each member page has a **Journey** card: the firsts of their season in date order (IST days),
-a *Today* line, then the season marks still ahead. Built from stored data only
+numbered 1, 2, 3…, then *Today*, then the season marks still ahead (unnumbered, on a dashed
+line). From 641 px wide it is a horizontal line with labels alternating above and below; when
+the steps don't fit it scrolls sideways inside the card and opens with *Today* in view. On
+phones it is a vertical list. Built from stored data only
 (`web/journey.py`), a handful of aggregate queries:
 
 | Event | From |

@@ -1,0 +1,52 @@
+{% comment %}"Request mentor help", beside Weekly notes on the member page. Needs `help_requests`
+(newest first, at most 6), `help_open`, `help_limit`, `is_me`. Shown only to the student and
+to mentors. A student has at most one open request; it tops the mentor queue until a mentor
+marks it handled (web/mentor.py). Mentors answer from the student's file.{% endcomment %}
+<section class="card help-card" id="help" aria-labelledby="help-title">
+  <div class="card-head">
+    <div>
+      <h2 id="help-title">Mentor help</h2>
+      <p class="meta">{% if is_me %}Stuck on something? Ask, and a mentor gets back to you.{% else %}Hitches they asked a mentor about{% endif %}</p>
+    </div>
+  </div>
+
+  {% if is_me and not help_open %}
+  <details class="help-ask">
+    <summary class="btn btn-primary">Request mentor help</summary>
+    <form method="post" action="{% url 'web:help-ask' %}" class="help-form">
+      {% csrf_token %}
+      <label for="help-message">What's the hitch?</label>
+      <textarea id="help-message" name="message" rows="4" maxlength="{{ help_limit }}" required
+                placeholder="The tests won't run locally: pytest can't find the fixtures. I tried…"></textarea>
+      <div class="help-actions">
+        <button type="submit" class="btn btn-primary">Send to mentors</button>
+        <p class="hint">Only you and mentors see it.</p>
+      </div>
+    </form>
+  </details>
+  {% endif %}
+
+  {% if help_requests %}
+  <ol class="helps">
+    {% for req in help_requests %}
+    <li class="{% if req.is_open %}open{% endif %}">
+      <p class="help-status">
+        {% if req.is_open %}<span class="help-badge waiting">Waiting for a mentor</span>{% elif req.reply %}<span class="help-badge answered">Answered</span>{% else %}<span class="help-badge done">Handled</span>{% endif %}
+        <time class="meta" datetime="{{ req.created_at|date:'c' }}">asked {{ req.created_at|date:"j M" }}</time>
+      </p>
+      <p class="help-text">{{ req.message|linebreaksbr }}</p>
+      {% if req.reply %}{% include "web/_note_reply.html" with note=req %}{% endif %}
+      {% if is_me and req.is_open %}
+      <form method="post" action="{% url 'web:help-withdraw' req.pk %}" class="help-withdraw">
+        {% csrf_token %}<button type="submit" class="link-btn">Take it back</button>
+      </form>
+      {% elif is_mentor and not is_me and req.is_open %}
+      <a class="quiet-link" href="{% url 'web:mentor-student' row.student.github_username %}#help">Answer in their file</a>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% elif not is_me %}
+  <p class="empty-line">No help requests yet.</p>
+  {% endif %}
+</section>

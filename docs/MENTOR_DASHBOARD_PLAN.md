@@ -45,6 +45,7 @@ If building a feature shows that it breaks one of these, stop and propose cuttin
 | 2 Dec | B5 (milestone progress) is pushed to later: milestones are shared dates, and nothing yet defines a student "reaching" one. |
 | 2 Dec | C3 (PR review status) is deferred until after the pilot: about 2 extra GitHub calls per open PR per hour; revisit with real open-PR counts. |
 | 2 Dec | D2: replying to a note with an open blocker shows "Also mark the blocker handled", ticked by default. |
+| 4 Dec | Blockers move from weekly notes to **Request mentor help** (`HelpRequest`): the queue's top reason is now *Asked for help*; D3 "handled" and the reply-and-handle checkbox apply to help requests; weekly notes and help requests are seen only by the student and mentors. |
 | 2 Dec | C6 and D2 are fields on `WeeklyNote`, not new models (one link and one reply per note; deleted with the note). The chat link and replies are visible only to the student and mentors, not to other members. |
 
 ---
@@ -61,9 +62,9 @@ If building a feature shows that it breaks one of these, stop and propose cuttin
 | B1 | Needs-attention queue | Blocked, quiet, effort down, no PR, ranked by need | Have | 1 | ✅ #55 |
 | B2 | Cohort table | Last 7 days vs the 7 before, trend, six weekly bars, last active, PRs, note status | Have | 1 | ✅ #55 |
 | C1 | Student file | Reasons, trend, time by source, notes, PRs, docs, journey | Have | 1 | ✅ #55 |
-| C2 | Notes history | Did/blocked notes over time; repeated blockers marked | Have | 1 | ✅ #55 |
+| C2 | Notes history | Notes and help requests over time; repeated hitches marked (help requests since 4 Dec) | Have | 1 | ✅ #55 |
 | D1 | Private mentor notes | Notes only mentors see | `MentorNote` | 1 | ✅ #55 |
-| D3 | Mark a blocker handled | Records who and when; can be reopened | `WeeklyNote.handled_*` | 1 | ✅ #55 |
+| D3 | Mark a blocker handled | Records who and when; can be reopened (help requests since 4 Dec) | `HelpRequest.handled_*` | 1 | ✅ #55 |
 | C4 | Doc summaries on the file | The AI summary next to each PR; PRs with no doc | Have (D2) | 2 | ✅ #56 (tested: plain fact, no fetch on page view) |
 | B3 | Cohort heatmap | Students × season weeks, shaded by effort; dips and dropouts at a glance | Have | 2 | ✅ #56, on the season view |
 | B5 | Milestone progress | Where each student is against the season's milestones | Have (`Milestone`, journey) | later | ☐ pushed to later (needs a definition of "reached") |
@@ -89,10 +90,10 @@ The code to read before starting the next phase:
 | Piece | Where |
 |---|---|
 | Roles | `web/roles.py`: `is_mentor`, `mentor_required`, the `web.roles.context` processor |
-| Models | `tracker/models.py`: `Mentor` (A1, A3), `MentorNote` (D1), `WeeklyNote.handled_at` / `handled_by` (D3), `WeeklyNote.chat_*` (C6), `WeeklyNote.reply*` (D2), `Milestone`, `PullRequest`, `Document` |
+| Models | `tracker/models.py`: `Mentor` (A1, A3), `MentorNote` (D1), `HelpRequest` (D3 handled, reply), `WeeklyNote.chat_*` (C6), `WeeklyNote.reply*` (D2), `Milestone`, `PullRequest`, `Document` |
 | Queue and cohort | `web/mentor.py`: `cohort()`, `queue()`, `echoes()`, `repeats()`, plus the constants `WEEKS`, `QUIET`, `DROP_FLOOR`, `DROP_RATIO`, `NO_PR`, `WEIGHTS` |
-| Views | `web/mentor_views.py`: `home`, `student_file`, `note_add`, `note_delete`, `blocker`, `reply` (D2), `chat_checked` (C6); `web/note_views.py` `note_save` takes `chat_link`; `views.season` takes the A3 scope (B3) |
-| Routes | `web/urls.py`: `mentor/`, `mentor/students/<username>/`, the note add/delete routes, `mentor/blockers/<id>/`, `mentor/weekly-notes/<id>/reply/` and `mentor/weekly-notes/<id>/chat/` |
+| Views | `web/mentor_views.py`: `home`, `student_file`, `note_add`, `note_delete`, `help_handled`, `help_reply`, `reply` (D2), `chat_checked` (C6); `web/note_views.py` `note_save` takes `chat_link`; `views.season` takes the A3 scope (B3) |
+| Routes | `web/urls.py`: `mentor/`, `mentor/students/<username>/`, the note add/delete routes, `mentor/help/<id>/` and `mentor/help/<id>/reply/`, `mentor/weekly-notes/<id>/reply/` and `mentor/weekly-notes/<id>/chat/` |
 | Shared parts | `dashboard.member`, `views._documentation`, `journey.context()` and `_journey.html` (the member page and the student file share these) |
 | Tests | `tests/test_mentor.py`, `tests/test_mentor_access.py`, `tests/test_mentor_season.py`, `tests/test_mentor_notes_loop.py` (409 passing after Phase 2) |
 | Docs | `docs/API.md` §6–7, and the decision log in the master context |

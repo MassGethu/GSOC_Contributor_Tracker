@@ -7,6 +7,10 @@ deduplicated, and shown on one dashboard.
 
 **Only time intervals are ever collected. Never chat content, prompts or code.**
 
+**Students:** set it up in 15 minutes with [docs/SETUP.md](docs/SETUP.md).
+
+**Running a demo:** [docs/DEMO.md](docs/DEMO.md).
+
 ## Layout
 
 ```

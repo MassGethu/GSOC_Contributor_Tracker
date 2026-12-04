@@ -2,7 +2,7 @@
 
 Engagement tracker for our college GSoC community: editor time (Hackatime),
 time in AI chats the student tagged as GSoC, and human-active time in coding
-agents (Codex, Claude Code) — all scoped to the student's registered GSoC repo,
+agents (Codex, Claude Code, Antigravity) — all scoped to the student's registered GSoC repo,
 deduplicated, and shown on one dashboard.
 
 **Only time intervals are ever collected. Never chat content, prompts or code.**

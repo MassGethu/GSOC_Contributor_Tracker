@@ -72,8 +72,8 @@ def _summary(result, dry_run: bool) -> str:
     if not result.payloads and not result.sessions and not result.unmatched:
         # Say so plainly: "0 session(s) in your GSoC repo" reads like a setup problem.
         if not result.unchanged:
-            return ("No recent Codex or Claude Code sessions found (looked in ~/.codex and "
-                    "~/.claude/projects). Nothing to send.")
+            return ("No recent Codex, Claude Code or Antigravity sessions found (looked in "
+                    "~/.codex, ~/.claude/projects and ~/.gemini/antigravity*). Nothing to send.")
         return f"Nothing new since the last sync ({result.unchanged} file(s) unchanged)."
     lines = [f"{result.sessions} session(s) in your GSoC repo -> {count} interval(s) "
              f"in {len(result.payloads)} request(s)" + (" [dry run: nothing sent]" if dry_run else ""),

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from companion import claude_code, cli, codex, storage, sync
+from companion import antigravity, claude_code, cli, codex, storage, sync
 from companion.repos import git_remotes, match_repo, normalise_remote
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
@@ -86,12 +86,13 @@ def roots(tmp_path, monkeypatch):
     except the Claude legacy session, which pretends to be another project."""
     cc = shutil.copytree(FIXTURES / "claude_code" / "projects", tmp_path / "cc")
     cx = shutil.copytree(FIXTURES / "codex", tmp_path / "cx")
+    ag = shutil.copytree(FIXTURES / "antigravity", tmp_path / "ag")
 
     def remotes(cwd):
         return FORK
 
     monkeypatch.setattr(sync, "git_remotes", remotes)
-    return {claude_code: cc, codex: cx}
+    return {claude_code: cc, codex: cx, antigravity: ag}
 
 
 def run_plan(roots, state=None, registered=REGISTERED, now=NOW):
@@ -105,7 +106,8 @@ def all_intervals(result):
 def test_plan_builds_strict_payloads(roots):
     result = run_plan(roots)
     assert {(p["source"], p["repo"]) for p in result.payloads} == {
-        ("claude_code", "learningequality/kolibri"), ("codex", "learningequality/kolibri")}
+        ("claude_code", "learningequality/kolibri"), ("codex", "learningequality/kolibri"),
+        ("antigravity", "learningequality/kolibri")}
     for payload in result.payloads:
         assert set(payload) == {"client", "source", "repo", "intervals"}     # API.md §3
         assert payload["client"]["name"] == "companion"
@@ -116,7 +118,8 @@ def test_plan_builds_strict_payloads(roots):
 
 def test_nothing_identifying_is_sent(roots):
     text = json.dumps(run_plan(roots).payloads)
-    for secret in ("cc-main", "cx-desktop", "/home/asha", "redacted", "Fix the failing"):
+    for secret in ("cc-main", "cx-desktop", "ag-main", "/home/asha", "redacted",
+                   "Fix the failing", "kolibri/core"):
         assert secret not in text
 
 
@@ -216,6 +219,7 @@ def server(monkeypatch, tmp_path, roots):
     monkeypatch.setenv("GSOC_TRACKER_HOME", str(tmp_path / "home"))
     monkeypatch.setattr(claude_code, "default_root", lambda: roots[claude_code])
     monkeypatch.setattr(codex, "default_root", lambda: roots[codex])
+    monkeypatch.setattr(antigravity, "default_root", lambda: roots[antigravity])
     monkeypatch.setattr(sync, "datetime", type("D", (datetime,), {"now": staticmethod(lambda tz=None: NOW)}))
     yield f"http://127.0.0.1:{httpd.server_port}"
     httpd.shutdown()
@@ -248,7 +252,7 @@ def test_sync_uploads_then_skips_unchanged_files(server, capsys):
     cli.main(["login", "--server", server, "good-token"])
     assert cli.main(["sync"]) == 0
     sent = len(FakeTracker.posts)
-    assert sent == 2
+    assert sent == 3                                      # one per source
     capsys.readouterr()
     assert cli.main(["sync"]) == 0
     assert len(FakeTracker.posts) == sent                 # nothing new to send
@@ -267,7 +271,7 @@ def test_failed_upload_is_retried_next_run(server, capsys):
     FakeTracker.fail_ingest = False
     FakeTracker.posts = []
     assert cli.main(["sync"]) == 0
-    assert len(FakeTracker.posts) == 2                    # everything re-sent
+    assert len(FakeTracker.posts) == 3                    # everything re-sent
 
 
 def test_sync_with_a_revoked_token_says_so(server, capsys):
@@ -313,7 +317,8 @@ def test_skipped_compressed_files_point_to_the_fix():
 def test_no_agent_logs_at_all_says_where_it_looked():
     # Empty or missing ~/.codex and ~/.claude: not "nothing new since the last sync".
     text = cli._summary(sync.Plan(), dry_run=True)
-    assert "No recent Codex or Claude Code sessions" in text and "~/.codex" in text
+    assert "No recent Codex, Claude Code or Antigravity sessions" in text
+    assert "~/.codex" in text and "~/.gemini" in text
 
 
 def test_package_and_client_versions_match():

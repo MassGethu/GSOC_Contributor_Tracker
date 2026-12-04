@@ -151,7 +151,7 @@ The task runs only while you're logged in, which is when you'd be using an agent
 | `That token wasn't accepted` | Copy the token again from the website, then run `gsoc-tracker login --server https://gsoc-contributor-tracker.vercel.app`. If you regenerated it, the old one stops working |
 | `Couldn't reach the tracker at …` | You're offline or the tracker is down. Nothing is lost: the next sync catches up |
 | `Nothing new since the last sync` | Normal: everything you did is already uploaded |
-| `No recent Codex or Claude Code sessions found` | You haven't used Codex or Claude Code in the last 14 days, or not as this user |
+| `No recent Codex, Claude Code or Antigravity sessions found` | You haven't used Codex, Claude Code or Antigravity in the last 14 days, or not as this user |
 | `Accept the privacy page on the website first` | Open the website, read the privacy page, tick the box |
 | `0 session(s) in your GSoC repo` | Your sessions ran in a folder whose git remotes don't include your registered repo or `<your username>/<repo name>`. Check with `git remote -v` in that folder |
 | `compressed Codex file(s) skipped` | Your Python is missing `zstandard`. Run `pipx reinstall gsoc-tracker`, or ignore it: only sessions 10–14 days old are affected |

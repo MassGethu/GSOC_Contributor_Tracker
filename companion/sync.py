@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import __version__, claude_code, codex
+from . import __version__, antigravity, claude_code, codex
 from .repos import git_remotes, match_repo
 from .sessions import CompressedUnsupported
 from .storage import file_signature
@@ -24,7 +24,7 @@ UTC = timezone.utc                    # datetime.UTC needs Python 3.11
 MAX_PER_REQUEST = 500                 # API.md §3
 MAX_AGE = timedelta(days=14)          # the server rejects anything older...
 AGE_MARGIN = timedelta(minutes=10)    # ...so stay clear of the edge
-PARSERS = (claude_code, codex)
+PARSERS = (claude_code, codex, antigravity)
 
 
 @dataclass

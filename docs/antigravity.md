@@ -1,6 +1,7 @@
 # Antigravity: research spike (C5, #17)
 
-Status: research only, no production code. 3 Dec 2026.
+Status: research done 3 Dec 2026. Recommendation 2 (the parser) is built: `companion/antigravity.py`,
+format notes in `docs/formats.md`, "Antigravity".
 
 The question in #17 was: can we read session timestamps and the working folder from
 `~/.gemini/antigravity*/conversations/*.pb` without the schema? Short answer: **we probably

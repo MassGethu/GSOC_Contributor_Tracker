@@ -60,7 +60,7 @@ coding agents, all scoped to their registered GSoC repo and de-duplicated.
 | `chatgpt` / `claude_web` / `gemini` | Extension | Student tags a chat as GSoC; timer runs only while that tab is active, window focused, user not idle | **v1** |
 | `codex` | Companion | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`; first line `session_meta` holds `cwd` | **v1** |
 | `claude_code` | Companion | `~/.claude/projects/<encoded-path>/<session>.jsonl`; lines carry `cwd`, `type`, `timestamp` | **v1** |
-| `antigravity` | Companion | `~/.gemini/antigravity*/conversations/*.pb` — undocumented Protobuf, path has moved before | **v1.1 — research spike only** |
+| `antigravity` | Companion | `~/.gemini/antigravity*/brain/<id>/.system_generated/logs/transcript_full.jsonl` — user-message `created_at`; folder from tool-call paths (`docs/antigravity.md`). Never the `.pb` files | **v1.1** |
 | GitHub PRs | Backend | Public search API, latest PR per student, cached 1 h | **v1** (dashboard column) |
 
 **Known limits — say these out loud to the teacher:**
@@ -211,7 +211,7 @@ Full field definitions: `docs/API.md` §6.
 Latest PR column → public widget. **Never cut:** strict ingest validation, dedup,
 `--dry-run`, privacy page.
 
-**Out of v1 (do not start):** Antigravity parser, agent-runtime display, Chrome Web
+**Out of v1 (do not start):** agent-runtime display, Chrome Web
 Store listing, proposal review, blocker board, heatmaps, notifications, rankings.
 
 ---
@@ -287,4 +287,5 @@ asks Claude Code to review it against this checklist. Report findings to the mai
 | 2 Dec | Mentors are staff accounts plus GitHub accounts listed in admin; `/dashboard/mentor/` is mentors only; a mentor with no linked students sees everyone | One teacher mentors the whole group this year; links matter only once seniors mentor juniors, so they must never be a required chore |
 | 2 Dec | Mentor dashboard ranks a needs-attention queue by reason (blocked > quiet > effort down vs their own usual > no PR), never by hours; private mentor notes and handled blockers are mentors-only and deleted with the student's data | Mentors need "who needs me" in under a minute from data we already have; comparing a student only with themselves keeps it out of leaderboard territory |
 | 2 Dec | Mentor dashboard Phase 2: the season view doubles as the cohort heatmap (B3); milestone progress (B5) pushed to later; PR review status (C3) deferred until after the pilot | Reuse beats a second heatmap; B5 has no per-student data to stand on; C3 costs extra GitHub calls we can size only with real open-PR counts |
+| 4 Dec | Antigravity parser built (v1.1) from the spike's transcript route, in its own PR, after the teacher's demo (done 4 Dec, approved) | Same job as the Claude Code parser; synthetic fixtures and fail-closed rules keep the risk inside `companion/` |
 | 4 Dec | Hitches move out of weekly notes into **Request mentor help** (its own message, one open at a time, tops the mentor queue until handled); weekly notes and help requests are seen only by the student and mentors; the Journey becomes a numbered horizontal line | The maintainer's dashboard sketch: notes are a quiet diary a mentor may reply to, help is an explicit ask; students ask more freely when classmates can't read it |

@@ -62,5 +62,26 @@
       "cx-guard (guardian review)",
       "cx-child (parent_thread_id)"
     ]
+  },
+  "antigravity": {
+    "ag-main": {
+      "cwd": "/home/asha/code/kolibri/kolibri/core/auth",
+      "human": [
+        "2026-12-02T06:00:00.000Z",
+        "2026-12-02T06:03:00.000Z",
+        "2026-12-02T06:30:00.000Z"
+      ]
+    },
+    "ag-cli": {
+      "cwd": "/home/asha/code/kolibri-wt/fix-login",
+      "human": [
+        "2026-12-02T07:30:00.000Z",
+        "2026-12-02T07:34:00.000Z"
+      ]
+    },
+    "skipped": [
+      "ag-chat (no tool call names a folder)",
+      "ag-old (no transcript_full.jsonl)"
+    ]
   }
 }

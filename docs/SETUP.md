@@ -12,7 +12,7 @@ prompts, code, file names or folder paths.
 |---|---|---|
 | **Website** (steps 1–4) | Your PRs, your page, weekly notes, mentor help | **Yes, everyone** |
 | **Browser extension** (step 5) | Time in ChatGPT, Claude or Gemini chats you tag as GSoC | If you use AI chats for GSoC |
-| **Companion** (step 6) | Time you spend typing to Claude Code or Codex in your GSoC repo | If you use Claude Code or Codex |
+| **Companion** (step 6) | Time you spend typing to Claude Code, Codex or Antigravity in your GSoC repo | If you use Claude Code, Codex or Antigravity's agent |
 | **Hackatime** (step 7) | Time in your code editor (VS Code, Antigravity, JetBrains…) | Recommended for everyone |
 
 Do steps 1–4 first. Then do whichever of 5–7 match how you work.
@@ -77,7 +77,7 @@ Keep this page open. Each tool shows **Working** here once its first upload has 
 3. Only tagged chats count, and only while that tab is in front and you are active.
    Uploads happen every 15 minutes; **Upload now** sends straight away.
 
-## 6. Companion (Claude Code and Codex)
+## 6. Companion (Claude Code, Codex and Antigravity)
 
 You need Python 3.10+ and git. Check in a terminal: `python3 --version` and
 `git --version`.
@@ -162,7 +162,7 @@ Open **Settings → Token**. Each tool you set up should say **Working**.
 | Extension says "Open a chat to tag it" | Only ChatGPT, Claude and Gemini chats work, and a new chat needs one message first |
 | Extension disappeared after a restart | You moved or deleted the unzipped folder. Unzip again and **Load unpacked** again |
 | `gsoc-tracker: command not found` | Close and reopen the terminal after `pipx ensurepath` |
-| `0 session(s) in your GSoC repo` | Claude Code or Codex ran in a folder that isn't a clone of your GSoC repo or your fork. Check with `git remote -v` in that folder |
+| `0 session(s) in your GSoC repo` | Claude Code, Codex or Antigravity ran in a folder that isn't a clone of your GSoC repo or your fork. Check with `git remote -v` in that folder |
 | Hackatime shows nothing | The project name must match the folder you open in your editor. Check it on Settings → Hackatime |
 
 More detail: [extension.md](extension.md) · [companion.md](companion.md).

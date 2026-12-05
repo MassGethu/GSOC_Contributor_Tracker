@@ -8,7 +8,7 @@ plus ccstory's parser (MIT, github.com/atomchung/ccstory) for the Codex CLI form
 The fixtures in `fixtures/` reproduce every case below with synthetic content
 (`fixtures/make_fixtures.py`; expected results in `fixtures/expected.json`).
 
-The one rule for both: **count only messages a human typed.** An agent working for 40
+The one rule for all of them: **count only messages a human typed.** An agent working for 40
 minutes on one prompt is not 40 minutes of student effort (API.md §4).
 
 ## Claude Code
@@ -95,6 +95,51 @@ harness text (instructions, environment context). In the census every one had
 
 **Resumed sessions** copy earlier history into the new file, so the same timestamps
 can appear twice. `sessionize` merges duplicates, and the server upsert absorbs repeats.
+
+## Antigravity
+
+From a key-only read of 3 IDE conversations (Dec 2026, 1,244 lines; `docs/antigravity.md`).
+Undocumented, no stability promise: the parser fails closed.
+
+```
+~/.gemini/antigravity/brain/<conversation id>/.system_generated/logs/transcript_full.jsonl      App
+~/.gemini/antigravity-ide/brain/<conversation id>/.system_generated/logs/transcript_full.jsonl  IDE
+~/.gemini/antigravity-cli/brain/<conversation id>/.system_generated/logs/transcript_full.jsonl  CLI
+```
+
+**Read `transcript_full.jsonl` only.** It has every step of `transcript.jsonl` plus the
+arguments of the agent's tool calls, the only place a path appears. Never the
+`conversations/*.pb` files (undocumented Protobuf, reported encrypted).
+
+**Records:** `{step_index, created_at, type, source, status, content?, tool_calls?, thinking?}`.
+`created_at` is ISO UTC with `Z` and no fraction. `status` is `DONE`, or `RUNNING` while a
+step is still open (a live conversation grows; API.md §3 extends it).
+
+**Human:** `type == "USER_INPUT"` **and** `source == "USER_EXPLICIT"`, both required.
+Everything else is `MODEL` or `SYSTEM` (`PLANNER_RESPONSE`, `CODE_ACTION`, `VIEW_FILE`,
+`RUN_COMMAND`, …).
+
+**No workspace field.** The folder comes from tool calls, `tool_calls: [{name, args}]`:
+
+| `args` key | Holds | Use |
+|---|---|---|
+| `Cwd`, `DirectoryPath`, `SearchPath` | a folder | as is |
+| `AbsolutePath`, `TargetFile` | a file | its folder |
+| `CodeContent`, `ReplacementContent`, `TargetContent`, … | text the agent wrote, sometimes with paths in it | **never read** |
+
+Traps:
+- The agent's own plans and artifacts are files under `~/.gemini/…/brain/<id>/`, often
+  the most-written path in a conversation. Any path with a `.gemini` part is skipped.
+- `args` is a JSON object in current builds, a JSON string in some; take both.
+- A file the agent created and later deleted has no folder on disk any more, so git
+  can't read its remotes.
+
+**cwd:** the folder named most often, preferring one that still exists; ties go to the
+one seen first. All of a repo's folders give the same remotes, so the exact subfolder
+doesn't matter. A conversation with no usable path (a pure chat) is skipped, like any
+unmatched session. Paths never leave the machine (rule 1).
+
+**Session ID** (only its hash is sent): the `<conversation id>` folder name.
 
 ## Both
 

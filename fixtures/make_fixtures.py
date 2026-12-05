@@ -212,6 +212,93 @@ except ImportError:
     subprocess.run(["zstd", "-q", "-f", "-o", str(zst_path)], input=raw, check=True)
 
 
+# --- Antigravity ----------------------------------------------------------------------------
+# ~/.gemini/antigravity{,-ide,-cli}/brain/<conversation id>/.system_generated/logs/
+#   transcript.jsonl        steps, no paths       <- never read
+#   transcript_full.jsonl   same steps + tool-call arguments with absolute paths  <- read
+# Records: {"step_index", "created_at" (…Z, no fraction), "type", "source", "status",
+#           "content"?, "tool_calls"? [{"name", "args": {…}}]}  (docs/formats.md)
+
+AG_PLAN = "/home/asha/.gemini/antigravity-ide/brain/ag-main/implementation_plan.md"
+KOLIBRI_CORE = REPO_CWD + "/kolibri/core/auth"
+
+
+def ag_step(i, t, type_, source, tool_calls=None, status="DONE", content="(redacted)"):
+    record = {"step_index": i, "created_at": f"2026-12-02T{t}Z", "type": type_,
+              "source": source, "status": status, "content": content}
+    if tool_calls is not None:
+        record["tool_calls"] = tool_calls
+    return record
+
+
+def ag_call(name, **args):
+    return {"name": name, "args": {"toolAction": "(redacted)", "toolSummary": "(redacted)", **args}}
+
+
+def ag_user(i, t):
+    return ag_step(i, t, "USER_INPUT", "USER_EXPLICIT")
+
+
+ag_main = [
+    ag_user(0, "06:00:00"),
+    ag_step(1, "06:00:05", "PLANNER_RESPONSE", "MODEL", [
+        # The agent's own plan, in Antigravity's folder: written often, never the workspace.
+        ag_call("write_to_file", TargetFile=AG_PLAN, CodeContent="(redacted)"),
+        ag_call("write_to_file", TargetFile=AG_PLAN, CodeContent="(redacted)"),
+        ag_call("write_to_file", TargetFile=AG_PLAN, CodeContent="(redacted)"),
+    ]),
+    ag_step(2, "06:00:20", "VIEW_FILE", "MODEL", [
+        ag_call("view_file", AbsolutePath=KOLIBRI_CORE + "/api.py", StartLine=1, EndLine=40),
+    ]),
+    ag_step(3, "06:01:00", "CODE_ACTION", "MODEL", [
+        ag_call("replace_file_content", TargetFile=KOLIBRI_CORE + "/api.py",
+                # Paths inside text the agent wrote are content: never read.
+                ReplacementContent="/home/asha/code/other/a.py /home/asha/code/other/b.py",
+                TargetContent="/home/asha/code/other/c.py"),
+    ]),
+    ag_step(4, "06:01:30", "RUN_COMMAND", "MODEL", [
+        ag_call("run_command", CommandLine="(redacted)", Cwd=REPO_CWD),
+    ]),
+    ag_step(5, "06:02:00", "EPHEMERAL_MESSAGE", "SYSTEM"),          # harness, not typed
+    ag_user(6, "06:03:00"),
+    ag_step(7, "06:20:00", "PLANNER_RESPONSE", "MODEL"),           # agent kept working
+    {**ag_user(8, "06:21:00"), "source": "SYSTEM"},                # USER_INPUT, not explicit
+    {**ag_user(9, "06:30:00"), "status": "RUNNING"},               # typed; step still open
+]
+# Pure chat: typed messages, but no tool call names a folder. Nothing to match a repo on.
+ag_chat = [ag_user(0, "07:00:00"), ag_step(1, "07:00:10", "PLANNER_RESPONSE", "MODEL"),
+           ag_user(2, "07:02:00")]
+# Arguments stored as a JSON string (older builds); paths in a git worktree.
+ag_cli = [
+    ag_user(0, "07:30:00"),
+    ag_step(1, "07:30:05", "RUN_COMMAND", "MODEL", [
+        {"name": "run_command", "args": json.dumps({"CommandLine": "(redacted)",
+                                                    "Cwd": WORKTREE_CWD})},
+    ]),
+    ag_user(2, "07:34:00"),
+]
+
+
+def strip_tool_calls(records):
+    return [{k: v for k, v in r.items() if k != "tool_calls"} for r in records]
+
+
+def write_ag(surface, conversation, records, full=True, bad_lines=()):
+    logs = ROOT / "antigravity" / surface / "brain" / conversation / ".system_generated" / "logs"
+    write_jsonl(logs / "transcript.jsonl", strip_tool_calls(records))
+    if full:
+        write_jsonl(logs / "transcript_full.jsonl", records, bad_lines=bad_lines)
+
+
+write_ag("antigravity-ide", "ag-main", ag_main, bad_lines=('{"step_index": 10, "created_',))
+(ROOT / "antigravity" / "antigravity-ide" / "conversations").mkdir(parents=True, exist_ok=True)
+(ROOT / "antigravity" / "antigravity-ide" / "conversations" / "ag-main.pb").write_bytes(
+    b"\x0a\x00not-read")                                           # the .pb route: ignored
+write_ag("antigravity", "ag-chat", ag_chat)
+write_ag("antigravity-cli", "ag-cli", ag_cli)
+write_ag("antigravity-ide", "ag-old", ag_chat, full=False)         # no transcript_full
+
+
 # --- What the parsers must produce ----------------------------------------------------------
 expected = {
     "_comment": "Human (typed) message timestamps per session file; files listed as skipped "
@@ -230,6 +317,14 @@ expected = {
         "cx-zst": {"cwd": REPO_CWD, "human": [ts("07:00:00", "2026-11-22"),
                                               ts("07:02:00", "2026-11-22")]},
         "skipped": ["cx-sub (subagent)", "cx-guard (guardian review)", "cx-child (parent_thread_id)"],
+    },
+    "antigravity": {
+        # Most-used folder wins: auth/ (view + edit) beats the repo root (one command);
+        # the plan file under ~/.gemini and paths inside written text don't count.
+        "ag-main": {"cwd": KOLIBRI_CORE, "human": [ts("06:00:00"), ts("06:03:00"),
+                                                   ts("06:30:00")]},
+        "ag-cli": {"cwd": WORKTREE_CWD, "human": [ts("07:30:00"), ts("07:34:00")]},
+        "skipped": ["ag-chat (no tool call names a folder)", "ag-old (no transcript_full.jsonl)"],
     },
 }
 (ROOT / "expected.json").write_text(json.dumps(expected, indent=2) + "\n", encoding="utf-8")

@@ -94,3 +94,33 @@ def test_token_page_gives_a_companion_login_that_works(client):
     client.force_login(student.user)
     html = client.get("/dashboard/settings/token/").content.decode()
     assert "gsoc-tracker login --server http://testserver" in html
+
+
+def test_repos_page_leads_on_to_connect_once_a_repo_is_registered(client):
+    # A member who went back to Settings (the repos page) mid-setup had no way forward:
+    # the Connect step wasn't a link, there was no button, and the Hackatime tab is hidden.
+    student = make_student()
+    client.force_login(student.user)
+    html = client.get("/dashboard/settings/repos/").content.decode()
+    assert html.count('href="/dashboard/settings/token/"') == 2   # Connect step + Continue
+    assert "Continue" in html
+
+
+def test_repos_page_has_no_continue_before_a_repo_is_registered(client):
+    student = make_student(repo=False)
+    client.force_login(student.user)
+    html = client.get("/dashboard/settings/repos/").content.decode()
+    assert 'href="/dashboard/settings/token/"' not in html
+
+
+def test_set_up_member_sees_no_continue_on_repos_page(client):
+    student = make_student()
+    upload(student, "chatgpt", datetime.now(UTC))
+    client.force_login(student.user)
+    html = client.get("/dashboard/settings/repos/").content.decode()
+    assert "Continue" not in html and 'class="subnav"' in html
+
+
+def test_companion_row_names_antigravity():
+    companion = next(c for c in setup.check(make_student(), NOW) if c.key == "companion")
+    assert "Antigravity" in companion.what

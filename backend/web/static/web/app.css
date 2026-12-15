@@ -192,6 +192,8 @@ input[type=text]:focus, input[type=url]:focus { border-color: var(--forge); outl
 .steps li.done, .steps li.done a { color: var(--ink-3); }
 .steps li.current { color: var(--ink); font-weight: 500; }
 .steps a:hover { color: var(--ink); }
+.steps li.current a { color: var(--ink); }
+.next-step { margin: var(--s5) 0 var(--s7); }
 .steps .dot { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
               font: 600 11px/1 var(--sans); border: 1px solid var(--rule-strong); color: var(--ink-4); }
 .steps li.done .dot { background: var(--ink-3); border-color: var(--ink-3); color: var(--night); }

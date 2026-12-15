@@ -76,6 +76,20 @@ class Row:
         return sum(day.active for day in self.days)
 
     @property
+    def source_breakdown(self) -> dict:
+        """Share of grouped time, including overlap between groups."""
+        total = sum(self.by_group.values(), timedelta())
+        stops = None
+        if total:
+            editor = self.by_group["editor"]
+            stops = (editor / total * 100, (editor + self.by_group["chat"]) / total * 100)
+        sources = [
+            (group, label, self.by_group[group], self.by_group[group] / total * 100 if total else 0)
+            for group, label in GROUP_LABELS.items()
+        ]
+        return {"stops": stops, "sources": sources}
+
+    @property
     def prs(self) -> list:
         """All their PRs across registered repos, newest first (prefetched, no queries)."""
         prs = [pr for repo in self.repos for pr in repo.pull_requests.all()]

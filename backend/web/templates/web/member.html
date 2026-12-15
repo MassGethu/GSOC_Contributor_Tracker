@@ -1,5 +1,5 @@
 {% extends "web/base.html" %}
-{% load static tracker_format %}
+{% load static tracker_format l10n %}
 {% block title %}{{ row.student.github_username }}{% endblock %}
 {% block shell_class %} wide{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'web/dashboard.css' %}"><link rel="stylesheet" href="{% static 'web/season.css' %}">{% endblock %}
@@ -46,17 +46,33 @@
 </nav>
 {% endwith %}
 
-<section class="hero" aria-label="{{ period.heading }}">
+<section class="hero member-summary" aria-label="{{ period.heading }}">
   <div class="hero-figure">
     <span class="figure" data-countup="{{ row.total|minutes }}">{{ row.total|hm }}</span>
     <span class="figure-cap">of effort in {{ period.phrase }}, each minute counted once</span>
+    <span class="member-active-days">Active days <strong>{{ row.active_days }} of {{ period.elapsed }}</strong></span>
   </div>
-  <dl class="split">
-    <div><dt><span class="key editor"></span>{{ group_labels.editor }}</dt><dd>{{ row.by_group.editor|hm }}</dd></div>
-    <div><dt><span class="key chat"></span>{{ group_labels.chat }}</dt><dd>{{ row.by_group.chat|hm }}</dd></div>
-    <div><dt><span class="key agent"></span>{{ group_labels.agent }}</dt><dd>{{ row.by_group.agent|hm }}</dd></div>
-    <div><dt>Active days</dt><dd>{{ row.active_days }}<span class="of"> of {{ period.elapsed }}</span></dd></div>
-  </dl>
+  <figure class="source-breakdown">
+    <figcaption>Time by source</figcaption>
+    {% with breakdown=row.source_breakdown %}
+    <div class="source-breakdown-body">
+      <div class="source-pie{% if breakdown.stops %} has-time{% endif %}" aria-hidden="true"{% if breakdown.stops %} style="--editor-end: {{ breakdown.stops.0|unlocalize }}; --chat-end: {{ breakdown.stops.1|unlocalize }}"{% endif %}>
+        {% for group, label, duration, share in breakdown.sources %}
+        {% if share >= 12 %}<span class="source-pie-label {{ group }}{% if share == 100 %} whole-pie{% endif %}">{% if share > 99.9 and share < 100 %}&gt;99.9%{% else %}{{ share|floatformat:"-1" }}%{% endif %}</span>{% endif %}
+        {% endfor %}
+      </div>
+      <dl class="source-legend">
+        {% for group, label, duration, share in breakdown.sources %}
+        <div>
+          <dt><span class="key {{ group }}" aria-hidden="true"></span>{{ label }}</dt>
+          <dd>{{ duration|hm }}{% if breakdown.stops %}<span class="source-share">{% if duration and share < 0.1 %}&lt;0.1%{% elif share > 99.9 and share < 100 %}&gt;99.9%{% else %}{{ share|floatformat:"-1" }}%{% endif %}</span>{% endif %}</dd>
+        </div>
+        {% endfor %}
+      </dl>
+    </div>
+    <p class="source-breakdown-note">{% if breakdown.stops %}Source times can overlap.{% else %}No activity recorded.{% endif %}</p>
+    {% endwith %}
+  </figure>
 </section>
 
 <section class="card" aria-labelledby="days-title" data-link-scope>

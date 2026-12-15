@@ -146,6 +146,80 @@
 .split dt { font-size: 12px; color: var(--ink-4); white-space: nowrap; }
 .split dd { margin: 0; font-size: 18px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 
+.member-summary { align-items: center; }
+.member-active-days { margin-top: var(--s2); color: var(--ink-3); font-size: 13px; }
+.member-active-days strong { margin-left: var(--s2); color: var(--ink); font-weight: 600; }
+.source-breakdown { display: grid; gap: var(--s2); margin: 0; }
+.source-breakdown figcaption { color: var(--ink); font-size: 16px; font-weight: 600; }
+.source-breakdown-body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s5); }
+.source-pie {
+  position: relative;
+  inline-size: clamp(8rem, 23vw, 10rem);
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  background: var(--night-raised);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+}
+@property --source-sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
+}
+.source-pie.has-time::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 35% 25%, rgb(255 255 255 / 0.14), transparent 65%),
+    conic-gradient(
+      var(--src-editor) 0 calc(var(--editor-end) * 1%),
+      var(--src-chat) calc(var(--editor-end) * 1%) calc(var(--chat-end) * 1%),
+      var(--src-agent) calc(var(--chat-end) * 1%) 100%
+    );
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+}
+.source-pie-label {
+  position: absolute;
+  left: calc(50% + sin(var(--label-angle)) * 32%);
+  top: calc(50% - cos(var(--label-angle)) * 32%);
+  transform: translate(-50%, -50%);
+  color: var(--night);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.source-pie-label.whole-pie { left: 50%; top: 50%; }
+.source-pie-label.editor { --label-angle: calc(var(--editor-end) * 1.8deg); }
+.source-pie-label.chat { --label-angle: calc((var(--editor-end) + var(--chat-end)) * 1.8deg); }
+.source-pie-label.agent { --label-angle: calc((var(--chat-end) + 100) * 1.8deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .source-pie.has-time::before {
+    mask-image: conic-gradient(
+      #000 0 var(--source-sweep),
+      transparent min(calc(var(--source-sweep) + 1deg), 360deg)
+    );
+    animation: source-pie-draw 1100ms cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  .source-pie-label { animation: source-label-in 280ms var(--ease-out) 880ms both; }
+}
+@keyframes source-pie-draw { from { --source-sweep: 0deg; } }
+@keyframes source-label-in {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 3px)); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
+}
+.source-legend { display: grid; gap: var(--s2); min-inline-size: min(15rem, 62vw); margin: 0; font-size: 14px; }
+.source-legend div { display: flex; gap: var(--s2); justify-content: space-between; align-items: baseline; }
+.source-legend div + div { border-top: 1px solid var(--rule); padding-top: var(--s2); }
+.source-legend dt { color: var(--ink); white-space: nowrap; }
+.source-legend dd { display: flex; gap: var(--s2); align-items: baseline; margin: 0; color: var(--ink);
+                    font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.source-share { min-inline-size: 5ch; text-align: right; color: var(--ink-3); font-size: 12px; font-weight: 500; }
+.source-breakdown-note { margin: 0; color: var(--ink-3); font-size: 12px; }
+
 .card { background: var(--night-raised); border-radius: var(--r-md); box-shadow: 0 0 0 1px var(--rule);
         padding: var(--s5); margin-bottom: var(--s5); }
 .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s5); }

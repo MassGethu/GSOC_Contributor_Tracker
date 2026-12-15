@@ -1,4 +1,4 @@
-{% comment %}The member page's Documentation card (D1, #39): Google Doc links. Needs `documents`,
+{% comment %}The member page's Documentation card (D1, #39): Google Docs and Drive links. Needs `documents`,
 `is_me`; on your own page also `my_prs` and `documented`.{% endcomment %}
 <section class="card docs-card" id="documentation" aria-labelledby="docs-title">
   <div class="card-head">
@@ -19,10 +19,10 @@
           <span class="doc-title">{{ doc.title }}</span>
           <span class="meta">{% if doc.pull_request %}<span class="mono">{{ doc.pull_request.repo }}#{{ doc.pull_request.number }}</span> · {{ doc.pull_request.title|truncatechars:60 }}{% else %}General document{% endif %}</span>
         </span>
-        <span class="meta doc-facts"><span>Google Doc <svg aria-hidden="true" viewBox="0 0 16 16" width="11" height="11"><path d="M6 3.5h6.5V10M12.25 3.75 4 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><time datetime="{{ doc.added_at|date:'c' }}">added {{ doc.added_at|date:"j M Y" }}</time></span>
+        <span class="meta doc-facts"><span>{% if doc.drive_url %}Google Drive{% else %}Google Doc{% endif %} <svg aria-hidden="true" viewBox="0 0 16 16" width="11" height="11"><path d="M6 3.5h6.5V10M12.25 3.75 4 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><time datetime="{{ doc.added_at|date:'c' }}">added {{ doc.added_at|date:"j M Y" }}</time></span>
       </a>
       {% if is_me %}
-      <form method="post" action="{% url 'web:document-delete' doc.pk %}" class="doc-delete" data-confirm="Remove the link to “{{ doc.title }}”? Your Google Doc itself isn't touched.">
+      <form method="post" action="{% url 'web:document-delete' doc.pk %}" class="doc-delete" data-confirm="Remove the link to “{{ doc.title }}”? You can still open the original item in Google.">
         {% csrf_token %}
         <button type="submit" class="link-btn" aria-label="Remove {{ doc.title }}">Remove</button>
       </form>
@@ -54,10 +54,10 @@
       </div>
     </div>
     <div class="field">
-      <label for="doc-link">Google Doc link</label>
+      <label for="doc-link">Google Docs or Drive link</label>
       <input type="url" id="doc-link" name="link" required inputmode="url" autocomplete="off" spellcheck="false"
-             placeholder="https://docs.google.com/document/d/…" aria-describedby="doc-link-hint doc-error">
-      <p class="hint" id="doc-link-hint">In the doc, click <b>Share</b> → General access → <b>Anyone with the link</b> (Viewer), then copy the link. Anyone signed in to the tracker can open it.</p>
+             placeholder="https://docs.google.com/… or https://drive.google.com/…" aria-describedby="doc-link-hint doc-error">
+      <p class="hint" id="doc-link-hint">In Google Docs or Drive, click <b>Share</b> → General access → <b>Anyone with the link</b> (Viewer), then copy the link. Who can open a Drive item depends on its sharing settings in Google.</p>
     </div>
     <p class="field-error" id="doc-error" role="alert" hidden></p>
     <div class="doc-actions">

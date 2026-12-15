@@ -1,4 +1,4 @@
-"""PR documentation (D1, #39): add or remove a Google Doc link on your member page.
+"""PR documentation (D1, #39): add or remove a documentation link on your member page.
 
 `document_add` answers a normal form POST with a redirect and a message. When the page's
 script sends `Accept: application/json` it answers `{"redirect": ...}` or
@@ -9,6 +9,7 @@ Only the student adds or removes their own links. Everyone who can see the membe
 """
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -50,16 +51,24 @@ def document_add(request):
         if pr is None:
             return refuse("That pull request isn't one of yours.")
     try:
-        doc_id = documents.google_id(request.POST.get("link", ""))
-        documents.check_shared(doc_id)
+        doc_id, drive_url = documents.parse_link(request.POST.get("link", ""))
+        if not drive_url:
+            documents.check_shared(doc_id)
     except documents.InvalidLink as exc:
         return refuse(str(exc))
 
     # One document per PR: adding another link for the same PR replaces the old one.
-    replaced = pr is not None and Document.objects.filter(student=student, pull_request=pr).exists()
-    if pr is not None:
-        Document.objects.filter(student=student, pull_request=pr).delete()
-    Document.objects.create(student=student, pull_request=pr, title=title, google_id=doc_id)
+    with transaction.atomic():
+        replaced = False
+        if pr is not None:
+            # Serialize submissions for this PR so two requests cannot both replace its link.
+            pr = PullRequest.objects.select_for_update().filter(pk=pr.pk).first()
+            if pr is None:
+                return refuse("That pull request isn't one of yours.")
+            deleted, _ = Document.objects.filter(student=student, pull_request=pr).delete()
+            replaced = bool(deleted)
+        Document.objects.create(student=student, pull_request=pr, title=title, google_id=doc_id,
+                                drive_url=drive_url)
     messages.success(request, f"Added “{title}”." + (" It replaces the previous link." if replaced else ""))
     if _wants_json(request):
         return JsonResponse({"redirect": _my_page(student)})
@@ -74,5 +83,5 @@ def document_delete(request, doc_id):
     if student is None or document is None:
         raise Http404("No such document")
     document.delete()
-    messages.success(request, f"Removed “{document.title}”. The Google Doc itself is untouched.")
+    messages.success(request, f"Removed “{document.title}”. You can still open the original item in Google.")
     return redirect(_my_page(student))

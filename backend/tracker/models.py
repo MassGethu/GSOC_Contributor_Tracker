@@ -66,16 +66,15 @@ class PullRequest(models.Model):
 
 
 class Document(models.Model):
-    """A Google Doc a student wrote to document a PR, or a general document (weekly report,
-    proposal draft) when `pull_request` is empty (D1). We store only the link: the doc stays
-    in the student's Google Drive, and they must share it as "anyone with the link can view"
-    so mentors can open it and the AI summary (D2) can read its text."""
+    """A Google Doc or Drive item linked to a PR or shared as general documentation (D1).
+    The AI summary (D2) reads publicly shared Google Docs."""
     student = models.ForeignKey(Student, related_name="documents", on_delete=models.CASCADE)
     # Removing a repo deletes its PRs; their documents stay, as general documents.
     pull_request = models.ForeignKey(PullRequest, related_name="documents", null=True,
                                      blank=True, on_delete=models.SET_NULL)
     title = models.CharField(max_length=120)
-    google_id = models.CharField(max_length=100)          # the <id> in docs.google.com/document/d/<id>
+    google_id = models.CharField(max_length=100)
+    drive_url = models.URLField(max_length=400, blank=True)
     added_at = models.DateTimeField(auto_now_add=True)
 
     # AI summary (D2), written only by `manage.py summarise_documents`. Docs can change
@@ -99,7 +98,7 @@ class Document(models.Model):
 
     @property
     def url(self) -> str:
-        return f"https://docs.google.com/document/d/{self.google_id}/edit"
+        return self.drive_url or f"https://docs.google.com/document/d/{self.google_id}/edit"
 
 
 

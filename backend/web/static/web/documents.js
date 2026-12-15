@@ -40,10 +40,10 @@
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!title.value.trim()) return showError("Give the document a title.", title);
-    if (!link.value.trim()) return showError("Paste the link to your Google Doc.", link);
+    if (!link.value.trim()) return showError("Paste the link to your Google Doc or Google Drive item.", link);
     showError("");
     button.disabled = true;
-    status.textContent = "Checking the link with Google…";
+    status.textContent = "Adding link…";
     try {
       const response = await fetch(form.action, {
         method: "POST", body: new FormData(form), credentials: "same-origin",

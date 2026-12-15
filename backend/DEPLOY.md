@@ -181,8 +181,11 @@ To try another Groq model, set a repo variable (not a secret): `gh variable set 
   emails a warning first; you restore it from the dashboard). The hourly Hackatime sync
   keeps it active.
 - **Size:** 500 MB is years of intervals for ~40 students.
-- **Migrations and deploys run side by side.** On a push that changes models, the app may
-  run against the old schema for a minute until the migrate workflow finishes.
+- **The Vercel build waits for migrations.** On a push to `main`, GitHub Actions applies
+  migrations using the session pooler. Vercel checks the database configured in its
+  `DATABASE_URL` and waits up to three minutes for all migrations in the build to be
+  applied. If the check fails or times out, the build fails. Check the *Migrate staging DB*
+  log, then redeploy once it succeeds.
 - **Hourly sync** runs `sync_hackatime` at :17 past each hour. A red run means Hackatime
   was down or changed its API for at least one student; the log names who. Run it by hand: `gh workflow run "Hackatime sync"`. GitHub pauses scheduled
   workflows after 60 days with no repo activity; re-enable it in the Actions tab.

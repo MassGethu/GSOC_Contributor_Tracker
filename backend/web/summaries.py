@@ -112,7 +112,7 @@ def provider() -> Provider | None:
 
 def due(now):
     """Documents to look at: never summarised first, then the longest unchecked."""
-    return (Document.objects
+    return (Document.objects.filter(drive_url="")
             .filter(Q(summary_state="") | Q(checked_at__isnull=True) | Q(checked_at__lt=now - RECHECK))
             .order_by(F("checked_at").asc(nulls_first=True), "added_at"))
 
@@ -121,6 +121,8 @@ def run(now, ai: Provider, limit: int = PER_RUN) -> Counter:
     """Summarise up to `limit` due documents. Returns what happened, for the log."""
     counts = Counter()
     for doc in due(now)[:limit]:
+        # A link can be removed during the network calls. Update only a surviving row.
+        row = Document.objects.filter(pk=doc.pk)
         try:
             text, trimmed = documents.fetch_text(doc.google_id, TEXT_LIMIT)
         except documents.GoogleDown:
@@ -128,22 +130,19 @@ def run(now, ai: Provider, limit: int = PER_RUN) -> Counter:
             break                                        # nothing else will work either
         except documents.NotShared:
             # Keep any old summary (still true of the version it names); say why it's stale.
-            doc.summary_state, doc.checked_at = Document.SUMMARY_UNREADABLE, now
-            doc.save(update_fields=["summary_state", "checked_at"])
-            counts["unreadable"] += 1
+            if row.update(summary_state=Document.SUMMARY_UNREADABLE, checked_at=now):
+                counts["unreadable"] += 1
             continue
 
         digest = hashlib.sha256(text.encode()).hexdigest()
         if not text:
-            doc.summary, doc.summary_state, doc.text_sha256 = "", Document.SUMMARY_EMPTY, digest
-            doc.checked_at = doc.text_read_at = now
-            doc.save()
-            counts["empty"] += 1
+            if row.update(summary="", summary_state=Document.SUMMARY_EMPTY,
+                          text_sha256=digest, checked_at=now, text_read_at=now):
+                counts["empty"] += 1
             continue
         if digest == doc.text_sha256 and doc.summary_state == Document.SUMMARY_OK:
-            doc.checked_at = now
-            doc.save(update_fields=["checked_at"])
-            counts["unchanged"] += 1
+            if row.update(checked_at=now):
+                counts["unchanged"] += 1
             continue
 
         try:
@@ -155,9 +154,7 @@ def run(now, ai: Provider, limit: int = PER_RUN) -> Counter:
             log.warning("summary failed for document %s: %s", doc.pk, exc)
             counts["failed"] += 1
             continue                                     # not marked checked: retried next run
-        doc.summary, doc.summary_state, doc.summary_model = summary, Document.SUMMARY_OK, ai.model
-        doc.summary_trimmed, doc.text_sha256 = trimmed, digest
-        doc.checked_at = doc.text_read_at = now
-        doc.save()
-        counts["summarised"] += 1
+        if row.update(summary=summary, summary_state=Document.SUMMARY_OK, summary_model=ai.model,
+                      summary_trimmed=trimmed, text_sha256=digest, checked_at=now, text_read_at=now):
+            counts["summarised"] += 1
     return counts

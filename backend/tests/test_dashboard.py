@@ -166,6 +166,24 @@ def test_student_page(viewer):
     assert "asha" in html and "1 h 30 m" in html
 
 
+def test_member_pie_distinguishes_small_sources_from_no_activity(viewer):
+    asha = make_student("asha")
+    url = "/dashboard/students/asha/"
+    assert "No activity recorded." in viewer.get(url).content.decode()
+
+    add(asha, "hackatime", ist(0, 9), 120)
+    editor_only = viewer.get(url).content.decode()
+    assert 'class="source-pie-label editor whole-pie">100%' in editor_only
+
+    add(asha, "chatgpt", ist(0, 9), 0.05)
+    mixed = viewer.get(url).content.decode()
+    assert 'class="source-share">&lt;0.1%</span>' in mixed
+    assert 'class="source-share">&gt;99.9%</span>' in mixed
+    assert 'class="source-share">0%</span>' in mixed
+    assert 'class="source-pie-label chat"' not in mixed
+    assert 'class="figure" data-countup="120"' in mixed
+
+
 def test_unknown_or_unconsented_student_is_404(viewer):
     make_student("ghost", consented=False)
     assert viewer.get("/dashboard/students/ghost/").status_code == 404

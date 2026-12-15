@@ -1,37 +1,55 @@
-# GSoC Tracker
+# DevForge GSoC Tracker
 
-Engagement tracker for our college GSoC community: editor time (Hackatime),
-time in AI chats the student tagged as GSoC, and human-active time in coding
-agents (Codex, Claude Code, Antigravity) — all scoped to the student's registered GSoC repo,
-deduplicated, and shown on one dashboard.
+Shows whether each student in our college GSoC group is putting time into their GSoC repo,
+and how. It is an engagement signal, not proof of productive work, and it never ranks students.
 
-**Only time intervals are ever collected. Never chat content, prompts or code.**
+**Live:** https://gsoc-contributor-tracker.vercel.app
 
-**Students:** set it up in 15 minutes with [docs/SETUP.md](docs/SETUP.md).
+## What it counts
 
-**Running a demo:** [docs/DEMO.md](docs/DEMO.md).
+All time is scoped to the student's registered GSoC repo (or their fork) and counted once
+across sources.
 
-## Layout
+| Time in… | Collected by |
+|---|---|
+| Code editor | Hackatime (the server pulls it) |
+| AI chats tagged as GSoC (ChatGPT, Claude, Gemini) | Browser extension |
+| Coding agents (Claude Code, Codex, Antigravity): only when the student typed | Companion CLI |
+| Pull requests | GitHub (the server pulls them) |
 
-```
-DEVFORGE_GSOC_TRACKER_MASTER_CONTEXT.md   Start here (humans and agents)
-docs/API.md          The contract between backend, extension and companion. Read first.
-core/intervals.py    The one shared time logic (sessionize, union, daily totals)
-tests/               pytest
-ISSUES.md            v1 work plan; `scripts/create_issues.py` files it on GitHub
-CONTRIBUTING.md      How we work (PRs, review, privacy rule)
-backend/             Django app            (skeleton ready — B1–B6; see backend/README.md)
-extension/           Chrome MV3 extension  install: docs/extension.md
-companion/           Python CLI            install: docs/companion.md · formats: docs/formats.md
-```
+**Privacy:** only start and end times leave a student's machine. Never chat text, prompts,
+code, file paths or chat titles. The server rejects anything else.
 
-## Quick start
+## How to use it
+
+- **Students:** follow the [student guide](docs/SETUP.md). It takes about 15 minutes, once.
+- **Mentors:** sign in with GitHub and open **Mentor** in the top bar. It shows who needs
+  you (help requests, quiet weeks, effort down) and each student's file. To add a mentor, list
+  their GitHub username under *Mentors* in Django admin (`/admin/`). Staff accounts are mentors
+  automatically.
+- **Everyone signed in:** the members table at `/dashboard/`, sorted by name.
+- **Club website:** a no-names summary widget; see [docs/widget.md](docs/widget.md).
+
+## Develop
 
 ```bash
-pip install -r requirements.txt
-pytest                                    # core logic tests (run from the repo root)
-python scripts/create_issues.py           # preview the issue list
-python scripts/create_issues.py --create  # file them on GitHub (needs `gh auth login`)
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt -r backend/requirements.txt
+pytest                                   # core + companion tests (repo root)
+cd backend && cp .env.example .env && python manage.py migrate && python manage.py runserver
 ```
 
-Backend setup: [backend/README.md](backend/README.md).
+Then run `pytest` inside `backend/` for the server tests. The backend needs Python 3.12+.
+Extension tests: `cd extension && node --test`.
+
+| Folder | What |
+|---|---|
+| `core/` | The one shared time rule (`intervals.py`), used everywhere |
+| `backend/` | Django server: ingest API, dashboard, Hackatime/GitHub sync ([backend/README.md](backend/README.md)) |
+| `extension/` | Chrome extension (Manifest V3) |
+| `companion/` | Python CLI that reads coding-agent logs ([docs/formats.md](docs/formats.md)) |
+| `fixtures/`, `tests/` | Synthetic agent logs and the tests that use them |
+
+**Reference:** [API contract](docs/API.md) · [agent log formats](docs/formats.md) ·
+[deploying](backend/DEPLOY.md) · [how we work](CONTRIBUTING.md) ·
+[project rules and decisions](DEVFORGE_GSOC_TRACKER_MASTER_CONTEXT.md) (agents read this first).

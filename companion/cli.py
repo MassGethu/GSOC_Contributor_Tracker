@@ -27,7 +27,7 @@ def _client(config: dict) -> Client | None:
 
 
 def _explain(exc: ApiError, server: str) -> str:
-    """What went wrong, in words a student can act on (docs/companion.md, Troubleshooting)."""
+    """What went wrong, in words a student can act on (docs/SETUP.md, "Problems")."""
     if exc.status == 401:
         return ("That token wasn't accepted. Copy it again from the Token page, then run: "
                 f"gsoc-tracker login --server {server}")

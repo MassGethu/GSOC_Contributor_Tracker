@@ -41,37 +41,48 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* Source and status colors stay consistent across palettes. */
+/* Each palette has one effort scale and distinct colors for the three activity sources. */
 :root[data-theme] {
   --chrome-edge: color-mix(in srgb, var(--theme-trim) 42%, var(--night-raised));
   --action-fill: var(--forge);
+  --heat-0: var(--night-inset);
+  --heat-1: color-mix(in srgb, var(--forge) 26%, var(--night-raised));
+  --heat-2: color-mix(in srgb, var(--forge) 46%, var(--night-raised));
+  --heat-3: color-mix(in srgb, var(--forge) 69%, var(--night-raised));
+  --heat-4: var(--forge);
 }
 :root[data-theme="spider-man"] {
   --night: #090d1b; --night-raised: #111c36; --night-inset: #070a16;
   --forge: #ff737f; --theme-trim: #557eff;
+  --src-editor: #7da2ff; --src-chat: #ff737f; --src-agent: #c9d5e8;
   --fade-left: #381421; --fade-right: #15284e;
 }
 :root[data-theme="iron-man"] {
   --night: #150a0d; --night-raised: #281117; --night-inset: #100608;
   --forge: #ffd170; --theme-trim: #e45462;
+  --src-editor: #ff7479; --src-chat: #ffd170; --src-agent: #82e3ef;
   --fade-left: #411419; --fade-right: #38270e;
 }
 :root[data-theme="doctor-doom"] {
   --night: #0a110f; --night-raised: #13221c; --night-inset: #060d09;
   --forge: #a9e993; --theme-trim: #a8b5bc;
+  --src-editor: #a9e993; --src-chat: #c2ccd2; --src-agent: #68c4b7;
 }
 :root[data-theme="thor"] {
   --night: #090f1a; --night-raised: #152238; --night-inset: #070c15;
   --forge: #98d9ff; --theme-trim: #e0a84f;
+  --src-editor: #98d9ff; --src-chat: #f8c66e; --src-agent: #ff8a87;
 }
 :root[data-theme="captain-america"] {
   --night: #081322; --night-raised: #142943; --night-inset: #06101c;
   --forge: #a9cfff; --theme-trim: #f46a76;
+  --src-editor: #7daeff; --src-chat: #e1edff; --src-agent: #ff838a;
   --fade-left: #142e52; --fade-right: #3c1823;
 }
 :root[data-theme="wanda"] {
   --night: #0d080a; --night-raised: #211016; --night-inset: #080507;
   --forge: #ff8796; --theme-trim: #e25369;
+  --src-editor: #ff7486; --src-chat: #cfa3e5; --src-agent: #f1b8a3;
   --fade-left: #401018; --fade-right: #030305;
 }
 

@@ -87,7 +87,7 @@
     if (el.dataset.tipTotal === "—") {
       total.textContent = "";
       tip.appendChild(line("No activity", ""));
-    } else {
+    } else if (el.dataset.tipEditor !== undefined) {
       LABELS.forEach(function (pair) {
         var key = "tip" + pair[0].charAt(0).toUpperCase() + pair[0].slice(1);
         tip.appendChild(line(pair[1], el.dataset[key], pair[0]));
@@ -114,6 +114,31 @@
     el.addEventListener("blur", hideTip);
   });
   window.addEventListener("scroll", hideTip, { passive: true });
+
+  document.querySelectorAll("[data-contribution-scroll]").forEach(function (calendar) {
+    var days = Array.from(calendar.querySelectorAll("[data-contribution-day]"));
+    var current = days.length - 1;
+    var steps = {ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1};
+
+    calendar.scrollLeft = calendar.scrollWidth;
+    calendar.addEventListener("keydown", function (event) {
+      var index = days.indexOf(event.target);
+      if (index < 0) return;
+      var next = steps[event.key] === undefined ? index : index + steps[event.key];
+      if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = days.length - 1;
+      else if (steps[event.key] === undefined) return;
+      event.preventDefault();
+      days[Math.max(0, Math.min(days.length - 1, next))].focus();
+    });
+    calendar.addEventListener("focusin", function (event) {
+      var index = days.indexOf(event.target);
+      if (index < 0 || index === current) return;
+      days[current].tabIndex = -1;
+      event.target.tabIndex = 0;
+      current = index;
+    });
+  });
 
   // --- Linked hover: things that show the same day or week light up together ----------
   // A [data-link-scope] container holds elements tagged data-link="<key>"; hovering or

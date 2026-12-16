@@ -15,7 +15,7 @@ from datetime import date, datetime, time, timedelta
 
 from django.db.models import Max
 
-from core.intervals import IST, union
+from core.intervals import IST, daily_totals, union
 from tracker.models import ActivityInterval, Season, Student
 
 from .dashboard import GROUP_OF, GROUPS
@@ -238,6 +238,30 @@ def _intervals(student_ids, start, end) -> dict:
                               .values_list("student_id", "source", "start", "end")):
         out[sid].append((source, s, e))
     return out
+
+
+def contribution_calendar(student: Student, now: datetime) -> dict:
+    """Tracked effort over 365 IST days, laid out in Monday-first weeks."""
+    today = now.astimezone(IST).date()
+    first = today - timedelta(days=364)
+    start = datetime.combine(first, time.min, tzinfo=IST)
+    intervals = _intervals([student.pk], start, now)[student.pk]
+    totals = daily_totals(
+        (max(s, start), min(e, now)) for source, s, e in intervals if source in GROUP_OF
+    )
+    months, days = [], []
+    for offset in range(365):
+        day = first + timedelta(days=offset)
+        week, weekday = divmod(first.weekday() + offset, 7)
+        column = week + 1
+        if not offset or day.day == 1:
+            # If the first partial month is too short for a label, favor the next month.
+            if months and column - months[-1][1] < 3:
+                months.pop()
+            months.append((day, column))
+        total = totals.get(day, timedelta())
+        days.append((day, total, level(total, DAY_LEVELS), weekday + 1, column))
+    return {"days": days, "months": months, "weeks": column}
 
 
 def _last_active(student_ids) -> dict:

@@ -1,5 +1,4 @@
-/* Season view. Builds on app.css + dashboard.css. Shading is neutral slate on purpose:
-   colour only ever means a source, so "how much" is told by lightness, not hue. */
+/* Season view. Lightness encodes effort; selected palettes can tint the scale. */
 
 :root {
   --heat-0: rgb(148 163 184 / 0.07);

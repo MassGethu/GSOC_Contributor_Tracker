@@ -101,6 +101,6 @@ def test_member_page_follows_the_url(client, monkeypatch, asha):
     assert 'href="/dashboard/students/asha/?month=2026-10#days"' in html
     assert 'href="/dashboard/students/asha/?month=2026-12#days"' in html
     html = client.get("/dashboard/students/asha/?month=2026-12").content.decode()
-    assert html.count('class="bar-col future"') == 29 and 'rel="next"' not in html
+    assert html.count("data-contribution-day") == 365 and 'rel="next"' not in html
     html = client.get("/dashboard/students/asha/").content.decode()
     assert "Last 7 days" in html and "Back to now" not in html

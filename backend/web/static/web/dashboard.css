@@ -1,4 +1,4 @@
-/* Members dashboard (B5). Builds on app.css tokens. Colour only ever means a source. */
+/* Members dashboard (B5). Source colors and heatmap levels use the active palette. */
 
 :root {
   --row-hover: rgb(148 163 184 / 0.05);
@@ -506,3 +506,40 @@ span.step { color: var(--ink-4); opacity: 0.4; }
 /* Your own row on the members table: a small "You" beside your name. */
 .name-line { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
 .name-line .you-tag { margin-left: 0; padding: 1px 7px; font-size: 11px; flex: none; }
+
+/* Daily intensity uses the same scale as the season view. */
+.contribution-scroll { overflow-x: auto; padding: 4px; margin-inline: -4px; }
+.contribution-calendar {
+  --cell: 13px;
+  --gap: 3px;
+  display: grid;
+  grid-template-columns: 30px max-content;
+  gap: var(--s2);
+  width: max-content;
+}
+.contribution-months, .contribution-days {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), var(--cell));
+  gap: var(--gap);
+}
+.contribution-months, .contribution-weekdays { font-size: 11px; line-height: 1; color: var(--ink-3); }
+.contribution-days, .contribution-weekdays { grid-row: 2; grid-template-rows: repeat(7, var(--cell)); }
+.contribution-weekdays { grid-column: 1; display: grid; gap: var(--gap); align-items: center; }
+.contribution-day, .contribution-key i {
+  inline-size: var(--cell);
+  block-size: var(--cell);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+.contribution-day:focus-visible { position: relative; outline-offset: 0; z-index: 1; }
+.contribution-key {
+  --cell: 11px;
+  display: flex; justify-content: flex-end; align-items: center; gap: 4px;
+  margin-top: var(--s3); color: var(--ink-3); font-size: 12px;
+}
+.contribution-key span:first-child { margin-inline-end: 4px; }
+.contribution-key span:last-child { margin-inline-start: 4px; }
+.contribution-details { margin-top: var(--s5); padding-top: var(--s3); border-top: 1px solid var(--rule); }
+.contribution-details summary { width: fit-content; color: var(--ink-2); cursor: pointer; }
+.contribution-details summary:hover { color: var(--ink); }

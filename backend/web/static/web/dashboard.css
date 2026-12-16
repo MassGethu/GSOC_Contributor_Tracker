@@ -8,10 +8,10 @@
 /* ---------- Page head ---------------------------------------------------------- */
 .dash-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s5);
              flex-wrap: wrap; margin-bottom: var(--s5); }
-.dash-head h1 { font-size: clamp(var(--t-h1), 4vw, var(--t-display)); margin: var(--s1) 0 var(--s2); }
+.dash-head h1 { margin: var(--s1) 0 var(--s2); }
 .summary { color: var(--ink-3); margin: 0; font-size: 15px; font-variant-numeric: tabular-nums; }
 .summary strong { color: var(--ink); font-weight: 600; }
-.tools { display: flex; align-items: center; gap: var(--s3) var(--s5); flex-wrap: wrap; }
+.tools { display: flex; align-items: center; gap: var(--s5); flex-wrap: wrap; }
 .tools .legend { margin: 0; }
 
 .search { position: relative; display: flex; align-items: center; gap: var(--s2); color: var(--ink-4);
@@ -32,7 +32,7 @@
 
 /* ---------- Members table -------------------------------------------------------- */
 .members { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--t-body); }
-.members th { white-space: nowrap; padding: var(--s3); background: var(--night-raised); color: var(--ink-3); }
+.members th { white-space: nowrap; padding: 0 var(--s3) var(--s3); }
 .members th:first-child, .members td:first-child { padding-left: var(--s3); }
 .members td { padding: var(--s3); vertical-align: middle; border-bottom: 1px solid var(--rule); }
 /* One left edge per column: every header starts exactly where its values start. Numbers keep
@@ -43,8 +43,6 @@
 .members th.num:not(.days-col), .members td.num:not(.days-col) { width: 5.75rem; }
 /* A header's colour key hangs in the gap before it, so the word lines up with the values. */
 .members th .key { margin-left: -14px; }
-.members th:first-child { border-start-start-radius: var(--r-sm); }
-.members th:last-child { border-start-end-radius: var(--r-sm); }
 .members td.num { color: var(--ink-3); }
 .members td.total { color: var(--ink); font-weight: 600; }
 .members tbody tr { cursor: pointer; animation: row-in 360ms var(--ease-out) both;
@@ -148,17 +146,7 @@
 .split dt { font-size: 12px; color: var(--ink-4); white-space: nowrap; }
 .split dd { margin: 0; font-size: 18px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 
-.member-summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 29rem);
-  align-items: center;
-  background: var(--night-raised);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--r-md);
-  padding: clamp(var(--s4), 3vw, var(--s6));
-}
-.member-summary .figure { font-size: clamp(42px, 6vw, 56px); }
-.member-summary .source-breakdown { border-inline-start: 1px solid var(--rule-strong); padding-inline-start: var(--s6); }
+.member-summary { align-items: center; }
 .member-active-days { margin-top: var(--s2); color: var(--ink-3); font-size: 13px; }
 .member-active-days strong { margin-left: var(--s2); color: var(--ink); font-weight: 600; }
 .source-breakdown { display: grid; gap: var(--s2); margin: 0; }
@@ -223,7 +211,7 @@
   from { opacity: 0; transform: translate(-50%, calc(-50% + 3px)); }
   to { opacity: 1; transform: translate(-50%, -50%); }
 }
-.source-legend { display: grid; gap: var(--s2); min-inline-size: min(15rem, 100%); margin: 0; font-size: 14px; }
+.source-legend { display: grid; gap: var(--s2); min-inline-size: min(15rem, 62vw); margin: 0; font-size: 14px; }
 .source-legend div { display: flex; gap: var(--s2); justify-content: space-between; align-items: baseline; }
 .source-legend div + div { border-top: 1px solid var(--rule); padding-top: var(--s2); }
 .source-legend dt { color: var(--ink); white-space: nowrap; }
@@ -231,16 +219,6 @@
                     font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .source-share { min-inline-size: 5ch; text-align: right; color: var(--ink-3); font-size: 12px; font-weight: 500; }
 .source-breakdown-note { margin: 0; color: var(--ink-3); font-size: 12px; }
-@media (max-width: 800px) {
-  .member-summary { grid-template-columns: minmax(0, 1fr); }
-  .member-summary .source-breakdown { border-inline-start: 0; border-top: 1px solid var(--rule-strong);
-                                     padding: var(--s4) 0 0; }
-}
-@media (max-width: 480px) {
-  .source-breakdown-body { gap: var(--s3); }
-  .source-pie { inline-size: 7.25rem; }
-  .source-legend { flex: 1 1 11.75rem; min-inline-size: min(11.75rem, 100%); }
-}
 
 .card { background: var(--night-raised); border-radius: var(--r-md); box-shadow: 0 0 0 1px var(--rule);
         padding: var(--s5); margin-bottom: var(--s5); }
@@ -467,7 +445,7 @@ a.j-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 .period-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--s3) var(--s5); flex-wrap: wrap;
               margin: var(--s6) 0 var(--s5); padding-top: var(--s5); border-top: 1px solid var(--rule);
               scroll-margin-top: var(--s5); }
-.period-step { display: flex; align-items: center; gap: var(--s2); min-width: 0; flex-wrap: wrap; }
+.period-step { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
 .period-heading { margin: 0 var(--s1); font-size: var(--t-h3); font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .step { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-pill); color: var(--ink-2);
         box-shadow: inset 0 0 0 1px var(--rule-strong); transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out); }
@@ -482,7 +460,7 @@ span.step { color: var(--ink-4); opacity: 0.4; }
          transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out); }
 .seg a:hover { color: var(--ink); }
 .seg a[aria-current] { background: var(--ink); color: var(--night); font-weight: 500; }
-.period-jump { display: flex; gap: var(--s2); margin: 0; max-width: 100%; }
+.period-jump { display: flex; gap: var(--s2); margin: 0; }
 .period-jump input { font: 400 13px var(--mono); color: var(--ink); background: var(--night-inset); color-scheme: dark;
                      border: 1px solid var(--rule-strong); border-radius: var(--r-sm); padding: 6px var(--s2); }
 .period-jump input:focus { border-color: var(--forge); outline: none; box-shadow: 0 0 0 3px var(--forge-wash); }
@@ -499,7 +477,7 @@ span.step { color: var(--ink-4); opacity: 0.4; }
 .strips-note { margin: var(--s3) 0 0; }
 /* Touch screens: period steps and toggles grow toward a 44 px thumb target */
 @media (pointer: coarse) {
-  .step { width: 44px; height: 44px; }
+  .step { width: 40px; height: 40px; }
   .seg a { padding: 9px 14px; }
 }
 

@@ -7,7 +7,6 @@
   <title>{% block title %}GSoC Tracker{% endblock %} · DevForge</title>
   <link rel="icon" href="{% static 'web/favicon.svg' %}" type="image/svg+xml">
   <meta name="theme-color" content="#05070d">
-  <script src="{% static 'web/theme.js' %}"></script>
   <link rel="stylesheet" href="{% static 'web/app.css' %}">
   {% block head %}{% endblock %}
 </head>
@@ -16,18 +15,6 @@
   <header class="topbar">
     <div class="shell">
       <a class="brand" href="{% if user.is_authenticated %}{% url 'web:members' %}{% else %}{% url 'web:privacy' %}{% endif %}">Dev<span>Forge</span><small>GSoC Tracker</small></a>
-      <label class="theme-picker" hidden>
-        <span class="sr-only">Color theme</span>
-        <select id="color-theme">
-          <option value="devforge">DevForge</option>
-          <option value="spider-man">Spider-Man</option>
-          <option value="iron-man">Iron Man</option>
-          <option value="doctor-doom">Doctor Doom</option>
-          <option value="thor">Thor</option>
-          <option value="captain-america">Captain America</option>
-          <option value="wanda">Wanda</option>
-        </select>
-      </label>
       {% if user.is_authenticated %}
       <nav class="nav" aria-label="Main">
         {% url 'web:members' as members_url %}{% url 'web:repos' as repos_url %}

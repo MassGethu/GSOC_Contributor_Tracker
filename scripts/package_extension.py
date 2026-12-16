@@ -3,7 +3,7 @@
     python3 scripts/package_extension.py        # -> dist/gsoc-tracker-extension-<version>.zip
 
 Only the files Chrome needs go in: no tests, no tooling. Students unzip it and use
-chrome://extensions -> Load unpacked (docs/extension.md).
+chrome://extensions -> Load unpacked (docs/SETUP.md, step 5).
 """
 import json
 import zipfile

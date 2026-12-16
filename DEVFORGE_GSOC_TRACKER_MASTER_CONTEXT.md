@@ -2,7 +2,7 @@
 
 > **Every agent (Claude Code, Codex) and every contributor reads this file before every task.**
 > If anything here conflicts with a chat instruction, stop and ask the maintainer.
-> Detailed contract: `docs/API.md`. Work plan: `ISSUES.md`. Workflow: `CONTRIBUTING.md`.
+> Detailed contract: `docs/API.md`. Workflow: `CONTRIBUTING.md`. Open work: GitHub issues.
 
 ---
 
@@ -13,7 +13,7 @@
 | **What** | Engagement tracker for our college GSoC community, shown on the club's website |
 | **Who uses it** | ~15 students preparing for GSoC 2027 (v1), their mentors, the faculty in charge |
 | **Maintainer** | Mass (GitHub: `MassGethu`) — owns the API contract, `core/`, reviews and **all merges** |
-| **Delivery** | **Sunday 6 Dec 2026** — demo to the teacher |
+| **Status** | v1 live and demoed to the teacher on 4 Dec 2026 (approved). See §9 for what's left |
 | **Team** | Maintainer + 4 builders: Backend ×2, Extension ×1, Companion ×1 |
 | **Stack** | Django + Django REST Framework (backend/dashboard), Chrome Manifest V3 extension (JS), Python CLI companion |
 
@@ -99,8 +99,8 @@ tests/
 backend/      Django project               (B1–B6, M2)
 extension/    Chrome MV3                   (E1–E4)
 companion/    Python CLI                   (C1–C4)
-fixtures/     sanitised real session files (C1)
-scripts/create_issues.py
+fixtures/     synthetic agent logs (make_fixtures.py)
+scripts/package_extension.py   builds the extension zip for a release
 ```
 
 ---
@@ -195,24 +195,19 @@ Full field definitions: `docs/API.md` §6.
 
 ---
 
-## 9. Schedule
+## 9. Status and what's left
 
-| Day | Goal | Gate to pass |
-|---|---|---|
-| **Mon 30** | Kit pushed, `main` protected, CI, issues filed and assigned | Test PR shows CI, can't merge without approval |
-| **Tue 1** | B1, E1, C1 done; B2 underway | Models in admin; extension loads; fixtures committed |
-| **Wed 2** | Staging URL live with ingest; E2, C2, B3, M2 | `curl` to staging ingest returns 201 |
-| **Thu 3** | B4, B5, E3, C3 | Real intervals from all three sources visible in admin |
-| **Fri 4** | Integration, B6, E4, C4 | Maintainer's own laptop shows up correctly on the dashboard |
-| **Sat 5** | Pilot 3 students AM, all 15 PM | 15 rows, ≥2 sources each |
-| **Sun 6** | Freeze, demo | — |
+v1 shipped and was demoed to the teacher on 4 Dec 2026. Only these remain:
 
-**If behind on Thursday, cut in this order:** Gemini support → per-student chart →
-Latest PR column → public widget. **Never cut:** strict ingest validation, dedup,
-`--dry-run`, privacy page.
+| Work | Where |
+|---|---|
+| The teacher's UI/UX changes | Issue to be raised once the maintainer shares the list |
+| Desktop ChatGPT and Claude apps | #64 |
+| Tracker inside the club website (devforge.club) | #8 |
+| Antigravity parser (v1.1) | #63 |
 
-**Out of v1 (do not start):** agent-runtime display, Chrome Web
-Store listing, proposal review, blocker board, heatmaps, notifications, rankings.
+**Not doing** unless the maintainer adds it: agent-runtime display, Chrome Web Store listing,
+proposal review, blocker board, notifications, rankings.
 
 ---
 
@@ -239,17 +234,8 @@ asks Claude Code to review it against this checklist. Report findings to the mai
 
 ## 11. Definition of done (v1)
 
-- [ ] A new student goes from sign-in to holding a token in < 2 minutes, after consent
-- [ ] Hackatime activity on the registered repo appears within an hour
-- [ ] 10 min on a tagged chat ≈ 10–12 min on the server; untagged chat = 0
-- [ ] Codex and Claude Code sessions in the repo (incl. forks) counted; others ignored
-- [ ] An agent-heavy session counts only the student's message activity
-- [ ] Overlapping sources counted once in the total
-- [ ] `gsoc-tracker sync --dry-run` prints exactly what would be sent
-- [ ] Server rejects unknown fields, unregistered repos, bad intervals (tests prove it)
-- [ ] Named dashboard requires login; public widget shows aggregates only
-- [ ] "Delete my data" works
-- [ ] 15 students onboarded with real data from ≥2 sources each
+Met at the 4 Dec demo; the full checklist is in git history. Still open: the pilot with all
+15 students (#18).
 
 ---
 
@@ -257,11 +243,9 @@ asks Claude Code to review it against this checklist. Report findings to the mai
 
 | # | Question | Blocks |
 |---|---|---|
-| 1 | What is the club website built with, and who deploys it? Can we get a `tracker.` subdomain? **Partly answered:** TypeScript, so B6's widget can be a TS component there (API unchanged). Still need: framework, where it's hosted, who controls DNS. | B6, M1 |
+| 1 | How does the tracker live **inside** the club website (NST-DEVFORGE/DevForge, Next.js on Vercel), as the teacher asked, instead of only a subdomain link (§6)? It must fit with the site's own `/admin/tracker`. | #8 |
 | 2 | ~~Who may see the named dashboard?~~ **Decided 2 Dec:** stays visible to consented members; the mentor area is mentors only. | — |
-| 3 | ~~Where do we host Django?~~ **Decided 1 Dec:** Vercel Hobby + Supabase + GitHub Actions (see decision log, `backend/DEPLOY.md`). | — |
 | 4 | Is "DevForge" the name to use publicly on the site and the extension? | E4, M2 |
-| 5 | Who are the 4 builders, and which lane does each take? | Mon night |
 
 ---
 

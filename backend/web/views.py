@@ -314,9 +314,9 @@ def member(request, username):
     now = timezone.now()
     period = periods.parse(request.GET, now)
     row, dates = dashboard.member(student, now, period)
-    top, gridlines = dashboard.chart_scale(max((day.total for day in row.days), default=None))
     context = {
-        "row": row, "dates": dates, "scale": top, "gridlines": gridlines, "period": period,
+        "row": row, "dates": dates, "period": period,
+        "contribution_calendar": seasons.contribution_calendar(student, now),
         "group_labels": dashboard.GROUP_LABELS,
         "is_me": student.user_id == request.user.id,
     }

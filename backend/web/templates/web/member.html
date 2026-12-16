@@ -77,29 +77,43 @@
 
 <section class="card" aria-labelledby="days-title" data-link-scope>
   <div class="card-head">
-    <h2 id="days-title">Day by day</h2>
-    <div class="legend"><span class="editor">{{ group_labels.editor }}</span><span class="chat">{{ group_labels.chat }}</span><span class="agent">{{ group_labels.agent }}</span></div>
+    <h2 id="days-title">Contribution calendar</h2>
+    <p class="meta">Last 365 days · IST</p>
   </div>
 
-  <div class="chart{% if period.kind == 'month' %} month{% endif %}" role="group" aria-label="Effort per day, {{ period.phrase }}">
-    <div class="grid" aria-hidden="true">{% for hours, at in gridlines %}<span style="bottom: {{ at }}%">{{ hours }} h</span>{% endfor %}</div>
-    <div class="bars" style="--n: {{ row.days|length }}">
-      {% for day in row.days %}
-      {% if day.future %}
-      <div class="bar-col future" aria-hidden="true"><div class="bar-track"></div><span class="bar-label"><span>{{ day.date|date:"D"|slice:":1" }}</span>{{ day.date|date:"j" }}</span></div>
-      {% else %}
-      <div class="bar-col{% if day.active %} has{% endif %}" data-link="d{{ forloop.counter0 }}" tabindex="0" role="img" style="--d: {{ forloop.counter0 }}"
-           aria-label="{{ day.date|date:'l j M' }}: {{ day.total|hm }}"
-           data-tip="{{ day.date|date:'D j M' }}" data-tip-total="{{ day.total|hm }}"
-           data-tip-editor="{{ day.by_group.editor|hm }}" data-tip-chat="{{ day.by_group.chat|hm }}" data-tip-agent="{{ day.by_group.agent|hm }}">
-        <div class="bar-track"><span class="bar" style="height: {{ day.total|pct:scale }}%">{% for group, share in day.stack %}<i class="{{ group }}" style="flex-basis: {{ share }}%"></i>{% endfor %}</span></div>
-        <span class="bar-label"><span>{% if period.kind == "month" %}{{ day.date|date:"D"|slice:":1" }}{% else %}{{ day.date|date:"D" }}{% endif %}</span>{{ day.date|date:"j" }}</span>
+  <div class="contribution-scroll" data-contribution-scroll>
+    <div class="contribution-calendar" style="--weeks: {{ contribution_calendar.weeks }}">
+      <div class="contribution-months" aria-hidden="true">
+        {% for month, column in contribution_calendar.months %}
+        <span style="grid-column: {{ column }}">{{ month|date:"M" }}</span>
+        {% endfor %}
       </div>
-      {% endif %}
-      {% endfor %}
+      <div class="contribution-weekdays" aria-hidden="true">
+        <span style="grid-row: 1">Mon</span><span style="grid-row: 3">Wed</span><span style="grid-row: 5">Fri</span>
+      </div>
+      <div class="contribution-days" role="group" aria-label="Daily tracked effort over the last 365 days in IST">
+        {% for day, total, intensity, weekday, week in contribution_calendar.days %}
+        <span class="contribution-day l{{ intensity }}" style="grid-area: {{ weekday }} / {{ week }}"
+              role="img" tabindex="{% if forloop.last %}0{% else %}-1{% endif %}" data-contribution-day
+              aria-label="{{ day|date:'l j M Y' }}, {% if total %}{{ total|hm }} of tracked effort{% else %}no tracked effort{% endif %}"
+              data-tip="{{ day|date:'D j M Y' }}" data-tip-total="{{ total|hm }}"></span>
+        {% endfor %}
+      </div>
     </div>
   </div>
+  <div class="contribution-key" aria-label="Shading from less to more tracked time">
+    <span>Less</span>
+    <i class="l0" title="Under 1 minute"></i>
+    <i class="l1" title="1–29 minutes"></i>
+    <i class="l2" title="30–89 minutes"></i>
+    <i class="l3" title="90 minutes to under 3 hours"></i>
+    <i class="l4" title="3 hours or more"></i>
+    <span>More</span>
+  </div>
 
+  <details class="contribution-details">
+    <summary>Hour-by-hour activity · {{ period.heading }}</summary>
+    <div class="legend"><span class="editor">{{ group_labels.editor }}</span><span class="chat">{{ group_labels.chat }}</span><span class="agent">{{ group_labels.agent }}</span></div>
   <div class="strips" aria-label="When, hour by hour">
     <div class="strips-axis" aria-hidden="true"><span></span><div><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div><span></span></div>
     {% for day in row.days %}{% if not day.future %}{% if day.segments or period.kind != "month" %}
@@ -114,6 +128,7 @@
     {% if period.kind == "month" %}<p class="meta strips-note">Days with no recorded time are left out here.</p>{% endif %}
     <p class="caption">Times are IST. Each source has its own lane, so overlap shows: lanes can add up to more than the day's total.</p>
   </div>
+  </details>
 </section>
 
 {% if season %}

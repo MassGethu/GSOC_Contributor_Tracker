@@ -41,7 +41,7 @@ def check(student: Student, now: datetime) -> list[Client]:
     clients = [
         Client("extension", "Browser extension", "Time in tagged AI chats",
                ("chatgpt", "claude_web", "gemini")),
-        Client("companion", "Companion", "Codex and Claude Code sessions in your repo",
+        Client("companion", "Companion", "Claude Code, Codex and Antigravity sessions in your repo",
                ("codex", "claude_code", "antigravity")),
         Client("hackatime", "Hackatime", "Editor time, pulled every hour", ("hackatime",),
                connected=student.hackatime_connected),

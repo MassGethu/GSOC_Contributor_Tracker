@@ -1,6 +1,7 @@
 {% extends "web/base.html" %}
 {% block title %}Your GSoC repo{% endblock %}
 {% block content %}
+{% load onboarding %}{% onboarding_flow as flow %}
 {% include "web/_settings_nav.html" %}
 <h1>Your GSoC repo</h1>
 <p class="lead">Only time spent in these repos counts. Work anywhere else is ignored on your own
@@ -24,6 +25,9 @@ machine and never sent.</p>
   {% endfor %}
   </tbody>
 </table>
+{% if flow %}
+<p class="next-step"><a class="btn btn-primary" href="{% url 'web:token' %}">Continue: connect your tools</a></p>
+{% endif %}
 <h2>Add another repo</h2>
 {% endif %}
 
@@ -37,6 +41,6 @@ machine and never sent.</p>
     <p class="hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>
   </div>
   {% endfor %}
-  <button type="submit" class="btn btn-primary">Register repo</button>
+  <button type="submit" class="btn {% if flow and repos %}btn-secondary{% else %}btn-primary{% endif %}">Register repo</button>
 </form>
 {% endblock %}
